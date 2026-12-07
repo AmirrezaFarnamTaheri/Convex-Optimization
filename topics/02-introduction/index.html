@@ -86,7 +86,7 @@
           <tbody>
             <tr>
               <td><b>Complexity class</b></td>
-              <td>Polynomial time (P)</td>
+              <td>Polynomial time for LP, QP, SOCP and SDP representations</td>
               <td>Generally NP-hard</td>
             </tr>
             <tr>
@@ -106,12 +106,12 @@
             </tr>
             <tr>
               <td><b>Duality gap</b></td>
-              <td>Zero at optimum (strong duality)</td>
+              <td>Zero under a constraint qualification (Slater, or LP feasibility/duality)</td>
               <td>May have duality gap</td>
             </tr>
             <tr>
               <td><b>Scalability</b></td>
-              <td>Millions of variables routine</td>
+              <td>Structure-dependent: very large sparse LPs are routine, while SDP is limited by the matrix dimension</td>
               <td>Limited to smaller instances</td>
             </tr>
           </tbody>
@@ -125,7 +125,7 @@
             <li><b>Support Vector Machines (SVM):</b> Formulated as a convex QP, SVMs are solved reliably for millions of training examples.</li>
             <li><b>Logistic Regression:</b> Convex likelihood maximization ensures unique global optimum.</li>
             <li><b>LASSO Regression:</b> $\ell_1$-regularized least squares is convex, enabling sparse feature selection at scale.</li>
-            <li><b>Deep Learning (first-order phase):</b> Even though neural networks are nonconvex, the convex optimization techniques (SGD, Adam) dominate the field.</li>
+            <li><b>Deep Learning:</b> neural-network training is nonconvex, and the practice there uses first-order heuristics (SGD, Adam). Those are <em>not</em> convex-optimization methods and carry no global-optimality guarantee; the convex toolkit still supplies the reliable subproblems around them, such as regularized regression, SVMs, and convex calibration or output layers.</li>
           </ul>
         </div>
 
@@ -170,7 +170,7 @@
         </ul>
 
         <figure style="text-align: center; margin: 24px 0;">
-          <img src="../../static/assets/generated/convex-vs-nonconvex.svg" alt="Schematic overview of the optimization problem landscape" style="max-width: 800px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+          <img src="../../static/assets/generated/convex-vs-nonconvex.svg" alt="Schematic overview of the optimization problem landscape" style="max-width: 800px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
           <figcaption><i>Figure 1:</i> Convex and nonconvex geometry. Convexity supplies a local-to-global optimality structure; computational complexity still depends on how the problem is represented and accessed.</figcaption>
         </figure>
 
@@ -338,8 +338,8 @@
         <div class="insight">
           <h4>Computational Complexity</h4>
           <p>This theorem is the reason convex optimization is tractable.
-          <br><b>Convex Problems:</b> Solvable in polynomial time $O(n^3)$ or better. We have efficient algorithms (Interior-Point) with worst-case guarantees.
-          <br><b>Non-Convex Problems:</b> Generally NP-Hard. Solving them to global optimality takes exponential time in the worst case. We rely on heuristics without guarantees.</p>
+          <br><b>Convex problems:</b> LP, QP, SOCP and SDP have polynomial-time algorithms whose iteration count grows polynomial in the problem size and in $\log(1/\epsilon)$; the actual exponent depends on the model class and the cone dimension, not on the variable count $n$ alone. General convex problems need a conic representation or a separation oracle to inherit such a bound.
+          <br><b>Non-convex problems:</b> NP-hard in general, and solving them to global optimality can take exponential time in the worst case; in practice we rely on heuristics, relaxations, or problem-specific structure.</p>
         </div>
 
         <div class="insight">
@@ -422,15 +422,15 @@
         <div class="insight">
           <h4>Why This Matters</h4>
           <ul>
-            <li><b>No need for global search:</b> Local search methods (gradient descent, Newton's method) are guaranteed to find the global optimum.</li>
-            <li><b>No dependence on initialization:</b> Any reasonable starting point will converge to the global solution.</li>
-            <li><b>Certificates of optimality:</b> First-order conditions provide verifiable certificates that a solution is globally optimal.</li>
-            <li><b>Polynomial-time solvability:</b> Interior-point methods solve convex problems to arbitrary precision in polynomial time.</li>
+            <li><b>No need for global search:</b> <em>if</em> a descent method satisfies its convergence hypotheses (sufficient decrease, step-size rule, and a constraint qualification or feasibility-preserving step), then every limit point it reaches is a global optimum. The guarantee is about limit points, not about any finite iterate.</li>
+            <li><b>Initialization:</b> the starting point changes the number of iterations and the conditioning, not which points are global minimizers; it can still decide whether the method converges at all, so "any starting point works" is false.</li>
+            <li><b>Certificates of optimality:</b> first-order conditions (subgradient, KKT, conic duality under Slater) give verifiable certificates that a feasible point is globally optimal.</li>
+            <li><b>Polynomial-time solvability:</b> interior-point methods reach $\epsilon$-accuracy in a number of iterations polynomial in the problem size and $\log(1/\epsilon)$, for problems with a conic representation (LP, QP, SOCP, SDP) and a constraint qualification such as Slater's.</li>
           </ul>
         </div>
 
         <figure style="text-align: center; margin: 24px 0;">
-          <img src="../../static/assets/generated/convex-function-chord.svg" alt="Visualization of the chord property for convex functions" style="max-width: 600px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+          <img src="../../static/assets/generated/convex-function-chord.svg" alt="Visualization of the chord property for convex functions" style="max-width: 600px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
           <figcaption><i>Figure 2:</i> The chord between any two points on a convex function's graph lies above the function—this geometric property ensures no local minima can exist.</figcaption>
         </figure>
 
@@ -438,7 +438,7 @@
           <h3 style="margin-top: 0;">Interactive Laboratory: Convexity &amp; Landscapes</h3>
           <p><b>From Definition to Global Optimality:</b> This tool connects the definition of convexity to the local-to-global optimality result. Toggle between the two tabs below:</p>
           <ul style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
-            <li><b>The Definition (1D):</b> Interactively verify <b>Jensen's Inequality</b>. Click two points to draw a chord. If the chord stays <i>above</i> the curve everywhere, the function is convex. This geometric "bowl shape" prevents hidden valleys.</li>
+            <li><b>The Definition (1D):</b> Test <b>Jensen's Inequality</b> one chord at a time. Click two points on the curve, or type two $x$-values and press "Plot chord". A chord above the curve is consistent with convexity; a chord that crosses the curve already refutes it; one chord never proves it.</li>
             <li><b>The consequence (3D):</b> Compare a convex bowl with a nonconvex surface. On a convex objective, every local minimum is global; on a nonconvex objective, local minima and saddles can coexist. The animation is a geometric illustration, not a claim that every numerical method converges from every starting point.</li>
           </ul>
           <p><i>Key Insight:</i> The simple 1D geometric property (chord above curve) guarantees that in ANY dimension, there are no local traps. Local optimality implies global optimality.</p>
@@ -475,7 +475,7 @@
         <p>Within the broad class of convex optimization problems, there exists a hierarchy of increasingly expressive standard forms. Each has dedicated algorithms and complexity results.</p>
 
         <figure style="text-align: center; margin: 24px 0;">
-          <img src="../../static/assets/generated/optimization-hierarchy.svg" alt="Hierarchy diagram showing relationships between LP, QP, SOCP, and SDP" style="max-width: 800px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+          <img src="../../static/assets/generated/optimization-hierarchy.svg" alt="Hierarchy diagram showing relationships between LP, QP, SOCP, and SDP" style="max-width: 800px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
           <figcaption><i>Figure 3:</i> The hierarchy of convex optimization: each class contains the previous ones as special cases. LP ⊂ QP ⊂ SOCP ⊂ SDP ⊂ General Convex.</figcaption>
         </figure>
 
@@ -493,7 +493,7 @@
           <h4>Properties and Characteristics</h4>
           <ul>
             <li><b>Feasible set:</b> A <a href="javascript:void(0)" class="definition-link">polyhedron</a> (intersection of finitely many halfspaces and hyperplanes).</li>
-            <li><b>Optimal solution:</b> Always at a vertex (extreme point) if it exists.</li>
+            <li><b>Optimal solution:</b> If the optimum is attained and the polyhedron is pointed (it contains no line), then some optimal solution is a vertex. Pointedness is not automatic: $\min\ x_1 + x_2$ subject to $x_1 + x_2 = 0$ has an optimal value it attains at every feasible point, yet its feasible set is a whole line and has no vertex at all.</li>
             <li><b>Algorithms:</b> Simplex method (exponential worst-case, fast in practice), Interior-point methods (polynomial-time).</li>
             <li><b>Complexity:</b> Polynomial time via interior-point methods.</li>
             <li><b>Duality:</b> Strong duality always holds (primal-dual relationship).</li>
@@ -594,7 +594,7 @@
           $$
           \mathcal{Q}^{n+1} = \{(y, t) \in \mathbb{R}^{n+1} \mid \|y\|_2 \le t\}
           $$
-          <p>This cone is convex and self-dual (covered in <a href="../03-convex-sets-geometry/index.html">Lecture 03</a>).</p>
+          <p>This cone is convex and self-dual; the dual-cone statement and its proof live in <a href="../04-convex-sets-cones/index.html">Lecture 04 (Cones and Separation)</a>.</p>
         </div>
 
         <div class="example-box">
@@ -1401,7 +1401,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
           <h4>Example 2.18: Pitfall 2: Maximizing a Convex Function</h4>
           <p><b>Problem:</b> $\max f(x)$ where $f$ is convex.</p>
           <p><b>Issue:</b> This is equivalent to $\min -f(x)$ where $-f$ is concave (non-convex).</p>
-          <p><b>Fix:</b> Either minimize instead, or reformulate.</p>
+          <p><b>Fix:</b> Do not maximize a convex $f$ directly. Either show that $f$ is concave (or affine) on the feasible set and maximize that, or maximize a concave surrogate, or relax the problem (LP/SDP relaxation, branch and bound) and report the relaxation gap.</p>
         </div>
 
         <h3>8.3 Hands-On Verification: The "Parser" Method</h3>
@@ -1588,7 +1588,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
 
       <h3>Common Reformulation Tricks</h3>
       <ul>
-        <li><b>Maximize Convex?</b> No! Minimize the negative (concave).</li>
+        <li><b>Maximize a convex function?</b> Not a convex problem: $-\max f = \min (-f)$ and $-f$ is concave, so "minimize the negative" just renames the same nonconvex problem. Instead maximize a concave surrogate, or relax (LP/SDP relaxation) and keep a bound on the relaxation gap.</li>
         <li><b>$|x|$ or $\|x\|_1$:</b> Split into variables $-t \le x \le t$.</li>
         <li><b>$\max_i f_i(x)$:</b> Introduce epigraph variable $t$: $f_i(x) \le t$.</li>
         <li><b>Linear-Fractional:</b> Homogenize variables (Charnes-Cooper transformation).</li>
@@ -1605,10 +1605,8 @@ print(f"Optimal weights: {w.value}")</code></pre>
       <details class="recap-box collapsible-recap" style="background: var(--surface-2); border: 1px dashed var(--primary-300); padding: 16px; border-radius: 8px; margin-bottom: 24px;"><summary>Review</summary>
           <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Exercise Map</h4>
           <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-              <li><b>P2.1 - P2.8:</b> Problem Reformulation &amp; Basic Definitions</li>
-              <li><b>Note:</b> Voronoi regions exercise moved to Lecture 03 (P3.1) as it belongs with geometric sets.</li>
-              <li><b>P2.16 - P2.24:</b> Theoretical Foundations (Convex Hulls, Combinations, Topology)</li>
-              <li><b>P2.25 - P2.31:</b> Advanced Conic Geometry (Duals, Epigraphs, Schur Complement)</li>
+              <li><b>P2.1 - P2.8:</b> Classification, formulation, reformulation, and convexity proofs.</li>
+              <li><b>Note:</b> Voronoi regions moved to Lecture 03 (P3.1) as it belongs with geometric sets; convex-hull, topological and dual-cone exercises live in Lectures 03 and 04 (P3.1-P3.21, P4.1-P4.16).</li>
           </ul>
       </details>
 
@@ -1616,7 +1614,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-1">P2.1 — Classify as Convex / Not Convex</h3>
   <p>For each problem, state if it is convex and explain your answer. </p><ol type="a"> <li>$\min \|Ax - b\|_2^2$ subject to $Fx = g$.</li> <li>$\min -\|x\|_2$ subject to $Ax \le b$.</li> <li>$\min \|x\|_1$ subject to $\|Bx - c\|_\infty \le 1$.</li> <li>$\min x^\top Q x$ subject to $Dx \le e$, where $Q$ is not guaranteed to be PSD.</li> <li>$\min \|x\|_2^2$ subject to $x_i \in \{0, 1\}$ for all $i$.</li> </ol>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Restate the defining property in symbols and test one boundary or counterexample case. Use that test to identify which assumption carries the claim before revealing the worked derivation.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> For each part, write the objective and the feasible set separately and check the objective before looking at the constraints.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1659,7 +1657,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-2">P2.2 — Real-World Modeling: Warehouse Location</h3>
   <p>You are tasked with optimizing the placement of a distribution warehouse to minimize the sum of squared Euclidean distances to $k$ retail locations $r_1, \dots, r_k \in \mathbb{R}^2$. The warehouse must be located within a region defined by linear inequalities $C x \le d$. Formulate this as a convex optimization problem.</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the warehouse location $x \in \mathbb{R}^2$ first, then write the sum of squared distances and the one constraint set the problem states.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1684,7 +1682,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-3">P2.3 — Reformulation: $\ell_1$ Regression as LP</h3>
   <p>Show how to reformulate the following problem as a linear program: $$ \min_{x \in \mathbb{R}^n} \|Ax - b\|_1 \quad \text{s.t.} \quad \|x\|_\infty \le 1 $$</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Introduce one new variable per residual and bound $|(Ax-b)_i|$ from above by a linear pair of inequalities; then see what the objective becomes.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1706,7 +1704,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-4">P2.4 — Prove: Feasible Set is Convex</h3>
   <p>Prove that for a convex optimization problem, the feasible set $\mathcal{F} = \{x \mid f_i(x) \le 0, Ax = b\}$ is convex.</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Take two feasible points and a weight $\theta \in [0,1]$, then check the inequality constraints and the equality constraints in two separate steps.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1725,7 +1723,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-5">P2.5 — Proving Uniqueness</h3>
   <p>Prove that if $f_0$ is strictly convex, then the optimization problem has at most one global minimizer.</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Assume two distinct minimizers with the same value, take their midpoint, and apply the strict-convexity inequality to that pair.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1743,7 +1741,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-6">P2.6 — Modeling: Maximum Likelihood Estimation</h3>
   <p>Consider a logistic regression model for binary classification. We have data points $(\mathbf{x}_i, y_i)$ where $\mathbf{x}_i \in \mathbb{R}^n$ are feature vectors and $y_i \in \{-1, 1\}$ are labels. The probability that $y_i = 1$ is modeled as: $$ P(y_i=1 \mid \mathbf{x}_i; \mathbf{w}) = \frac{1}{1 + e^{-\mathbf{w}^\top \mathbf{x}_i}} $$ Formulate the problem of finding the weight vector $\mathbf{w}$ that maximizes the log-likelihood of the data as a convex optimization problem. (Note: $P(y_i=-1 \mid \mathbf{x}_i; \mathbf{w}) = 1 - P(y_i=1) = \frac{1}{1 + e^{\mathbf{w}^\top \mathbf{x}_i}}$).</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the likelihood as a product over samples, take the negative log, and simplify one term with $\sigma(-z) = 1 - \sigma(z)$ before you check convexity.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1776,7 +1774,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-7">P2.7 — Proving Convexity from First Principles</h3>
   <p>Prove that $f(x) = \|Ax - b\|_2^2$ is a convex function using only the definition of convexity: $$ f(\theta x + (1-\theta)y) \le \theta f(x) + (1-\theta)f(y) \quad \forall \theta \in [0,1] $$ Do not use the Hessian condition or the composition rule.</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Expand $\|\theta u + (1-\theta)v\|_2^2$ and subtract it from $\theta\|u\|_2^2 + (1-\theta)\|v\|_2^2$; only the cross term and the squared weights survive.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1812,7 +1810,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <h3 id="exercise-p2-8">P2.8 — Strict vs. Strong Convexity</h3>
   <p>Give an example of a function $f: \mathbb{R} \to \mathbb{R}$ that is strictly convex but not strongly convex. Explain why.</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Restate the defining property in symbols and test one boundary or counterexample case. Use that test to identify which assumption carries the claim before revealing the worked derivation.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Look for a function whose second derivative is positive everywhere but whose infimum over $\mathbb{R}$ is zero; then test both definitions against that candidate.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1845,12 +1843,6 @@ print(f"Optimal weights: {w.value}")</code></pre>
     </article>
 
 
-    <footer class="site-footer">
-      <div class="container">
-        <p>© <span id="year"></span> Convex Optimization Course</p>
-      </div>
-    </footer>
-  
 <section class="section-card learning-handoff" id="learning-handoff">
 <h2>Learning handoff</h2>
 <p>This is the point to stop rereading and retrieve the argument from memory.</p>
@@ -1863,6 +1855,12 @@ print(f"Optimal weights: {w.value}")</code></pre>
 <p class="continue-link"><a href="../03-convex-sets-geometry/index.html">Continue to Lecture 03</a></p>
 </section>
 </main></div>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>© <span id="year"></span> Convex Optimization Course</p>
+      </div>
+    </footer>
 
   <script src="../../static/js/math-renderer.js"></script>
   <script src="../../static/js/theme-switcher.js"></script>

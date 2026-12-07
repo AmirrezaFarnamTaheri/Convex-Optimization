@@ -6,7 +6,7 @@
  * Version: 2.1.0 (Styled & Interactive)
  */
 
-import { createManagedResizeObserver, keyboardNudge } from "../../../../static/js/widget-a11y.js";
+import { createManagedResizeObserver, installWidgetAccessibility, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initNormGeometryVisualizer(containerId) {
@@ -22,7 +22,7 @@ export function initNormGeometryVisualizer(containerId) {
             <div class="widget-canvas-container" id="plot-container"></div>
             <div class="widget-controls">
                 <div class="control-group">
-                    <label>Norm Parameter ($p$): <span id="p-value-label" style="color:var(--primary-400); font-weight:bold;">2.0</span></label>
+                    <label for="p-slider">Norm Parameter ($p$): <span id="p-value-label" style="color:var(--primary-400); font-weight:bold;">2.0</span></label>
                     <input type="range" id="p-slider" min="1" max="10" step="0.1" value="2" style="width:100%;">
                 </div>
                 <div id="p-buttons" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
@@ -193,4 +193,5 @@ export function initNormGeometryVisualizer(containerId) {
 
     setupChart();
     update();
+    installWidgetAccessibility(container);
 }

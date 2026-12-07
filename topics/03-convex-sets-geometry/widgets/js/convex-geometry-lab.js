@@ -5,10 +5,10 @@
  *              - Draw custom sets (polygons).
  *              - Add standard sets (balls, squares).
  *              - Apply operations: Intersection, Hull, Sum.
- *              - Verify convexity of results.
+ *              - Label each set convex (C) or non-convex (NC) with a sampled chord test.
  * Version: 1.1.0 (Styled)
  */
-import { createManagedResizeObserver } from "../../../../static/js/widget-a11y.js";
+import { createManagedResizeObserver, installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvexGeometryLab(containerId) {
@@ -44,7 +44,7 @@ export function initConvexGeometryLab(containerId) {
                 </div>
             </div>
 
-            <div id="lab-status" class="widget-output" style="min-height: 40px; display: flex; align-items: center; justify-content: center; background:var(--bg-surface-2); border-top:1px solid var(--border-subtle); font-size:var(--text-sm);">
+            <div id="lab-status" class="widget-output" role="status" aria-live="polite" style="min-height: 40px; display: flex; align-items: center; justify-content: center; background:var(--bg-surface-2); border-top:1px solid var(--border-subtle); font-size:var(--text-sm);">
                 <span style="color: var(--text-tertiary);">Workspace ready. Add sets to begin.</span>
             </div>
         </div>
@@ -154,6 +154,11 @@ export function initConvexGeometryLab(containerId) {
 
     function addSet(setProps) {
         const set = { id: nextId++, ...setProps };
+        // Classify once, at creation: circles are convex by construction,
+        // polygons get the sampled segment test.
+        set.convexity = set.type === 'circle'
+            ? { convex: true, sampledChords: 0, failingChords: 0 }
+            : convexityReport(set.points);
         sets.push(set);
         selectedSetIds.clear();
         selectedSetIds.add(set.id);
@@ -161,27 +166,49 @@ export function initConvexGeometryLab(containerId) {
         updateStatus();
     }
 
-    function renderSets() {
+    function describeSet(set, isSelected) {
+        const kind = set.type === 'circle' ? "disk" : "polygon";
+        const shape = set.convexity ? (set.convexity.convex ? "convex" : "non-convex") : "unclassified";
+        return `Set ${set.id}, ${kind}, ${shape}${isSelected ? ", selected" : ""}. Press Enter to select, Shift+Enter to add to the selection.`;
+    }
+
+    function toggleSelection(id, additive) {
+        if (additive) {
+            if (selectedSetIds.has(id)) selectedSetIds.delete(id);
+            else selectedSetIds.add(id);
+        } else {
+            selectedSetIds.clear();
+            selectedSetIds.add(id);
+        }
+        renderSets(id);
+        updateStatus();
+    }
+
+    function renderSets(focusId = null) {
         const g = svg.select(".layer-sets");
         g.selectAll(".set-group").remove();
 
         sets.forEach(set => {
+            const isSelected = selectedSetIds.has(set.id);
+
             const grp = g.append("g").attr("class", "set-group")
+                .attr("data-set-id", set.id)
+                .attr("tabindex", 0)
+                .attr("role", "button")
+                .attr("aria-pressed", isSelected ? "true" : "false")
+                .attr("aria-label", describeSet(set, isSelected))
                 .style("cursor", "pointer")
                 .on("click", (e) => {
                     e.stopPropagation();
-                    if (e.shiftKey) {
-                        if (selectedSetIds.has(set.id)) selectedSetIds.delete(set.id);
-                        else selectedSetIds.add(set.id);
-                    } else {
-                        selectedSetIds.clear();
-                        selectedSetIds.add(set.id);
-                    }
-                    renderSets();
-                    updateStatus();
+                    toggleSelection(set.id, e.shiftKey);
+                })
+                .on("keydown", (e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleSelection(set.id, e.shiftKey);
                 });
 
-            const isSelected = selectedSetIds.has(set.id);
             const stroke = isSelected ? "white" : set.color;
             const strokeWidth = isSelected ? 3 : 2;
             const dash = isSelected ? "4 2" : null;
@@ -199,35 +226,66 @@ export function initConvexGeometryLab(containerId) {
                     .attr("stroke", stroke).attr("stroke-width", strokeWidth)
                     .attr("stroke-dasharray", dash);
             }
+
+            // Visible convexity badge: C when every sampled chord stays inside,
+            // NC when some sampled chord leaves the drawn set.
+            if (set.convexity) {
+                const anchor = set.type === 'circle'
+                    ? [set.cx, set.cy]
+                    : (set.points && set.points.length > 2 ? d3.polygonCentroid(set.points) : null);
+                if (anchor && Number.isFinite(anchor[0]) && Number.isFinite(anchor[1])) {
+                    grp.append("text")
+                        .attr("class", "convexity-badge")
+                        .attr("x", anchor[0]).attr("y", anchor[1])
+                        .attr("text-anchor", "middle")
+                        .attr("dominant-baseline", "middle")
+                        .attr("font-size", 14)
+                        .attr("font-weight", 700)
+                        .attr("fill", set.convexity.convex ? "var(--success)" : "var(--error)")
+                        .attr("style", "pointer-events:none; paint-order: stroke; stroke: rgba(0,0,0,0.6); stroke-width: 3px;")
+                        .text(set.convexity.convex ? "C" : "NC");
+                }
+            }
         });
+
+        if (focusId !== null) {
+            const node = g.select(`[data-set-id="${focusId}"]`).node();
+            if (node && typeof node.focus === "function") node.focus();
+        }
     }
 
     function updateStatus() {
-        const sel = Array.from(selectedSetIds).map(id => sets.find(s => s.id === id));
-        if (sel.length === 0) status.innerHTML = `<span style="color:var(--text-tertiary);">Select sets to apply operations. Shift+Click to multi-select.</span>`;
-        else status.innerHTML = `<span style="color:var(--text-primary);">${sel.length} sets selected.</span>`;
+        const sel = Array.from(selectedSetIds).map(id => sets.find(s => s.id === id)).filter(Boolean);
+        const labels = sets.map(s => `#${s.id} ${s.convexity && s.convexity.convex ? "C" : "NC"}`).join(", ");
+        const tail = labels ? ` Convexity labels: ${labels}.` : "";
+        if (sel.length === 0) status.innerHTML = `<span style="color:var(--text-tertiary);">Select sets to apply operations. Shift+Click or Shift+Enter for multi-select.${tail}</span>`;
+        else status.innerHTML = `<span style="color:var(--text-primary);">${sel.length} sets selected.${tail}</span>`;
     }
 
     function applyOperation() {
         const op = document.getElementById('op-select').value;
-        const sel = Array.from(selectedSetIds).map(id => sets.find(s => s.id === id));
-        if (sel.length === 0) return;
+        const sel = Array.from(selectedSetIds).map(id => sets.find(s => s.id === id)).filter(Boolean);
+        if (sel.length === 0) {
+            status.innerHTML = `<strong style="color:var(--warning)">Select at least one set first (Tab to a set, then press Enter).</strong>`;
+            return;
+        }
+        if ((op === 'intersect' || op === 'minkowski') && sel.length < 2) {
+            status.innerHTML = `<strong style="color:var(--warning)">This operation needs two selected sets; Shift+Click or Shift+Enter adds a second one.</strong>`;
+            return;
+        }
 
+        // The algebra below is convex-set algebra. A hand-drawn non-convex
+        // polygon can only enter it as its convex hull, so the substitution is
+        // counted and disclosed in the status line instead of happening silently.
+        let substitutedSets = 0;
         const polys = sel.map(s => {
-            let points;
-            if (s.type === 'poly') {
-                points = s.points;
-            } else if (s.type === 'circle') {
-                points = [];
-                for (let i = 0; i < 64; i++) {
-                    const a = (i / 64) * Math.PI * 2;
-                    points.push([s.cx + s.r * Math.cos(a), s.cy + s.r * Math.sin(a)]);
-                }
-            }
-            // Operations in this lab are convex-set operations. A hand-drawn
-            // non-convex polygon is therefore replaced by its convex hull.
+            const points = s.type === 'circle' ? circleToPolygon(s) : s.points;
+            if (s.type !== 'circle' && s.convexity && !s.convexity.convex) substitutedSets += 1;
             return d3.polygonHull(points) || points;
         });
+        const substitutionNote = substitutedSets
+            ? ` Computed on the convex hull of ${substitutedSets} drawn set${substitutedSets > 1 ? "s" : ""}, because ${substitutedSets > 1 ? "those sets are" : "that set is"} not convex.`
+            : "";
 
         let resultPoly = [];
         let msg = "";
@@ -237,24 +295,24 @@ export function initConvexGeometryLab(containerId) {
             resultPoly = d3.polygonHull(allPoints);
             msg = "Convex Hull";
         } else if (op === 'intersect') {
-            if (polys.length < 2) return;
             resultPoly = polys.slice(1).reduce((acc, clip) => intersectConvexPolygons(acc, clip), polys[0]);
             msg = "Intersection";
         } else if (op === 'union') {
              const allPoints = polys.flat();
-             resultPoly = d3.polygonHull(allPoints);
-             msg = "Hull of Union";
+            resultPoly = d3.polygonHull(allPoints);
+            msg = "Hull of Union";
         } else if (op === 'minkowski') {
-             if (polys.length < 2) return;
-             resultPoly = minkowskiSum(polys[0], polys[1]);
-             msg = "Minkowski Sum";
+            resultPoly = minkowskiSum(polys[0], polys[1]);
+            msg = "Minkowski Sum";
         }
 
         if (resultPoly && resultPoly.length > 2) {
             addSet({ type: 'poly', points: resultPoly, color: "var(--success)" });
-            status.innerHTML = `<strong style="color:var(--success)">Created ${msg}</strong>`;
+            status.innerHTML = `<strong style="color:var(--success)">Created ${msg}.</strong>${substitutionNote}`;
         } else if (op === 'intersect') {
-            status.innerHTML = `<strong style="color:var(--warning)">The selected convex sets have empty intersection.</strong>`;
+            status.innerHTML = `<strong style="color:var(--warning)">The selected convex sets have empty intersection.</strong>${substitutionNote}`;
+        } else {
+            status.innerHTML = `<strong style="color:var(--warning)">The ${op} operation produced no polygon.</strong>${substitutionNote}`;
         }
     }
 
@@ -324,6 +382,90 @@ export function initConvexGeometryLab(containerId) {
         return d3.polygonHull(points);
     }
 
+    // --- Convexity test: sample chords between sampled boundary points -------
+    // The verdict is evidence from a finite sample, not a proof: a dent smaller
+    // than the sampling step can slip between the sampled chords.
+    const BOUNDARY_SAMPLES = 12;
+    const OUTSIDE_TOLERANCE = 0.75;
+
+    function distanceToSegment(p, a, b) {
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared < 1e-12) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+        let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSquared;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+    }
+
+    function isInsideOrOnBoundary(points, p) {
+        if (d3.polygonContains(points, p)) return true;
+        for (let i = 0; i < points.length; i++) {
+            if (distanceToSegment(p, points[i], points[(i + 1) % points.length]) <= OUTSIDE_TOLERANCE) return true;
+        }
+        return false;
+    }
+
+    function sampleBoundary(points, count) {
+        const edges = [];
+        let total = 0;
+        for (let i = 0; i < points.length; i++) {
+            const a = points[i];
+            const b = points[(i + 1) % points.length];
+            const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            edges.push({ a, b, length });
+            total += length;
+        }
+        if (total < 1e-9) return points.slice();
+        const samples = [];
+        let edgeIndex = 0;
+        let walked = 0;
+        for (let k = 0; k < count; k++) {
+            const target = (k * total) / count;
+            while (edgeIndex < edges.length - 1 && walked + edges[edgeIndex].length < target) {
+                walked += edges[edgeIndex].length;
+                edgeIndex += 1;
+            }
+            const edge = edges[edgeIndex];
+            const frac = edge.length > 1e-9 ? (target - walked) / edge.length : 0;
+            samples.push([edge.a[0] + frac * (edge.b[0] - edge.a[0]), edge.a[1] + frac * (edge.b[1] - edge.a[1])]);
+        }
+        return samples;
+    }
+
+    function convexityReport(points) {
+        if (!points || points.length < 3) {
+            return { convex: false, sampledChords: 0, failingChords: 0 };
+        }
+        const samples = sampleBoundary(points, BOUNDARY_SAMPLES);
+        let sampledChords = 0;
+        let failingChords = 0;
+        for (let i = 0; i < samples.length; i++) {
+            for (let j = i + 1; j < samples.length; j++) {
+                sampledChords += 1;
+                let chordStaysInside = true;
+                for (const t of [0.25, 0.5, 0.75]) {
+                    const p = [
+                        samples[i][0] + t * (samples[j][0] - samples[i][0]),
+                        samples[i][1] + t * (samples[j][1] - samples[i][1])
+                    ];
+                    if (!isInsideOrOnBoundary(points, p)) { chordStaysInside = false; break; }
+                }
+                if (!chordStaysInside) failingChords += 1;
+            }
+        }
+        return { convex: failingChords === 0, sampledChords, failingChords };
+    }
+
+    function circleToPolygon(set) {
+        const points = [];
+        for (let i = 0; i < 64; i++) {
+            const a = (i / 64) * Math.PI * 2;
+            points.push([set.cx + set.r * Math.cos(a), set.cy + set.r * Math.sin(a)]);
+        }
+        return points;
+    }
+
     document.getElementById('mode-draw').addEventListener('click', startDrawingMode);
     document.getElementById('mode-add-circle').addEventListener('click', () => {
         addSet({ type: 'circle', cx: width/2 + (seededRandom()-0.5)*50, cy: height/2 + (seededRandom()-0.5)*50, r: 40, color: getRandomColor() });
@@ -337,4 +479,5 @@ export function initConvexGeometryLab(containerId) {
 
     createManagedResizeObserver(() => { width = canvas.clientWidth; height = canvas.clientHeight; init(); renderSets(); }).observe(canvas);
     init();
+    installWidgetAccessibility(container);
 }

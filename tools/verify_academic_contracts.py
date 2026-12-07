@@ -201,18 +201,99 @@ circle = text(TOPICS / "12-geometric-problems/widgets/js/best-fit-shape.js")
 if "Gauss-Newton" not in circle or "x*x + y*y" not in circle:
     fail("circle-fit widget no longer exposes its geometric least-squares/Gauss-Newton implementation")
 
-# --- Widget correctness and dynamic accessibility --------------------------
-js_files = sorted(TOPICS.rglob("*.js"))
-for p in js_files:
-    s = text(p)
-    rel = p.relative_to(ROOT)
-    if "Math.random" in s:
-        fail(f"unseeded Math.random in teaching widget: {rel}")
-    if "new ResizeObserver" in s:
-        fail(f"unmanaged ResizeObserver in teaching widget: {rel}")
-    if "requestAnimationFrame" in s:
-        fail(f"raw requestAnimationFrame in teaching widget: {rel}")
+# --- Widget correctness, lifecycle, and dynamic accessibility --------------
+# The lifecycle rules cover every widget surface, including the standalone .html
+# widget labs whose script content is inline rather than a scanned .js file.
+SCRIPT_RE = re.compile(r"<script\b(?P<attrs>[^>]*)>(?P<body>.*?)</script\s*>", re.S | re.I)
+NON_JS_SCRIPT_RE = re.compile(r"""type\s*=\s*['"]?(?:application/(?:ld\+json|json)|text/(?:x-)?template)""", re.I)
+RESULT_REGION_RE = re.compile(
+    r"""class\s*=\s*['"][^'"]*\bwidget-output\b|id\s*=\s*['"][^'"]*-(?:display|result|status)['"]""", re.I
+)
+ACCESS_HINT_RE = re.compile(r"installWidgetAccessibility\(|aria-live", re.I)
+A11Y_HELPER = ROOT / "static" / "js" / "widget-a11y.js"
 
+def inline_scripts(html_text: str) -> list[str]:
+    """Inline <script> bodies only; external src= and data/template blocks are skipped."""
+    bodies: list[str] = []
+    for match in SCRIPT_RE.finditer(html_text):
+        attrs = match.group("attrs") or ""
+        if re.search(r"\bsrc\s*=", attrs, re.I) or NON_JS_SCRIPT_RE.search(attrs):
+            continue
+        bodies.append(match.group("body"))
+    return bodies
+
+js_files = sorted(TOPICS.rglob("*.js"))
+html_files = sorted(TOPICS.rglob("*.html"))
+widget_sources: list[tuple[str, str, str]] = [
+    (p.relative_to(ROOT).as_posix(), "js", text(p)) for p in js_files
+]
+inline_script_count = 0
+for p in html_files:
+    bodies = inline_scripts(text(p))
+    inline_script_count += len(bodies)
+    for body in bodies:
+        widget_sources.append((p.relative_to(ROOT).as_posix(), "inline <script>", body))
+
+lifecycle_rules = (
+    ("Math.random", "unseeded Math.random in teaching widget"),
+    ("new ResizeObserver", "unmanaged ResizeObserver in teaching widget"),
+    ("requestAnimationFrame", "raw requestAnimationFrame in teaching widget"),
+)
+seen_lifecycle: set[tuple[str, str, str]] = set()
+for rel, kind, source in widget_sources:
+    for needle, label in lifecycle_rules:
+        key = (rel, kind, label)
+        if needle in source and key not in seen_lifecycle:
+            seen_lifecycle.add(key)
+            fail(f"{label}: {rel} ({kind})")
+
+# The shared accessibility mechanism is asserted here, so the gate cannot silently
+# lose aria-live, label binding, reduced-motion handling or managed observers.
+# Per-widget adoption under topics/ is reported as counts: the migration is
+# deliberately not a gate failure while widget files are being edited.
+a11y_source = text(A11Y_HELPER)
+a11y_contract = {
+    "installWidgetAccessibility": "widget-a11y.js must export installWidgetAccessibility",
+    'output.setAttribute("aria-live", "polite")': "dynamic result regions must receive aria-live=polite",
+    'output.setAttribute("role", "status")': "dynamic result regions must receive role=status",
+    "[id$='-display']": "the dynamic-region selector list must stay in place",
+    'control.setAttribute("aria-label"': "missing control names must be filled",
+    "prefersReducedMotion": "reduced-motion detection must exist",
+    "motionDuration": "motion durations must collapse under reduced motion",
+    "createManagedResizeObserver": "resize observers must be managed",
+    "scheduleFrame": "animation frames must be managed",
+    "keyboardNudge": "draggable handles need a keyboard path",
+}
+for needle, label in a11y_contract.items():
+    if needle not in a11y_source:
+        fail(f"widget accessibility contract: {label}")
+
+result_region_sources = [
+    (rel, kind, source) for rel, kind, source in widget_sources if RESULT_REGION_RE.search(source)
+]
+a11y_imports = [p for p in js_files if "widget-a11y" in text(p)]
+a11y_calls = [p for p in js_files if "installWidgetAccessibility(" in text(p)]
+for p in a11y_calls:
+    if "widget-a11y" not in text(p):
+        fail(
+            "widget calls installWidgetAccessibility without loading widget-a11y: "
+            + p.relative_to(ROOT).as_posix()
+        )
+regions_without_live = [
+    f"{rel} ({kind})" for rel, kind, source in result_region_sources if not ACCESS_HINT_RE.search(source)
+]
+aria_live_authored = sum(source.count("aria-live") for _, _, source in widget_sources)
+notes.append(
+    f"widget-a11y adoption: {len(a11y_calls)} of {len(js_files)} widget scripts call "
+    f"installWidgetAccessibility, {len(a11y_imports)} import the module, "
+    f"{len(result_region_sources)} sources declare a dynamic result region, "
+    f"{len(regions_without_live)} of those set neither aria-live nor the helper, "
+    f"{aria_live_authored} authored aria-live attribute(s) across widget sources."
+)
+if regions_without_live:
+    notes.append("dynamic regions without aria-live or installWidgetAccessibility: " + ", ".join(regions_without_live))
+
+# Drag-only mathematical controls must expose a keyboard or exact-input alternative.
 drag_files = [p for p in js_files if "d3.drag" in text(p)]
 for p in drag_files:
     s = text(p)
@@ -343,19 +424,33 @@ summary = {
     "proofs": len(blocks),
     "exercises": len(problems),
     "widgetJsFiles": len(js_files),
+    "widgetHtmlFiles": len(html_files),
+    "inlineWidgetScripts": inline_script_count,
     "dragWidgets": len(drag_files),
+    "widgetA11yImports": len(a11y_imports),
+    "widgetA11yCalls": len(a11y_calls),
+    "dynamicResultRegions": len(result_region_sources),
+    "dynamicResultRegionsWithoutLive": len(regions_without_live),
+    "authoredAriaLiveAttributes": aria_live_authored,
     "exerciseHints": len(hint_blocks),
     "svgFiles": len(svg_files),
     "mediaFiles": len(media),
     "mediaDuplicateGroups": len(dup_groups),
     "notebooks": len(notebooks),
 }
+
+def report_notes() -> None:
+    for note in notes:
+        print(f"NOTE: {note}")
+
 if errors:
     print("ACADEMIC CONTRACTS: FAIL")
     for msg in errors:
         print(f"- {msg}")
+    report_notes()
     print(json.dumps(summary, indent=2))
     sys.exit(1)
 print("ACADEMIC CONTRACTS: OK")
+report_notes()
 print(json.dumps(summary, indent=2))
 print("Boundary: this is a static/source-level gate; rendered browser, screen-reader, and frame-rate QA remain separate evidence classes.")

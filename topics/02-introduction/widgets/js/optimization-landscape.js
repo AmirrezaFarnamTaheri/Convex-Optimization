@@ -5,7 +5,7 @@
  *              and 3D optimization landscapes (Global vs Local Minima).
  * Version: 1.1.0 (Styled)
  */
-import { installThreeCleanup, scheduleFrame } from "../../../../static/js/widget-a11y.js";
+import { installThreeCleanup, installWidgetAccessibility, scheduleFrame } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 import * as THREE from "../../../../static/lib/three/three.module.js";
 import { OrbitControls } from "../../../../static/lib/three/examples/jsm/controls/OrbitControls.js";
@@ -28,12 +28,17 @@ export async function initOptimizationLandscape(containerId) {
                     </button>
                 </div>
                 <div style="padding: var(--space-4); display: flex; gap: 8px; justify-content: space-between; align-items: center; background: var(--bg-surface-1);">
-                    <div id="control-panel-1d" class="control-panel" style="display: flex; gap: 8px; width: 100%;">
-                        <select id="func-select-1d" style="flex-grow: 1; padding: 6px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-primary);"></select>
+                    <div id="control-panel-1d" class="control-panel" style="display: flex; gap: 8px; width: 100%; flex-wrap: wrap; align-items: center;">
+                        <select id="func-select-1d" aria-label="Function for the 1D view" style="flex-grow: 1; min-width: 9rem; padding: 6px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-primary);"></select>
+                        <label for="chord-x1" style="font-size: var(--text-xs); color: var(--text-secondary);">x₁</label>
+                        <input id="chord-x1" type="number" step="0.1" value="-1" aria-label="First chord point" style="width: 4.5rem; padding: 4px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-primary);">
+                        <label for="chord-x2" style="font-size: var(--text-xs); color: var(--text-secondary);">x₂</label>
+                        <input id="chord-x2" type="number" step="0.1" value="1" aria-label="Second chord point" style="width: 4.5rem; padding: 4px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-primary);">
+                        <button id="plot-chord" class="btn btn-sm btn-secondary">Plot chord</button>
                         <button id="clear-1d" class="btn btn-sm btn-ghost">Clear</button>
                     </div>
                     <div id="control-panel-3d" class="control-panel" style="display: none; gap: 8px; width: 100%;">
-                        <select id="func-select-3d" style="flex-grow: 1; padding: 6px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-primary);"></select>
+                        <select id="func-select-3d" aria-label="Surface for the 3D view" style="flex-grow: 1; padding: 6px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface-2); color: var(--text-primary);"></select>
                         <button id="drop-marble" class="btn btn-sm btn-primary">Drop Marble</button>
                         <button id="reset-marble" class="btn btn-sm btn-ghost" disabled>Reset</button>
                     </div>
@@ -42,8 +47,8 @@ export async function initOptimizationLandscape(containerId) {
 
             <div id="view-1d" class="view-section">
                 <div class="widget-canvas-container" id="plot-container-1d" style="height: 400px; background: var(--bg-surface-1);"></div>
-                <div id="result-display-1d" class="widget-output" style="min-height: 60px; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;">
-                    <span style="color: var(--text-secondary);">Click two points on the curve to visualize Jensen's Inequality.</span>
+                <div id="result-display-1d" class="widget-output" role="status" aria-live="polite" style="min-height: 60px; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;">
+                    <span style="color: var(--text-secondary);">Click two points on the curve, or type two x values and press "Plot chord", to see Jensen's inequality.</span>
                 </div>
             </div>
 
@@ -101,6 +106,19 @@ export async function initOptimizationLandscape(containerId) {
         document.getElementById('clear-1d').addEventListener('click', () => {
             points1D = []; draw1D();
             result1D.innerHTML = `<span style="color: var(--text-secondary);">Click two points on the curve to visualize Jensen's Inequality.</span>`;
+        });
+        document.getElementById('plot-chord').addEventListener('click', () => {
+            const spec = functions1D[select1D.value];
+            const clamp = (value) => Math.min(Math.max(value, spec.domain[0]), spec.domain[1]);
+            const raw1 = Number(document.getElementById('chord-x1').value);
+            const raw2 = Number(document.getElementById('chord-x2').value);
+            if (!Number.isFinite(raw1) || !Number.isFinite(raw2) || Math.abs(raw1 - raw2) < 1e-9) {
+                result1D.textContent = "Enter two distinct x values before plotting the chord.";
+                return;
+            }
+            const xs = [clamp(raw1), clamp(raw2)].sort((a, b) => a - b);
+            points1D = xs.map((value) => ({ x: value, y: spec.func(value) }));
+            draw1D();
         });
 
         window.addEventListener('resize', () => { if (state.currentTab === 'definition') { setupChart1D(); draw1D(); } });
@@ -193,12 +211,17 @@ export async function initOptimizationLandscape(containerId) {
         const area = d3.area().x(d => xScale1D(d.x)).y0(d => yScale1D(d.yChord)).y1(d => yScale1D(d.yCurve));
         let color = isConvex ? "var(--success)" : (isConcave ? "var(--warning)" : "var(--error)");
         let message = isConvex
-            ? `<strong style="color: var(--success)">✓ Jensen's Inequality Holds:</strong> Chord is above curve.`
-            : (isConcave ? `<strong style="color: var(--warning)">⚠ Locally Concave:</strong> Chord is below curve.`
-                         : `<strong style="color: var(--error)">✕ Non-Convex:</strong> Chord crosses the curve.`);
+            ? `<strong style="color: var(--success)">This chord lies above the curve.</strong> That is one chord, not a proof: convexity requires every chord to lie above the curve, so test another pair (try one that straddles the flattest part).`
+            : (isConcave ? `<strong style="color: var(--warning)">This chord lies below the curve.</strong> One chord proves nothing on its own; test another pair before drawing a conclusion.`
+                         : `<strong style="color: var(--error)">This chord crosses the curve</strong>, so this pair already violates Jensen's inequality and the function is not convex on this interval.`);
 
         g.append("path").datum(areaData).attr("d", area).attr("fill", color).attr("fill-opacity", 0.2);
         result1D.innerHTML = message;
+
+        const chordX1Input = document.getElementById('chord-x1');
+        const chordX2Input = document.getElementById('chord-x2');
+        if (chordX1Input) chordX1Input.value = p1.x.toFixed(2);
+        if (chordX2Input) chordX2Input.value = p2.x.toFixed(2);
     }
 
     // --- 3D LOGIC ---
@@ -223,7 +246,7 @@ def get_grad(name, x, y):
 list(FUNCTIONS.keys())
 `;
 
-    let scene, camera, renderer, surfaceMesh, marbleMesh, controls, isAnimating = false, currentFunc3D;
+    let scene, camera, renderer, surfaceMesh, marbleMesh, controls, isAnimating = false, currentFunc3D, currentDomain3D = 2;
 
     async function init3D() {
         const plot3D = document.getElementById('plot-container-3d');
@@ -279,22 +302,47 @@ list(FUNCTIONS.keys())
         currentFunc3D = name;
         resetMarble();
 
-        const res = state.pyodideAPI.calc(name);
-        const zFlat = res.toJs().z.flat();
+        const res = state.pyodideAPI.calc(name).toJs();
+        const grid = res.z;                              // grid[iy][ix], iy indexes y
+        currentDomain3D = Number(res.domain) || 2;
         const posAttr = surfaceMesh.geometry.attributes.position;
-        const colors = new Float32Array(posAttr.count * 3);
-        let minZ = Math.min(...zFlat), maxZ = Math.max(...zFlat), range = maxZ - minZ || 1;
+        const n = grid.length;
+        if (n !== Math.round(Math.sqrt(posAttr.count))) {
+            console.warn("Surface grid does not match the plane mesh; skipping the update.");
+            return;
+        }
 
-        for(let i=0; i<posAttr.count; i++) {
-            const z = zFlat[i];
-            posAttr.setZ(i, z);
-            const t = (z - minZ) / range;
-            const color = new THREE.Color().setHSL(0.66 * (1 - t), 0.8, 0.5);
-            colors[i*3] = color.r; colors[i*3+1] = color.g; colors[i*3+2] = color.b;
+        let minZ = Infinity, maxZ = -Infinity;
+        for (const row of grid) {
+            for (const value of row) {
+                if (value < minZ) minZ = value;
+                if (value > maxZ) maxZ = value;
+            }
+        }
+        const range = maxZ - minZ || 1;
+
+        // Fill the vertices straight from the y-major grid: PlaneGeometry numbers
+        // its vertices x-fastest, so vertex i = iy * n + ix, and its local y axis
+        // points against the grid's y, which is why y enters with a minus sign.
+        const colors = new Float32Array(posAttr.count * 3);
+        for (let iy = 0; iy < n; iy++) {
+            for (let ix = 0; ix < n; ix++) {
+                const i = iy * n + ix;
+                const gx = -currentDomain3D + (2 * currentDomain3D * ix) / (n - 1);
+                const gy = -currentDomain3D + (2 * currentDomain3D * iy) / (n - 1);
+                const z = grid[iy][ix];
+                posAttr.setX(i, gx);
+                posAttr.setY(i, -gy);
+                posAttr.setZ(i, z);
+                const t = (z - minZ) / range;
+                const color = new THREE.Color().setHSL(0.66 * (1 - t), 0.8, 0.5);
+                colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
+            }
         }
         posAttr.needsUpdate = true;
         surfaceMesh.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         surfaceMesh.geometry.computeVertexNormals();
+        surfaceMesh.geometry.computeBoundingSphere();
     }
 
     function animate3D() {
@@ -313,7 +361,9 @@ list(FUNCTIONS.keys())
         marbleMesh = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
         scene.add(marbleMesh);
 
-        let x = -1.8, y = -1.8, vx = 0, vy = 0;
+        let x = -0.6 * currentDomain3D;
+        let y = -0.6 * currentDomain3D;
+        let vx = 0, vy = 0;
         const loop = async () => {
             if (!isAnimating) return;
             const res = state.pyodideAPI.grad(currentFunc3D, x, y);
@@ -321,10 +371,10 @@ list(FUNCTIONS.keys())
             vx = vx * 0.9 - grad[0] * 0.01;
             vy = vy * 0.9 - grad[1] * 0.01;
             x += vx; y += vy;
-            const scale = 3.0 / 2.0; 
-            marbleMesh.position.set(x * scale, y * scale, z + 0.15);
-
-            if (Math.abs(x) < 3 && Math.abs(y) < 3 && (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001)) {
+            // Mesh coordinates are the function coordinates, except that the
+            // plane's local y axis points the other way.
+            marbleMesh.position.set(x, -y, z + 0.15);
+            if (Math.abs(x) < currentDomain3D && Math.abs(y) < currentDomain3D && (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001)) {
                 scheduleFrame(loop);
             } else { isAnimating = false; }
         };
@@ -374,4 +424,5 @@ list(FUNCTIONS.keys())
     });
 
     init1D();
+    installWidgetAccessibility(container);
 }

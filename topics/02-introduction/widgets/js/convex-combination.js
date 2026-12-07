@@ -6,7 +6,7 @@
  *              to see if it can be expressed as a convex combination of the vertices.
  * Version: 2.4.0 (Styled)
  */
-import { createManagedResizeObserver, keyboardNudge } from "../../../../static/js/widget-a11y.js";
+import { createManagedResizeObserver, installWidgetAccessibility, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvexCombination(containerId) {
@@ -25,7 +25,7 @@ export function initConvexCombination(containerId) {
                     </label>
                 </div>
             </div>
-            <div id="combo-output" class="widget-output" style="font-family:var(--font-mono); font-size:0.9rem; min-height:80px; display:flex; flex-direction:column; justify-content:center;"></div>
+            <div id="combo-output" class="widget-output" role="status" aria-live="polite" style="font-family:var(--font-mono); font-size:0.9rem; min-height:80px; display:flex; flex-direction:column; justify-content:center;"></div>
         </div>
     `;
 
@@ -87,7 +87,7 @@ export function initConvexCombination(containerId) {
                     update();
                 })
             )
-            .call(keyboardNudge(d => `Convex hull vertex`, (dx, dy, d) => {
+            .call(keyboardNudge(d => `Vertex v${d.id} of the convex hull`, (dx, dy, d) => {
                 d.x = Math.max(-10, Math.min(10, d.x + dx));
                 d.y = Math.max(-10, Math.min(10, d.y + dy));
                 update();
@@ -128,6 +128,10 @@ export function initConvexCombination(containerId) {
 
     function getBarycentric(p, a, b, c) {
         const det = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+        // Degenerate guard: collinear vertices make the system singular, so there
+        // are no barycentric coordinates to report (and the naive division is NaN).
+        const scale = Math.max(1, Math.abs(a.x) + Math.abs(a.y) + Math.abs(b.x) + Math.abs(b.y) + Math.abs(c.x) + Math.abs(c.y));
+        if (!Number.isFinite(det) || Math.abs(det) < 1e-9 * scale * scale) return null;
         const lambda1 = ((b.y - c.y) * (p.x - c.x) + (c.x - b.x) * (p.y - c.y)) / det;
         const lambda2 = ((c.y - a.y) * (p.x - c.x) + (a.x - c.x) * (p.y - c.y)) / det;
         const lambda3 = 1 - lambda1 - lambda2;
@@ -148,6 +152,16 @@ export function initConvexCombination(containerId) {
         svg.select(".target-label").attr("x", x(target.x)).attr("y", y(target.y));
 
         const lambdas = getBarycentric(target, vertices[0], vertices[1], vertices[2]);
+        if (!lambdas) {
+            svg.select(".hull-path")
+                .attr("fill", "rgba(59, 130, 246, 0.05)")
+                .attr("stroke", "var(--text-tertiary)");
+            comboOutput.innerHTML = `
+                <div style="font-size:var(--text-sm); color:var(--error);">The three vertices are collinear, so they span no triangle and no barycentric coordinates exist.</div>
+                <div style="font-size:0.75rem; color:var(--text-tertiary); margin-top:4px;">Move one vertex off the line through the other two.</div>
+            `;
+            return;
+        }
         const isInside = lambdas.every(l => l >= -1e-2);
 
         const l1 = lambdas[0].toFixed(2);
@@ -186,4 +200,5 @@ export function initConvexCombination(containerId) {
     }).observe(plotContainer);
 
     setupChart();
+    installWidgetAccessibility(container);
 }

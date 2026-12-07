@@ -175,7 +175,7 @@
       <ul>
         <li><strong>Generality:</strong> SOCP subsumes LP and QP</li>
         <li><strong>Solvers:</strong> Efficiently solved by interior-point methods</li>
-        <li><strong>Applications:</strong> Robust optimization, robust least squares, $\ell_1$ and $\ell_\infty$ norm minimization</li>
+        <li><strong>Applications:</strong> Robust optimization with ellipsoidal uncertainty, robust least squares, and $\ell_2$ norm minimization (the $\ell_1$ and $\ell_\infty$ cases have polyhedral epigraphs, so they are LPs)</li>
       </ul>
 
       <h3>1.5 Standard SOCP Examples</h3>
@@ -209,7 +209,7 @@
         \end{aligned}
         $
       </p>
-      <p>The constraints $\|\mathbf{x} - \mathbf{p}_i\|_2 \le t_i$ are standard second-order cone constraints $(\mathbf{x} - \mathbf{p}_i, t_i) \in \mathcal{Q}^{n+1}$.</p>
+      <p>The constraints $\|\mathbf{x} - \mathbf{p}_i\|_2 \le t_i$ are standard second-order cone constraints $(t_i, \mathbf{x} - \mathbf{p}_i) \in \mathcal{Q}^{n+1}$, in the coordinate order fixed in §1.2.</p>
 
       <h4>Example 8.3: Mechanical Equilibrium with Friction (Robotics)</h4>
       <p>In mechanics, a contact force $\mathbf{f} \in \mathbb{R}^3$ at a contact point must satisfy the Coulomb friction model to avoid slipping.
@@ -229,8 +229,8 @@
       <p>where $\sigma_{\mathcal{U}}(x) = \sup_{u \in \mathcal{U}} u^\top x$ is the <b>support function</b> of the uncertainty set.</p>
 
       <h4>Deterministic Robust LP (Ellipsoidal Uncertainty)</h4>
-      <p>Suppose $\mathcal{U}$ is an ellipsoid: $\mathcal{U} = \{ \bar{a}_i + P_i u \mid \|u\|_2 \le 1 \}$.
-      <br>Here $\bar{a}_i$ is the nominal value and $P_i$ shapes the uncertainty.</p>
+      <p>Suppose the perturbation set is the ellipsoid $\mathcal{U} = \{ P_i u \mid \|u\|_2 \le 1 \}$, so that the uncertain row is $a_i = \bar{a}_i + P_i u$ with $\|u\|_2 \le 1$.
+      <br>Here $\bar{a}_i$ is the nominal value and $P_i$ shapes the uncertainty set around it.</p>
 
       <div class="proof-box">
         <h4>Derivation: Robust to SOCP</h4>
@@ -301,7 +301,7 @@
         <br>CVaR can be optimized using linear programming (for discrete distributions) or convex programming, making it a robust alternative to non-convex VaR constraints.</p>
       </div>
 
-      <h3>2.2 Stochastic Robust LP (Chance Constraints)</h3>
+      <h3>1.7 Stochastic Robust LP (Chance Constraints)</h3>
       <p>Alternatively, assume $a_i$ is random and we require the constraint to hold with probability $\eta$ (e.g., 95%):</p>
       $$ \mathbb{P}(a_i^\top x \le b_i) \ge \eta $$
 
@@ -405,7 +405,7 @@
       <div class="widget-container" style="margin: 24px 0;">
         <h3 style="margin-top: 0;">Interactive Demo: Schur Complement Feasibility</h3>
         <p>Explore the feasible region of the parameter $t$ that makes the block matrix PSD. The threshold $t^*$ is exactly the Schur complement condition.</p>
-        <iframe src="../01-linear-algebra-advanced/widgets/la_batch3.html?mode=schur" width="100%" height="550" style="border:none; border-radius: 8px; background:#0b0f14; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        <iframe src="../01-linear-algebra-advanced/widgets/la_batch3.html?mode=schur" title="Schur complement feasibility explorer: the range of the parameter t for which the block matrix is positive semidefinite" width="100%" height="550" style="border:none; border-radius: 8px; background:#0b0f14; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"><p>This demonstration is an embedded frame from Lecture 01. If your browser cannot display it, work through the Schur complement lemma on this page instead.</p></iframe>
       </div>
 
       <div class="proof-box">
@@ -543,9 +543,9 @@
         </div>
         <div class="proof-step">
             <strong>Step 4: Rounding (Goemans-Williamson).</strong>
-            To recover a valid cut $x$, decompose $X^* = V^\top V$ (where $v_i$ are columns of $V$ on the unit sphere).
-            Choose a random hyperplane $r$. Set $x_i = \text{sgn}(r^\top v_i)$.
-            This randomized rounding achieves an expected approximation ratio of $\approx 0.878$.
+            To recover a valid cut $x$, factor $X^* = V^\top V$, so that the columns $v_i$ of $V$ are unit vectors with $v_i^\top v_j = X^*_{ij}$. Draw a unit vector $r$ uniformly on the sphere (equivalently, a uniformly random hyperplane through the origin) and set $x_i = \text{sgn}(r^\top v_i)$.
+            <br>For each edge, $\mathbb{P}[x_i \neq x_j] = \arccos(v_i^\top v_j)/\pi$, so the expected cut is $\sum_{(i,j) \in E} w_{ij} \arccos(v_i^\top v_j)/\pi$.
+            <br>When all edge weights are <b>non-negative</b> ($w_{ij} \ge 0$), the rounding lemma $\arccos(\theta)/\pi \ge \alpha\,(1-\cos\theta)/2$ applied edge by edge compares that expectation with the SDP value from Step 3 and gives $\mathbb{E}[\text{cut}] \ge \alpha \cdot p^*_{SDP} \ge \alpha \cdot \text{OPT}$, where $\text{OPT}$ is the maximum cut and $\alpha = \min_{0 \le \theta \le \pi} \frac{2}{\pi} \cdot \frac{\theta}{1 - \cos\theta} \approx 0.87856$ is the tight constant of this analysis. What is bounded is the expected cut of the random-hyperplane rounding, not the output of one particular draw; in practice one samples several hyperplanes and keeps the best cut found. Reading the chain the other way, $\mathbb{E}[\text{cut}] \le \text{OPT}$ gives $p^*_{SDP} \le \text{OPT}/\alpha$.
         </div>
       </div>
 
@@ -566,7 +566,7 @@
         </div>
       </div>
 
-      <h4>Example 8.12: Minimum-Volume Ellipsoid Containing Points (Problem 5.9)</h4>
+      <h4>Example 8.7: Minimum-Volume Ellipsoid Containing Points (Problem 5.9)</h4>
       <p>Given points $a_1, \ldots, a_m \in \mathbb{R}^n$ spanning $\mathbb{R}^n$, find the smallest ellipsoid centered at the origin that contains all points.</p>
       
       <div class="proof-box">
@@ -666,7 +666,7 @@
       <h3>3.3 Key Applications</h3>
 
       <div class="example-box">
-        <h4>Example 8.7: Entropy Maximization</h4>
+        <h4>Example 8.8: Entropy Maximization</h4>
         <p>Consider the problem of maximizing entropy subject to linear constraints:</p>
         <p style="text-align: center;">
           $$
@@ -677,31 +677,31 @@
           \end{aligned}
           $$
         </p>
-        <p>This can be reformulated as an exponential cone program. The key insight is that $-\sum x_i \log x_i = \sum x_i \log(1/x_i)$, and we can use the exponential cone constraint $t_i \ge x_i \log(1/x_i)$ for $x_i &gt; 0$.</p>
+        <p>This can be reformulated as an exponential cone program. The key insight is that $-\sum x_i \log x_i = \sum x_i \log(1/x_i)$, and the exponential cone lets us impose the upper bound $t_i \le x_i \log(1/x_i)$ for $x_i &gt; 0$.</p>
         <p><b>Reformulation:</b> Introduce auxiliary variables $t_i$ and constraints:</p>
         <ul>
-          <li>For each $i$ with $x_i &gt; 0$: $(1, x_i, e^{t_i/x_i}) \in K_{\text{exp}}$, which implies $t_i \ge x_i \log(1/x_i)$.</li>
+          <li>For each $i$: $(t_i, x_i, 1) \in K_{\text{exp}}$, which implies $t_i \le x_i \log(1/x_i)$ for $x_i &gt; 0$.</li>
           <li>Maximize $\sum t_i$ subject to $A\mathbf{x} = \mathbf{b}$ and $\mathbf{x} \ge 0$.</li>
         </ul>
       </div>
 
       <div class="example-box">
-        <h4>Example 8.8: Log-Sum-Exp</h4>
+        <h4>Example 8.9: Log-Sum-Exp</h4>
         <p>The log-sum-exp function $\log(\sum_{i=1}^n e^{x_i})$ is convex and can be expressed using the exponential cone. To minimize $\log(\sum_{i=1}^n e^{x_i})$, we introduce a variable $t$ and constraints:</p>
         <p style="text-align: center;">
           $$
           \begin{aligned}
           \text{minimize} \quad &amp; t \\
           \text{subject to} \quad &amp; \sum_{i=1}^n u_i \le 1 \\
-          &amp; (x_i, 1, u_i) \in K_{\text{exp}}, \quad i = 1, \dots, n
+          &amp; (x_i - t, 1, u_i) \in K_{\text{exp}}, \quad i = 1, \dots, n
           \end{aligned}
           $$
         </p>
-        <p>where each constraint $(x_i, 1, u_i) \in K_{\text{exp}}$ means $u_i \ge e^{x_i}$, so $\sum u_i \ge \sum e^{x_i}$, and minimizing $t$ such that $\sum u_i \le 1$ gives $t = \log(\sum e^{x_i})$.</p>
+        <p>where each constraint $(x_i - t, 1, u_i) \in K_{\text{exp}}$ means $u_i \ge e^{x_i - t}$, so $\sum_{i=1}^n u_i \le 1$ is equivalent to $\sum_{i=1}^n e^{x_i} \le e^t$, that is $t \ge \log(\sum_{i=1}^n e^{x_i})$. Minimizing $t$ subject to these cone constraints therefore returns the log-sum-exp value; leaving $t$ out of the cone constraints, as in $(x_i, 1, u_i) \in K_{\text{exp}}$, would leave the objective unconstrained.</p>
       </div>
 
       <div class="example-box">
-        <h4>Example 8.9: Geometric Programming (Conic Form)</h4>
+        <h4>Example 8.10: Geometric Programming (Conic Form)</h4>
         <p>Geometric programs can be transformed into exponential cone programs. A geometric program in posynomial form:</p>
         <p style="text-align: center;">
           $$
@@ -733,7 +733,7 @@
       <ul>
         <li>$\log x$ on $\mathbb{R}_{++}$ (quasilinear: both quasiconvex and quasiconcave)</li>
         <li>$\lceil x \rceil$ (ceiling function)</li>
-        <li>$x^3$ on $\mathbb{R}$ (not quasiconvex; sublevel sets are not convex)</li>
+        <li>$-x^2$ on $\mathbb{R}$ (not quasiconvex: for $\alpha &lt; 0$ the sublevel set $\{x : |x| \ge \sqrt{-\alpha}\}$ is not convex; by contrast $\log x$ and $x^3$ are monotone, hence quasilinear)</li>
       </ul>
 
       <h3>4.2 Quasiconvex Optimization Problems</h3>
@@ -776,7 +776,7 @@
       </ul>
 
       <div class="example-box">
-        <h4>Example 8.10: From DCP to SOC</h4>
+        <h4>Example 8.11: From DCP to SOC</h4>
         <p>Consider the DCP expression in CVXPY:
         </p><pre><code>minimize(norm(A @ x - b, 2) + gamma * norm(x, 2))</code></pre>
         The framework automatically recognizes this as an SOCP and reformulates it:
@@ -885,10 +885,10 @@
         </ul>
       </div>
 
-      <p>If DCP verification fails (e.g., you wrote <code>exp(norm(x))</code>, which is neither convex nor concave), the framework rejects the problem <i>before</i> calling the solver, saving you from silently getting wrong answers.</p>
+      <p>If DCP verification fails, the framework rejects the problem <i>before</i> calling the solver, saving you from silently getting wrong answers. A rejection says something about the atom rules, not about curvature: <code>sqrt(x**2 + 1)</code> from Trap 1 is a perfectly convex function that no DCP composition certifies, and it passes as soon as it is written as <code>norm([x, 1])</code>. Conversely, <code>exp(norm(x))</code> is convex — <code>exp</code> is convex and nondecreasing and <code>norm(x)</code> is convex — and DCP accepts it.</p>
 
       <div class="example-box">
-        <h4>Example 8.11: Portfolio Optimization with DCP</h4>
+        <h4>Example 8.12: Portfolio Optimization with DCP</h4>
         <p>A classic Markowitz portfolio problem in CVXPY:
         </p><pre><code>import cvxpy as cp
 import numpy as np
@@ -1019,7 +1019,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Reformulate it as a standard LP.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Introduce one scalar $t$ bounding every residual $|a_i^\top x - b_i|$, then split each absolute value into two linear inequalities.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1058,7 +1058,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Under what conditions on $A$ is the objective strictly convex? Assuming the box $\{x:l\preceq x\preceq u\}$ is nonempty with finite bounds, when does this imply a unique minimizer?</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Expand $\|Ax-b\|_2^2$ into $x^\top A^\top A x - 2b^\top A x + b^\top b$ and match the coefficients to the standard QP form.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1098,7 +1098,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Compare this to Tikhonov regularization $\|Ax - b\|_2^2 + \lambda \|x\|_2^2$, which is a QP.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Give each norm its own epigraph variable $t_1, t_2$ so the objective turns linear, then write both constraints as cone memberships.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1137,7 +1137,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Write the dual problem (you may use the general SDP duality results).</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Replace $\lambda_{\max}(M) \le t$ by the LMI $tI - M \succeq 0$, keeping $M = A_0 + x_1A_1 + x_2A_2$ affine in the variables.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1191,7 +1191,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Reformulate it to fit your classification.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Factor $\Sigma = LL^\top$ and turn $x^\top \Sigma x \le \sigma_{\max}^2$ into a norm bound on $L^\top x$, then see which cone that constraint uses.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1222,7 +1222,7 @@ problem.solve()</code></pre>
   <p>Show that the problem $\min \|x\|_1$ subject to $Ax = b$ is equivalent to an LP.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Introduce $t \in \mathbb{R}^n$ with $-t_i \le x_i \le t_i$ and argue that at an optimum $t_i = |x_i|$.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1254,7 +1254,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Describe how to solve this problem using bisection over $t$ and convex feasibility problems.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write dimensions and the defining equations before calculating. Prefer a factorization or linear solve to an explicit inverse, then substitute the result into the original condition as a check.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the sublevel set $\{x_1/x_2 \le \alpha\}$ as a linear inequality and check whether it is convex for every $\alpha$.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1300,7 +1300,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Formulate the problem as a log-determinant convex program. Identify the constraint class and explain why this is not, in its displayed form, a standard linear-objective SDP.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Parametrise the ellipsoid by $\|Ax - b\|_2 \le 1$, express its volume through $\det(A^{-1})$, then take logarithms.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1329,7 +1329,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Verify that the objective is concave (so minimizing negative utility is convex).</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Compute the second derivative of $-\alpha_i \log(1 + x_i)$, then list every constraint as either linear or conic.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1375,7 +1375,7 @@ problem.solve()</code></pre>
         <p><strong>(b)</strong> Write the resulting equivalent problem and verify it is an LP.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Set $z = 1/(e^\top x + f)$ and $y = zx$, then rewrite the objective, the constraints and the normalisation separately.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1414,7 +1414,7 @@ problem.solve()</code></pre>
         Prove that minimizing the weighted sum $\sum w_i f_i(\mathbf{x})$ with weights $\mathbf{w} &gt; 0$ yields a Pareto optimal point.</p>
 
 
-      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+      <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Assume a dominating feasible $y$ exists and compare the two weighted sums term by term, watching where the sign of the weights enters.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1452,7 +1452,7 @@ problem.solve()</code></pre>
   </p>
   <p>where $\mathbf{x} \in \mathbb{R}^n$, $Y \in \mathbb{S}^n_{++}$, and $L, U \in \mathbb{S}^n$. Formulate this as a Semidefinite Program (SDP).</p>
 
-  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Lift the objective into a scalar $t$ and convert $x^\top Y^{-1}x \le t$ into a $2 \times 2$ block LMI in $(Y, x, t)$.</p></div></details>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1497,6 +1497,7 @@ problem.solve()</code></pre>
 <div class="problem">
   <h3 id="exercise-p8-13">P8.13 — SOCP Canonical Form (Primal)</h3>
   <p>Formulate the general SOCP with constraints $\|A_i \mathbf{x} + \mathbf{b}_i\|_2 \le \mathbf{d}_i^\top \mathbf{x} + e_i$ as a conic program over the product of second-order cones. Specifically, write it as $\min \mathbf{c}^\top \mathbf{x}$ s.t. $\mathcal{A}\mathbf{x} + \boldsymbol{\beta} \in K$ where $K = Q^{m_1+1} \times \dots \times Q^{m_k+1}$.</p>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Stack the scalar part and the vector part of every cone constraint into a single vector, and check that each block lies in its own $\mathcal{Q}$.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <p>Define the cone $K = Q^{m_1+1} \times \dots \times Q^{m_k+1}$.
@@ -1510,6 +1511,7 @@ problem.solve()</code></pre>
 <div class="problem">
   <h3 id="exercise-p8-14">P8.14 — SDP Canonical Form (Primal)</h3>
   <p>Write the SDP $\min \text{tr}(CX)$ s.t. $\langle A_i, X \rangle = b_i$, $X \succeq 0$ in the standard conic form $\min \langle C, X \rangle$ s.t. $\mathcal{A}(X) = b, X \in K$. Identify $K$.</p>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Read the cone off $X \succeq 0$, then write the equality constraints as one linear operator from $\mathbb{S}^n$ to $\mathbb{R}^m$.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
@@ -1546,32 +1548,33 @@ problem.solve()</code></pre>
     $$
   </p>
   <p>where $\mathbf{x} \in \mathbb{R}^n$ and $A \in \mathbb{R}^{m \times n}$, $\mathbf{b} \in \mathbb{R}^m$. Reformulate this as an exponential cone program.</p>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Bound each entropy term by an auxiliary $t_i$ and express $t_i \le -x_i \log x_i$ as a single three-argument cone membership.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
       <strong>Step 1: Change of Objective.</strong>
-      Since maximizing $-\sum x_i \log x_i$ is equivalent to minimizing $\sum x_i \log x_i$, we work with the minimization form.
+      Maximizing $-\sum x_i \log x_i$ is the same as minimizing $\sum x_i \log x_i$; we keep the maximization form and bound each entropy term from below by an auxiliary variable $t_i$.
     </div>
     <div class="proof-step">
       <strong>Step 2: Introduce Auxiliary Variables.</strong>
       The objective is to maximize $-\sum x_i \log x_i$, which is equivalent to maximizing $\sum t_i$ subject to $t_i \le -x_i \log x_i$ for each $i$.
-      <br>We use the exponential cone constraint $(x_i, 1, t_i) \in K_{\text{exp}}$.
-      <br>Recall the definition: $(u, v, w) \in K_{\text{exp}} \iff v \ge u e^{w/u}$ (for $u &gt; 0$).
-      <br>Substitute $u=x_i, v=1, w=t_i$:
+      <br>We use the exponential cone constraint $(t_i, x_i, 1) \in K_{\text{exp}}$.
+      <br>Recall the definition: $(u, v, w) \in K_{\text{exp}} \iff w \ge v e^{u/v}$ for $v &gt; 0$.
+      <br>Substitute $u = t_i$, $v = x_i$, $w = 1$:
       $$ 1 \ge x_i e^{t_i/x_i} $$
-      Taking the logarithm (which is monotonic increasing):
-      $$ \log(1) \ge \log(x_i) + \frac{t_i}{x_i} \implies 0 \ge \log x_i + \frac{t_i}{x_i} $$
-      Multiplying by $x_i$ (which is positive):
+      Taking the logarithm (monotonic, and $x_i &gt; 0$):
+      $$ \log 1 \ge \log x_i + \frac{t_i}{x_i} \implies 0 \ge \log x_i + \frac{t_i}{x_i} $$
+      Multiplying by $x_i &gt; 0$:
       $$ 0 \ge x_i \log x_i + t_i \implies t_i \le -x_i \log x_i $$
-      Thus, the constraint $(x_i, 1, t_i) \in K_{\text{exp}}$ exactly models the hypograph of the entropy term.
+      Thus the constraint $(t_i, x_i, 1) \in K_{\text{exp}}$ is affine in $(x, t)$ and models exactly the hypograph of the entropy term. At $x_i = 0$ the second branch of the cone, $(t_i, 0, 1)$ with $t_i \le 0$, reproduces the convention $0 \log 0 = 0$.
     </div>
     <div class="proof-step">
       <strong>Step 3: Reformulation.</strong>
       The problem becomes:
       $$
       \begin{aligned}
-      \text{minimize} \quad &amp; \sum_{i=1}^n t_i \\
-      \text{subject to} \quad &amp; (1, x_i, e^{-t_i/x_i}) \in K_{\text{exp}}, \quad i = 1, \dots, n \\
+      \text{maximize} \quad &amp; \sum_{i=1}^n t_i \\
+      \text{subject to} \quad &amp; (t_i, x_i, 1) \in K_{\text{exp}}, \quad i = 1, \dots, n \\
       &amp; A\mathbf{x} = \mathbf{b} \\
       &amp; \mathbf{x} \ge 0
       \end{aligned}
@@ -1584,6 +1587,7 @@ problem.solve()</code></pre>
 <div class="problem">
   <h3 id="exercise-p8-16">P8.16 — Log-Sum-Exp via Exponential Cone</h3>
   <p>Show that minimizing the log-sum-exp function $\log(\sum_{i=1}^n e^{x_i})$ can be formulated as an exponential cone program.</p>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Put the objective $t$ inside the cone constraints instead of a separate inequality, then check what $\sum_i u_i \le 1$ forces.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
@@ -1596,15 +1600,15 @@ problem.solve()</code></pre>
     </div>
     <div class="proof-step">
       <strong>Step 3: Final Formulation.</strong>
-      The problem becomes:
+      The epigraph constraint $\sum_i e^{x_i} \le e^t$ has to be written with the variable $t$ <i>inside</i> the cones: an argument of $e^{(\cdot)}$ may not itself be a decision variable.
       $$
       \begin{aligned}
       \text{minimize} \quad &amp; t \\
-      \text{subject to} \quad &amp; \sum_{i=1}^n u_i \le e^t \\
-      &amp; (x_i, 1, u_i) \in K_{\text{exp}}, \quad i = 1, \dots, n
+      \text{subject to} \quad &amp; \sum_{i=1}^n u_i \le 1 \\
+      &amp; (x_i - t, 1, u_i) \in K_{\text{exp}}, \quad i = 1, \dots, n
       \end{aligned}
       $$
-      This is an exponential cone program. The constraint $\sum u_i \le e^t$ can be written as $(\sum u_i, 1, e^t) \in K_{\text{exp}}$ or handled directly as a linear constraint with an exponential term.
+      Each membership means $u_i \ge e^{x_i - t}$, so $\sum_i u_i \le 1$ forces $\sum_i e^{x_i} \le e^t$, i.e. $t \ge \log \sum_i e^{x_i}$, and minimizing $t$ returns the log-sum-exp value. Writing $\sum_i u_i \le e^t$ directly, or as $(\sum_i u_i, 1, e^t) \in K_{\text{exp}}$, is not a conic formulation: $e^t$ is not affine, and that membership encodes $1 \ge \sum_i u_i$, the reversed inequality.
     </div>
   </div>
 </div>
@@ -1615,6 +1619,7 @@ problem.solve()</code></pre>
   <br><b>(a)</b> Show that if there exists a nonsingular $R$ such that $R^\top A R = \mathrm{diag}(a)$ and $R^\top B R = \mathrm{diag}(b)$, then the generalized eigenvalues are real and given by $\lambda_i = a_i/b_i$.
   <br><b>(b)</b> Formulate the problem $\min ct$ subject to $tB \succeq A$ as an SDP and derive its optimal value in terms of these generalized eigenvalues.</p>
 
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Apply the congruence $R^\top(\cdot)R$ to $tB - A \succeq 0$, then split the resulting diagonal LMI into scalar inequalities.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
@@ -1659,6 +1664,7 @@ problem.solve()</code></pre>
     <li><b>Matrix Fractional:</b> $(Ax+b)^\top F(x)^{-1} (Ax+b) \le t$, where $F(x) = F_0 + \sum x_i F_i \succ 0$.</li>
   </ol>
 
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> For each item, pick a $2 \times 2$ block matrix whose Schur complement reproduces exactly the required inequality.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
@@ -1693,10 +1699,11 @@ problem.solve()</code></pre>
   <p>Find the minimum volume ellipsoid $\mathcal{E}$ centered at the origin containing the points $a_1, \dots, a_m \in \mathbb{R}^n$.
   <br>Let $X_{\text{sim}} = (\sum a_k a_k^\top)^{-1}$ be a simple candidate solution.
   <br>Show that the volume of the ellipsoid defined by $X_{\text{sim}}$ is at most $(m/n)^{n/2}$ times the volume of the optimal ellipsoid.</p>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Verify $X_{\text{sim}}$ is feasible, then bound $p^\star$ from below using a one-parameter family of dual multipliers.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-      <strong>Feasibility:</strong> We showed in Example 8.12 that $X_{\text{sim}}$ is feasible.
+      <strong>Feasibility:</strong> We showed in Example 8.7 that $X_{\text{sim}}$ is feasible.
     </div>
     <div class="proof-step">
       <strong>Objective Gap:</strong> By restricting the dual to $\lambda_i = t$, we found a lower bound on the optimal value $p^\star \ge \log\det S - n\log(m/n)$, where $S = \sum a_k a_k^\top$.
@@ -1714,6 +1721,7 @@ problem.solve()</code></pre>
   <h3 id="exercise-p8-20">P8.20 — Robust Linear Programming (Ex 4.25)</h3>
   <p>Consider the robust linear inequality $a^\top x \le b$ for all $a \in \mathcal{E}$, where $\mathcal{E} = \{ \bar{a} + Pu \mid \|u\|_2 \le 1 \}$ is an ellipsoid.
   <br>Show that this robust constraint is equivalent to a Second-Order Cone (SOC) constraint.</p>
+  <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Take the supremum of $a^\top x$ over the ellipsoid by writing $a = \bar{a} + Pu$ and recognising the dual norm of $P^\top x$.</p></div></details>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
@@ -1806,12 +1814,6 @@ problem.solve()</code></pre>
 
     </article>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p style="margin: 0;">© <span id="year"></span> Convex Optimization Course · <a href="../../README.md" style="color: var(--brand);">About</a></p>
-      </div>
-    </footer>
-  
 <section class="section-card learning-handoff" id="learning-handoff">
 <h2>Learning handoff</h2>
 <p>This is the point to stop rereading and retrieve the argument from memory.</p>
@@ -1823,6 +1825,12 @@ problem.solve()</code></pre>
 </div>
 <p class="continue-link"><a href="../09-duality/index.html">Continue to Lecture 09</a></p>
 </section>
+  
+    <footer class="site-footer">
+      <div class="container">
+        <p style="margin: 0;">© <span id="year"></span> Convex Optimization Course · <a href="../../README.md" style="color: var(--brand);">About</a></p>
+      </div>
+    </footer>
 </main></div>
 
   <!-- Load Pyodide for Python widgets (optional) -->

@@ -5,7 +5,7 @@
  *              A matrix [[x, z], [z, y]] is PSD iff x≥0, y≥0, and xy - z² ≥ 0.
  * Version: 2.0.0
  */
-import { createManagedResizeObserver, installThreeCleanup, scheduleFrame } from "../../../../static/js/widget-a11y.js";
+import { createManagedResizeObserver, installThreeCleanup, installWidgetAccessibility, scheduleFrame } from "../../../../static/js/widget-a11y.js";
 import * as THREE from "../../../../static/lib/three/three.module.js";
 import { OrbitControls } from "../../../../static/lib/three/examples/jsm/controls/OrbitControls.js";
 
@@ -105,20 +105,29 @@ export function initSDPVisualizer(containerId) {
     const successColor = style.getPropertyValue('--color-success').trim() || '#22c55e';
     const dangerColor = style.getPropertyValue('--color-danger').trim() || '#ef4444';
 
+    function renderFrame() {
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
     function updatePoint() {
         const x = +xSlider.value;
         const y = +ySlider.value;
         const z = +zSlider.value;
         pointSphere.position.set(x, y, z);
         const det = x * y - z * z;
-        const isPSD = det >= 0;
+        // [[x, z], [z, y]] is PSD iff x >= 0, y >= 0 and xy - z^2 >= 0. The first two
+        // conditions are not implied by det >= 0, so they must be tested explicitly.
+        const inConeBounds = x >= 0 && y >= 0;
+        const isPSD = inConeBounds && det >= 0;
         pointSphere.material.color.set(isPSD ? successColor : dangerColor);
 
         matrixDisplay.innerHTML = `
             <p>M = <span class="matrix">[[${x.toFixed(1)}, ${z.toFixed(1)}], [${z.toFixed(1)}, ${y.toFixed(1)}]]</span></p>
             <p>Determinant: <strong>${det.toFixed(2)}</strong></p>
-            <p>Status: <strong style="color: ${isPSD ? 'var(--color-success)' : 'var(--color-danger)'}">${isPSD ? 'Positive Semidefinite' : 'Not PSD'}</strong></p>
+            <p>Status: <strong style="color: ${isPSD ? successColor : dangerColor}">${isPSD ? 'Positive Semidefinite (x ≥ 0, y ≥ 0, xy − z² ≥ 0)' : 'Not PSD'}</strong></p>
         `;
+        renderFrame();
     }
 
     xSlider.addEventListener('input', updatePoint);
@@ -126,11 +135,14 @@ export function initSDPVisualizer(containerId) {
     zSlider.addEventListener('input', updatePoint);
 
     // --- ANIMATION & RESIZE ---
+    // scheduleFrame() returns null when prefers-reduced-motion is set, so the loop stops
+    // after one frame; every state change therefore renders directly via renderFrame().
     function animate() {
         scheduleFrame(animate);
-        controls.update();
-        renderer.render(scene, camera);
+        renderFrame();
     }
+
+    controls.addEventListener('change', renderFrame);
 
     createManagedResizeObserver(() => {
         camera.aspect = sceneContainer.clientWidth / sceneContainer.clientHeight;
@@ -140,4 +152,5 @@ export function initSDPVisualizer(containerId) {
 
     updatePoint();
     animate();
+    installWidgetAccessibility(container);
 }

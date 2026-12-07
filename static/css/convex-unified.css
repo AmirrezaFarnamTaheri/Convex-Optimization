@@ -257,6 +257,42 @@
   --shadow-glow: 0 0 25px rgba(34, 197, 94, 0.25);
 }
 
+/* --- Legacy --color-* token aliases (widget token layer) ---
+   shared/styles/widget-theme.css is linked by no page, yet widgets under topics/
+   consume the --color-* family with no fallbacks. Resolve that family here as
+   aliases of the canonical tokens. Each alias points at a token the theme blocks
+   above redefine, so the values re-resolve per theme; the selector list declares
+   the family in all eight theme contexts (default dark plus the seven data-theme
+   variants) so the vocabulary stays explicit and auditable. */
+:root,
+[data-theme="light"],
+[data-theme="paper"],
+[data-theme="emerald"],
+[data-theme="amethyst"],
+[data-theme="sunset"],
+[data-theme="midnight"],
+[data-theme="forest"] {
+  --color-background: var(--bg-body);
+  --color-surface-1: var(--bg-surface-1);
+  --color-surface-2: var(--bg-surface-2);
+  --color-text-main: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-tertiary);
+  --color-primary: var(--primary-500);
+  --color-primary-hover: var(--primary-600);
+  --color-primary-light: var(--primary-300);
+  --color-accent: var(--accent-500);
+  --color-accent-light: var(--accent-300);
+  --color-border: var(--border-default);
+  --color-error: var(--error);
+  --color-danger: var(--error);
+  --color-success: var(--success);
+  --color-success-light: var(--accent-200);
+  --color-warning: var(--warning);
+
+  /* Widget-internal panel surface (topics/07, topics/08 widget scripts). */
+  --panel-dark: var(--bg-surface-2);
+}
 
 /* ====================
    RESET & BASE
@@ -1549,4 +1585,94 @@ button:disabled, input:disabled, select:disabled, textarea:disabled,
 }
 .collapsible-recap > :last-child {
   margin-bottom: var(--space-6);
+}
+
+/* ====================
+   CONTENT BOXES AND WIDGET SURFACES
+   Classes authored in topics/** HTML and widget scripts that had no rule in any
+   linked stylesheet, so they rendered as bare divs and spans.
+   ==================== */
+
+/* Modelling aside set beside a theorem or derivation. */
+.interpretation-box {
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-6);
+  background: var(--bg-surface-2);
+  border-left: 3px solid var(--accent-500);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+.interpretation-box > :first-child { margin-top: 0; }
+.interpretation-box > :last-child { margin-bottom: 0; }
+
+/* One numbered step inside a displayed proof. */
+.proof-step {
+  margin: var(--space-4) 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--border-subtle);
+}
+.proof-step > strong:first-child {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--text-primary);
+}
+.proof-step:last-child { margin-bottom: 0; }
+
+/* Dynamic result region; installWidgetAccessibility adds aria-live/role="status". */
+.widget-output {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+}
+.widget-output > :first-child { margin-top: 0; }
+.widget-output > :last-child { margin-bottom: 0; }
+
+/* Inline explanatory note under a widget control or canvas. */
+.widget-note {
+  display: block;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--text-tertiary);
+}
+
+/* Widget-local button: shared .widget-btn vocabulary without the widget theme. */
+.widget-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: 1;
+  color: var(--text-primary);
+  background: var(--bg-surface-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.widget-btn.small { padding: 4px 10px; font-size: var(--text-xs); }
+.widget-btn.primary {
+  background: var(--primary-600);
+  border-color: var(--primary-500);
+  color: #ffffff;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .widget-btn:hover:not(:disabled) {
+    background: var(--bg-surface-2);
+    border-color: var(--primary-500);
+  }
+  .widget-btn.primary:hover:not(:disabled) {
+    background: var(--primary-500);
+    border-color: var(--primary-500);
+  }
 }

@@ -3,9 +3,19 @@
  *
  * Description: Visualizes the minimum eigenvalue of the Hessian as a heatmap.
  *              Includes an interactive probe that shows the local quadratic approximation.
- * Version: 3.0.0
+ *              The probe can be placed with the pointer, with the arrow keys on the
+ *              focused plot, or by typing exact (x, y) coordinates.
+ *
+ * CANONICAL COPY: this file is the single source for lectures 05 and 06.
+ * `topics/06-convex-functions-advanced/widgets/js/hessian-heatmap.js`
+ * re-exports it; edit here only.
+ *
+ * Version: 3.1.0
  */
-import { createManagedResizeObserver } from "../../../../static/js/widget-a11y.js";
+import {
+    createManagedResizeObserver,
+    installWidgetAccessibility
+} from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initHessianHeatmap(containerId) {
@@ -17,8 +27,16 @@ export function initHessianHeatmap(containerId) {
         <div class="widget-container">
             <div class="widget-controls">
                 <div class="widget-control-group" style="flex: 1;">
-                    <label class="widget-label">Function</label>
+                    <label class="widget-label" for="heatmap-function-select">Function</label>
                     <select id="heatmap-function-select" class="widget-select"></select>
+                </div>
+                <div class="widget-control-group">
+                    <label class="widget-label" for="probe-x">Probe x</label>
+                    <input type="number" id="probe-x" class="widget-select" step="0.1" value="0">
+                </div>
+                <div class="widget-control-group">
+                    <label class="widget-label" for="probe-y">Probe y</label>
+                    <input type="number" id="probe-y" class="widget-select" step="0.1" value="0">
                 </div>
             </div>
 
@@ -31,17 +49,17 @@ export function initHessianHeatmap(containerId) {
                  </div>
 
                  <div style="flex: 1; min-width: 200px; border-left: 1px solid var(--color-border); background: var(--surface-1); padding: 16px; display: flex; flex-direction: column;">
-                    <label class="widget-label" style="margin-bottom: 8px;">Local Approximation</label>
+                    <span class="widget-label" style="margin-bottom: 8px;">Local Approximation</span>
                     <div style="flex: 1; border: 1px solid var(--color-border); background: var(--color-background); position: relative;">
-                         <canvas id="probe-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+                         <canvas id="probe-canvas" aria-label="Local quadratic approximation wireframe" role="img" style="width: 100%; height: 100%; display: block;"></canvas>
                     </div>
-                    <div id="probe-info" style="margin-top: 12px; font-size: 0.85rem; color: var(--color-text-muted);">
-                        Hover over the heatmap to inspect local curvature.
+                    <div id="probe-info" role="status" aria-live="polite" style="margin-top: 12px; font-size: 0.85rem; color: var(--color-text-muted);">
+                        Hover, arrow-key, or type coordinates to inspect local curvature.
                     </div>
                  </div>
             </div>
 
-            <div id="legend" class="widget-output" style="padding: 12px;"></div>
+            <div id="legend" class="widget-output" role="status" aria-live="polite" style="padding: 12px;"></div>
         </div>
     `;
 
@@ -50,6 +68,8 @@ export function initHessianHeatmap(containerId) {
     const legendContainer = container.querySelector("#legend");
     const probeCanvas = container.querySelector("#probe-canvas");
     const probeInfo = container.querySelector("#probe-info");
+    const probeXInput = container.querySelector("#probe-x");
+    const probeYInput = container.querySelector("#probe-y");
 
     const functions = {
         "x² + y² (Convex Bowl)": {
@@ -108,6 +128,9 @@ export function initHessianHeatmap(containerId) {
     });
 
     let svg, xS, yS;
+    let probeMarker = null;
+    let probeDot = null;
+    let probeState = { x: 0, y: 0 };
 
     function getMinEigenvalue(H) {
         const a = H[0][0];
@@ -197,28 +220,57 @@ export function initHessianHeatmap(containerId) {
             .attr("stroke-width", 1);
 
         // Probe indicator
-        const probe = svg.append("circle")
+        probeMarker = svg.append("circle")
             .attr("r", 6).attr("fill", "none").attr("stroke", "var(--color-text-main)").attr("stroke-width", 2)
             .style("display", "none");
-        const probeCenter = svg.append("circle")
+        probeDot = svg.append("circle")
             .attr("r", 2).attr("fill", "var(--color-text-main)")
             .style("display", "none");
 
-        svg.append("rect").attr("width", width).attr("height", height).attr("fill", "transparent")
+        // Pointer / touch / keyboard surface for the probe
+        const surface = svg.append("rect")
+            .attr("width", width).attr("height", height)
+            .attr("fill", "transparent")
+            .attr("tabindex", 0)
+            .attr("role", "application")
+            .attr("aria-label", "Curvature heatmap. Arrow keys move the probe, Shift plus an arrow key moves it finely; the exact coordinates can also be typed.")
             .on("mousemove", (e) => {
                 const [mx, my] = d3.pointer(e);
-                const vx = xS.invert(mx);
-                const vy = yS.invert(my);
-                probe.attr("cx", mx).attr("cy", my).style("display", null);
-                probeCenter.attr("cx", mx).attr("cy", my).style("display", null);
-                updateProbe(vx, vy);
+                setProbe(xS.invert(mx), yS.invert(my));
             })
-            .on("mouseleave", () => {
-                 // Optional hide
+            .on("click", (e) => {
+                const [mx, my] = d3.pointer(e);
+                setProbe(xS.invert(mx), yS.invert(my));
+            })
+            .on("keydown", (event) => {
+                const span = range[1] - range[0];
+                const stepSize = (event.shiftKey ? 0.01 : 0.05) * span;
+                let { x: px, y: py } = probeState;
+                let handled = true;
+                if (event.key === "ArrowLeft") px -= stepSize;
+                else if (event.key === "ArrowRight") px += stepSize;
+                else if (event.key === "ArrowUp") py += stepSize;
+                else if (event.key === "ArrowDown") py -= stepSize;
+                else handled = false;
+                if (handled) {
+                    event.preventDefault();
+                    setProbe(px, py);
+                }
             });
+
+        probeMarker.raise?.();
+        surface.raise?.();
 
         svg.append("g").attr("transform", `translate(0,${height})`).call(d3.axisBottom(xS).ticks(5));
         svg.append("g").call(d3.axisLeft(yS).ticks(5));
+
+        // Keep the exact-input controls consistent with the plotted domain.
+        [probeXInput, probeYInput].forEach(input => {
+            input.min = range[0];
+            input.max = range[1];
+            input.step = 0.05;
+            input.setAttribute("aria-description", "Sampled over the plotted window; values outside are clamped.");
+        });
 
         legendContainer.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: center; gap: 16px;">
@@ -229,7 +281,29 @@ export function initHessianHeatmap(containerId) {
                     <span style="color: ${colorScale(2)};">Pos (Convex)</span>
                 </div>
             </div>
+            <div style="text-align: center; font-size: 0.8rem; margin-top: 6px;">
+                The colour scale saturates at ±2, and the map is computed on a ${lowResGrid}×${lowResGrid} sample of the plotted window, so it is evidence about sampled points, not a proof of convexity.
+            </div>
         `;
+
+        setProbe(probeState.x, probeState.y);
+    }
+
+    function setProbe(vx, vy, syncInputs = true) {
+        const { range } = selectedFunc;
+        const cx = Math.min(range[1], Math.max(range[0], vx));
+        const cy = Math.min(range[1], Math.max(range[0], vy));
+        probeState = { x: cx, y: cy };
+
+        if (probeMarker && probeDot) {
+            probeMarker.attr("cx", xS(cx)).attr("cy", yS(cy)).style("display", null);
+            probeDot.attr("cx", xS(cx)).attr("cy", yS(cy)).style("display", null);
+        }
+        if (syncInputs) {
+            if (probeXInput !== document.activeElement) probeXInput.value = cx.toFixed(2);
+            if (probeYInput !== document.activeElement) probeYInput.value = cy.toFixed(2);
+        }
+        updateProbe(cx, cy);
     }
 
     function updateProbe(x, y) {
@@ -326,11 +400,25 @@ export function initHessianHeatmap(containerId) {
         ctx.stroke();
     }
 
-    select.addEventListener("change", (e) => {
-        selectedFunc = functions[e.target.value];
+    select.addEventListener("change", () => {
+        selectedFunc = functions[select.value];
+        probeState = { x: (selectedFunc.range[0] + selectedFunc.range[1]) / 2,
+                       y: (selectedFunc.range[0] + selectedFunc.range[1]) / 2 };
         setupChart();
+    });
+
+    [probeXInput, probeYInput].forEach(input => {
+        input.addEventListener("input", () => {
+            const vx = parseFloat(probeXInput.value);
+            const vy = parseFloat(probeYInput.value);
+            if (!Number.isFinite(vx) || !Number.isFinite(vy)) return;
+            setProbe(vx, vy, false);
+        });
     });
 
     createManagedResizeObserver(setupChart).observe(heatmapContainer);
     setupChart();
+
+    // Synthesised labels and live regions for anything the markup missed.
+    installWidgetAccessibility(container);
 }

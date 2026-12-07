@@ -58,7 +58,7 @@
       <h2>1. The Standard Form and The Epigraph Transformation</h2>
 
       <h3>1.1 Definition: Standard Convex Form</h3>
-      <p>A <strong>convex optimization problem</strong> in <a href="javascript:void(0)" class="definition-link">standard form</a> is:</p>
+      <p>A <strong>convex optimization problem</strong> in <a href="javascript:void(0)" class="definition-link" data-term="standard form">standard form</a> is:</p>
 
       <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
         <p style="margin: 0;">
@@ -92,7 +92,7 @@
       </div>
 
       <h3>1.2 The Epigraph Standard Form (The Universal Translator)</h3>
-      <p>Optimization solvers do not natively understand "minimize a convex function." They understand linear objectives and specific <b>conic constraints</b>. The <a href="javascript:void(0)" class="definition-link">epigraph transformation</a> is the universal adapter that moves all complexity from the objective into the constraints.</p>
+      <p>Optimization solvers do not natively understand "minimize a convex function." They understand linear objectives and specific <b>conic constraints</b>. The <a href="javascript:void(0)" class="definition-link" data-term="epigraph">epigraph transformation</a> is the universal adapter that moves all complexity from the objective into the constraints.</p>
 
       <div style="padding: 16px; background: var(--surface-2); border-left: 4px solid var(--primary-300); margin: 16px 0;">
           <p><strong>Transformation:</strong> Replace the objective $f_0(x)$ with a linear variable $t$:</p>
@@ -270,7 +270,7 @@
       $$ f(x) \le t \quad \longleftrightarrow \quad f(x) + s = t, \quad s \ge 0 $$
       This is useful for:</p>
       <ul>
-        <li>Deriving the dual problem (Lagrange multipliers require equality constraints)</li>
+        <li>Deriving the dual problem (slack variables turn inequality multipliers $\lambda \ge 0$ into free equality multipliers)</li>
         <li>Writing problems in standard form for specific solvers</li>
         <li>Making the constraint active set explicit in interior-point methods</li>
       </ul>
@@ -381,7 +381,7 @@
       <h2>3. Linear Programs (LP): The Polyhedral Language</h2>
 
       <h3>3.1 Definition and Geometry</h3>
-      <p>A <strong>Linear Program (<a href="javascript:void(0)" class="definition-link">LP</a>)</strong> is an optimization problem where the objective and all constraint functions are affine.</p>
+      <p>A <strong>Linear Program (<a href="javascript:void(0)" class="definition-link" data-term="lp">LP</a>)</strong> is an optimization problem where the objective and all constraint functions are affine.</p>
 
       <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
         <p style="margin: 0;">
@@ -447,9 +447,9 @@
       </div>
 
       <figure style="margin: 24px 0; text-align: center;">
-        <img src="../../static/assets/generated/lp-feasible-region.svg" alt="An example of a feasible region in a Linear Program" style="max-width: 600px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+        <img src="../../static/assets/generated/lp-feasible-region.svg" alt="An example of a feasible region in a Linear Program" style="max-width: 600px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
         <figcaption style="font-size: 13px; color: var(--muted); margin-top: 8px;">
-          <i>Figure 1:</i> Geometric view: The gray polygon is the feasible set. The parallel lines represent level sets of the cost function $c^\top x$. The optimal point $x^*$ is the vertex "lowest" in the direction of $-c$.
+          <i>Figure 1:</i> Geometric view: the green polygon is the feasible set. The parallel amber lines are level sets of the cost function $c^\top x$, and the red arrow is $-c$. Moving a level line in the $-c$ direction until it just touches the polygon is the geometric form of "no improving feasible direction", which is LP optimality.
         </figcaption>
       </figure>
 
@@ -464,7 +464,7 @@
       <p>This is a basic modeling atom in convex optimization. The absolute value $|u|$ is not linear (it has a kink at 0), but its epigraph is polyhedral and therefore describable by finitely many linear inequalities.</p>
       
       <div class="theorem-box">
-        <h4>The Atomic Rewrite: Linear-Fractional Transformation Atom</h4>
+        <h4>The Atomic Rewrite: Absolute-Value (Epigraph) Atom</h4>
         <p>For scalar $u \in \mathbb{R}$ and scalar $t$:</p>
         $$ |u| \le t \iff -t \le u \le t \iff \begin{cases} u \le t \\ -u \le t \end{cases} $$
         <p><b>Why this matters:</b> Absolute value is not linear (it has a kink at 0). But its epigraph is polyhedral. By "lifting" the problem with an auxiliary variable $t$, we replace the non-smooth $|u|$ with two smooth linear inequalities. This is the gateway from non-smooth to LP-clean.</p>
@@ -583,7 +583,7 @@
       <p>Setup:
       </p><ul>
           <li>There are $n$ different foods. Variable $x_j \ge 0$ is the quantity of food $j$.</li>
-          <li>Food $j$ costs $c_j$. Total cost is $c^\top x$.</li>
+          <li>Food $j$ costs $c_j > 0$. Total cost is $c^\top x$. (Positivity of prices is what keeps the LP bounded below and makes an optimum exist.)</li>
           <li>There are $m$ nutrients. Food $j$ contains $a_{ij}$ units of nutrient $i$.</li>
           <li>We need at least $b_i$ units of nutrient $i$.</li>
       </ul>
@@ -660,12 +660,12 @@
       </div>
 
       <h4>The Dual of Max-of-Affines</h4>
-      <p>The dual problem reveals the geometric structure of the solution. It maximizes $b^\top \lambda$ subject to $A\lambda = 0$ and $\lambda$ being a probability vector ($\mathbf{1}^\top \lambda = 1, \lambda \ge 0$). This interpretation shows that the optimal $x$ balances the gradients of the active affine functions. For the Lagrangian derivation, see <a href="#section-appendix">Appendix A.3</a>.</p>
+      <p>The dual problem reveals the geometric structure of the solution. Collect the slopes into the matrix $A \in \mathbb{R}^{m \times n}$ whose $i$-th row is $a_i^\top$, and write $b \in \mathbb{R}^m$. The dual maximizes $b^\top \lambda$ subject to $A^\top \lambda = 0$ (that is, $\sum_i \lambda_i a_i = 0$) with $\lambda$ a probability vector ($\mathbf{1}^\top \lambda = 1, \lambda \ge 0$). This interpretation shows that the optimal $x$ balances the gradients of the active affine functions. For the Lagrangian derivation, see <a href="#section-appendix">Appendix A.3</a>.</p>
       
       <p><b>Interpretation:</b> The dual variables $\lambda$ form a <em>probability distribution</em> over the $m$ affine functions. At optimality:
       </p><ul>
         <li>$\lambda_i &gt; 0$ only for <b>active planes</b> (those achieving the max at $x^*$)</li>
-        <li>$A\lambda = 0$ means the weighted average of slopes cancels—the <b>subgradient optimality condition</b></li>
+        <li>$A^\top \lambda = \sum_i \lambda_i a_i = 0$ means the weighted average of slopes cancels—the <b>subgradient optimality condition</b></li>
         <li>The dual objective $b^\top \lambda$ is the weighted average of intercepts</li>
       </ul>
       
@@ -706,9 +706,9 @@
       <div class="intuition-box">
         <h4>Dual Interpretation of Smoothing</h4>
         <p>The dual of the smooth problem has the <b>same feasible set</b> as the LP dual, but with an <b>entropy regularizer</b>:</p>
-        $$ \max_{\lambda \succeq 0} \left( b^\top \lambda - \sum_{i=1}^m \lambda_i \log \lambda_i \right) \quad \text{s.t.} \quad A\lambda = 0, \ \mathbf{1}^\top \lambda = 1 $$
-        <p>The entropy term $-\sum \lambda_i \log \lambda_i$ encourages <b>spreading weight</b> across multiple affine functions rather than concentrating on a few. This is exactly what creates smoothness!</p>
-        <p>Increasing $\gamma$ weakens the entropy regularization, pushing the dual solution toward an extreme point (the "winner-take-all" limit), which corresponds to the max becoming sharper.</p>
+        $$ \max_{\lambda \succeq 0} \left( b^\top \lambda - \frac{1}{\gamma} \sum_{i=1}^m \lambda_i \log \lambda_i \right) \quad \text{s.t.} \quad A^\top \lambda = 0, \ \mathbf{1}^\top \lambda = 1 $$
+        <p>The entropy term $-\frac{1}{\gamma}\sum \lambda_i \log \lambda_i$ encourages <b>spreading weight</b> across multiple affine functions rather than concentrating on a few. This is exactly what creates smoothness! It is the conjugate of the scaled log-sum-exp: $\sup_z \left(w^\top z - \frac{1}{\gamma}\log\sum_i e^{\gamma z_i}\right) = \frac{1}{\gamma}\sum_i w_i \log w_i$ for $w$ in the simplex.</p>
+        <p>Increasing $\gamma$ shrinks the weight $1/\gamma$ on the entropy term, weakening the regularizer and pushing the dual solution toward an extreme point (the "winner-take-all" limit), which corresponds to the max becoming sharper.</p>
       </div>
 
       <h3>3.5 Matrix Norm Approximation (LP)</h3>
@@ -766,8 +766,8 @@
       </div>
 
       <h3>3.6 Minimum Fuel Optimal Control (LP)</h3>
-      <p>Consider a dynamic system $x(t+1) = A x(t) + b u(t)$ driving the state from $0$ to $x_{\text{des}}$ in $N$ steps (Exercise 4.16). We want to minimize fuel consumption.</p>
-      $$ \text{minimize} \quad \sum_{t=0}^{N-1} f(u(t)) $$
+      <p>Consider a dynamic system with state $x(t) \in \mathbb{R}^n$ and <b>scalar</b> input $u(t) \in \mathbb{R}$, driven by $x(t+1) = A x(t) + b u(t)$ for $t = 0, 1, \dots, N-1$, with $A \in \mathbb{R}^{n \times n}$ and $b \in \mathbb{R}^n$. The state starts at $x(0) = 0$ and must reach $x(N) = x_{\text{des}}$ after $N$ steps (Exercise 4.16). We want to minimize fuel consumption over the horizon:</p>
+      $$ \text{minimize} \quad \sum_{t=0}^{N-1} f(u(t)) \quad \text{s.t.} \quad x(0) = 0, \ x(N) = x_{\text{des}}, \ x(t+1) = A x(t) + b u(t) $$
       <p>where the fuel cost $f(u)$ is the piecewise-linear function:
       $
       f(a) = \begin{cases} |a| &amp; |a| \le 1 \\ 2|a| - 1 &amp; |a| &gt; 1 \end{cases}
@@ -793,22 +793,24 @@
         </div>
         <div class="proof-step">
             <strong>Step 3: Full LP.</strong>
+            <p>The decision variables are $x(0), \dots, x(N) \in \mathbb{R}^n$ together with the scalars $u_t, s_t, p_t \in \mathbb{R}$ for $t = 0, \dots, N-1$. Both boundary conditions must be imposed explicitly; without them the trivial assignment $u \equiv 0$, $p \equiv 0$, $x \equiv 0$ is optimal and the LP is <em>not</em> equivalent to the control problem.</p>
             $$
             \begin{aligned}
             \text{minimize} \quad &amp; \sum_{t=0}^{N-1} p_t \\
-            \text{subject to} \quad &amp; x(t+1) = Ax(t) + bu(t) \\
-            &amp; s_t \ge u_t, \quad s_t \ge -u_t, \quad s_t \ge 0 \\
-            &amp; p_t \ge s_t, \quad p_t \ge 2s_t-1
+            \text{subject to} \quad &amp; x(0) = 0, \quad x(N) = x_{\text{des}} \\
+            &amp; x(t+1) = Ax(t) + bu(t), \quad t = 0,\dots,N-1 \\
+            &amp; s_t \ge u_t, \quad s_t \ge -u_t, \quad s_t \ge 0, \quad t = 0,\dots,N-1 \\
+            &amp; p_t \ge s_t, \quad p_t \ge 2s_t-1, \quad t = 0,\dots,N-1
             \end{aligned}
             $$
-            This separates the "absolute value" logic from the "piecewise cost" logic, making it cleaner than listing 4 affine inequalities for $u$.
+            This separates the "absolute value" logic from the "piecewise cost" logic, making it cleaner than listing 4 affine inequalities for $u$. (A thrust bound $|u_t| \le u_{\max}$, if the actuator has one, is two more linear inequalities.)
         </div>
 
         <div class="example-box">
           <h4>Example 7.7: Trust-Region QCQP</h4>
           <p>Minimize a quadratic over the unit ball (trust region):</p>
           $$ \min_x \frac{1}{2}x^\top P x + q^\top x + r \quad \text{s.t.} \quad x^\top x \le 1 $$
-          <p>This is a QP if $P \succeq 0$. If $P$ is indefinite, it is non-convex, but its dual is an SDP (strong duality holds by S-lemma).</p>
+          <p>This is a <b>QCQP</b>, not a QP: the feasible set is the unit ball $x^\top x \le 1$, a quadratic constraint, so the class is QCQP (<a href="#section-4">Section 4</a>, §4.7). It is convex when $P \succeq 0$, and non-convex when $P$ is indefinite; in the indefinite case strong duality still holds by the S-lemma, because $x = 0$ satisfies the constraint strictly.</p>
         </div>
       </div>
 
@@ -924,9 +926,9 @@
       
       <div class="insight">
         <h4>Adding Diversification Constraints</h4>
-        <p>To prevent concentration, we might require "no more than 80% in the top 10% of assets." Define $f(x) = \sum_{i=1}^r x_{[i]}$ (sum of $r$ largest weights). Using LP duality, this can be written as linear constraints:</p>
+        <p>To prevent concentration, we might require "no more than 80% in the top 10% of assets." Define $f(x) = \sum_{i=1}^r x_{[i]}$ (sum of the $r$ largest weights). It is convex, being the maximum of the $\binom{n}{r}$ linear functions $\mathbf{1}_I^\top x$ over index sets $I$ of size $r$, and it has an LP representation with only $2n+1$ inequalities:</p>
         $$ f(x) \le 0.8 \iff \exists (t, u): \ rt + \mathbf{1}^\top u \le 0.8, \ t\mathbf{1} + u \ge x, \ u \ge 0 $$
-        <p>This adds only $2n + 1$ linear constraints instead of $\binom{n}{r}$ explicit subset constraints. (See <a href="../09-duality/index.html#section-10">Lecture 09, Problem 9</a> for the detailed derivation).</p>
+        <p><b>Derivation.</b> The LP $\max\{\,y^\top x : \mathbf{1}^\top y = r, \ 0 \le y \le \mathbf{1}\,\}$ has value $\sum_{i=1}^r x_{[i]}$ (push $y_i \to 1$ on the $r$ largest entries). Its dual — multiplier $t$ free on $\mathbf{1}^\top y = r$ and $u \ge 0$ on $y \le \mathbf{1}$ — is $\min\{\,rt + \mathbf{1}^\top u : t\mathbf{1} + u \ge x, \ u \ge 0\,\}$, and strong LP duality equates the two values. Hence $2n + 1$ linear inequalities replace $\binom{n}{r}$ explicit subset constraints.</p>
       </div>
 
       <h4>Constrained Least-Squares</h4>
@@ -1566,7 +1568,7 @@
       </details>
 
       <h3>The Convex Optimization Pattern Library</h3>
-      <p>We have encountered three fundamental patterns that translate geometric or analytic descriptions into standard convex problems. Internalizing these is key to mastering formulation.</p>
+      <p>We have encountered four fundamental patterns that translate geometric or analytic descriptions into standard convex problems. Internalizing these is key to mastering formulation.</p>
 
       <div class="proof-box">
         <h4>Pattern 1: The Epigraph Transformation</h4>
@@ -1609,7 +1611,7 @@
         <h3 id="exercise-p7-1">P7.1 — Diet Problem (LP)</h3>
         <p>Formulate the classic diet problem as an LP. (See Example 7.5 for the derivation).
         Is the feasible set bounded?</p>
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write $c^\top x$ and $Ax \ge b$, $x \ge 0$. Then test the ray $x + t\mathbf{1}$: it stays feasible for all $t \ge 0$ exactly when $A\mathbf{1} \ge 0$.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1634,7 +1636,7 @@
             &amp; x \ge 0
             \end{aligned}
             $$
-            <b>Boundedness:</b> The feasible set is generally <b>unbounded</b>. If $x$ is a healthy diet, then $x + \Delta$ is also healthy for any $\Delta \ge 0$. Geometrically, this is an unbounded polyhedron (like an inverted pyramid). However, the cost function is bounded below by 0 (since $c \ge 0, x \ge 0$), so an optimal solution exists.
+            <b>Boundedness:</b> The feasible set is generally <b>unbounded</b>. If $x$ is a healthy diet, then $x + \Delta$ is also healthy for any $\Delta \ge 0$. Geometrically, this is an unbounded polyhedron (like an inverted pyramid). Assume $c \ge 0$ (food prices are non-negative); then the cost is bounded below by $0$ on the nonempty feasible set. An LP with a nonempty polyhedral feasible set and a finite infimum attains its optimum, so an optimal diet exists. If some $c_j &lt; 0$ is allowed, the problem can be unbounded below along the $x_j$ direction, so the hypothesis matters.
           </div>
         </div>
       </div>
@@ -1642,7 +1644,7 @@
       <div class="problem">
         <h3 id="exercise-p7-2">P7.2 — Transportation Problem (LP)</h3>
         <p>Supply $s_i$ at source $i$ ($i=1\dots m$), demand $d_j$ at destination $j$ ($j=1\dots n$). Cost to ship unit from $i$ to $j$ is $C_{ij}$. Formulate as LP.</p>
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> One variable per route, $x_{ij} \ge 0$ for $i = 1,\dots,m$, $j = 1,\dots,n$. Row sums are supplies and column sums are demands; check $\sum_i s_i = \sum_j d_j$ first, since otherwise the LP is infeasible rather than merely large.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1671,7 +1673,7 @@
       <div class="problem">
         <h3 id="exercise-p7-3">P7.3 — PSD Block Matrix (Matrix Viewpoint)</h3>
         <p>Verify that the matrix $Q = \begin{bmatrix} I &amp; -I \\ -I &amp; I \end{bmatrix}$ is positive semidefinite by explicitly factoring it as $B^\top B$. What is $B$?</p>
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> $Q$ is built from $I$ blocks, so try the one-row candidate $B = [\,I \ \ -I\,]$ and compute $B^\top B$. Note $Q$ is singular — the all-ones vector lies in its nullspace — so $B$ cannot be square.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1700,7 +1702,7 @@
       <div class="problem">
         <h3 id="exercise-p7-4">P7.4 — L1 Reformulation</h3>
         <p>Reformulate $\min \|Ax - b\|_1$ subject to $\|x\|_\infty \le 1$ as an LP.</p>
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Use two independent lifts: $t_i$ with $-t_i \le (Ax-b)_i \le t_i$ for the $\ell_1$ objective, and one scalar $s$ with $-s\mathbf{1} \le x \le s\mathbf{1}$ for the $\ell_\infty$ bound.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1737,7 +1739,7 @@
         $$ \min_{x} \quad c^\top x + \sum_{i=1}^m \max(0, a_i^\top x + b_i) $$
         <p>Formulate this as a Linear Program.</p>
 
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Each summand is $\max(0, a_i^\top x + b_i)$, so its epigraph needs one scalar $t_i$ per term with $t_i \ge 0$ and $t_i \ge a_i^\top x + b_i$. The objective becomes affine.</p></div></details>
 
         <div class="solution-box">
             <h4>Solution</h4>
@@ -1775,7 +1777,7 @@
         <p><strong>(b)</strong> Show that $f_0$ is unbounded below if and only if there exists $\mathbf{v}$ such that $A\mathbf{v} \preceq 0$ and $A\mathbf{v} \ne 0$.</p>
         <p><strong>(c)</strong> Show that if $f_0$ is bounded below, a minimizer exists and is unique (modulo the nullspace of $A$).</p>
 
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the definition or optimality condition the prompt asks you to establish, then choose one theorem from this lecture that transforms it. Keep domain, rank, sign, and attainment assumptions visible while you work.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> For (a), the domain is unbounded when a nonzero $v$ satisfies $Av \preceq 0$, since then $b - A(x+tv) \succeq 0$ for all $t \ge 0$. For (b), study $f_0(x+tv)$ as $t \to \infty$ and split $Av = 0$ from $Av \ne 0$.</p></div></details>
 
         <div class="solution-box">
           <h4>Detailed Proof</h4>
@@ -1819,6 +1821,7 @@
         <p>Formulate the LASSO problem as a QP:
         $$ \min_x \frac{1}{2}\|Ax - b\|_2^2 + \lambda \|x\|_1 $$
         </p>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Keep $\tfrac12\|Ax-b\|_2^2$ quadratic and lift only the nonsmooth term: one $t_i$ per coordinate with $t_i \ge \pm x_i$, minimizing $\tfrac12\|Ax-b\|_2^2 + \lambda\mathbf{1}^\top t$. Then read off $P$ under the $\tfrac12 x^\top P x$ convention.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1849,6 +1852,7 @@
         $$
         subject to $y_i(w^\top x_i + b) \ge 1 - \xi_i$ and $\xi_i \ge 0$.
         </p>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Stack $z = (w, b, \xi)$ and identify only the quadratic part: $\tfrac12\|w\|_2^2 = \tfrac12 z^\top P z$ with $P = \mathrm{blkdiag}(I_n, 0, 0)$. The bias and the slack penalty are both linear.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1885,7 +1889,7 @@
         <p><strong>(B) Weighted LS:</strong> $\min_{x, w \succeq 0} \sum \left( \frac{r_i(x)^2}{2(1+w_i)} + \frac{M^2}{2} w_i \right)$.</p>
         <p><strong>(C) Quadratic Program:</strong> $\min_{x, u, v} \sum (\tfrac12u_i^2 + M v_i)$ subject to $|r_i(x)| \le u_i + v_i, 0 \le u_i \le M, v_i \ge 0$.</p>
 
-        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the decision variables and any epigraph, slack, or lifted variables before writing constraints. Check domains and signs separately; classify the resulting model only after every constraint is explicit.</p></div></details>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Start from the scalar identity $\phi_M(r) = \min\{\tfrac12u^2 + Mv : 0 \le u \le M,\ v \ge 0,\ |r| \le u + v\}$ and verify it for $|r| \le M$ and $|r| &gt; M$; then apply it term by term.</p></div></details>
 
         <div class="solution-box">
           <h4>Solution</h4>
@@ -1925,6 +1929,7 @@
         <h3 id="exercise-p7-10">P7.10 — Matrix Norm Approximation (4.14)</h3>
         <p>Let $\|A\|_\infty = \max_i \sum_j |a_{ij}|$ be the induced infinity norm.
         We want to minimize $\|A_0 + \sum x_k A_k\|_\infty$. Formulate this as an LP.</p>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Epigraph twice: minimize $t$ with $\sum_j |A_{ij}(x)| \le t$ per row $i$; then bound entries by $Y_{ij} \ge \pm A_{ij}(x)$. Count variables ($x$ plus $mn$ auxiliaries) before writing the LP.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1960,9 +1965,10 @@
 
       <div class="problem">
         <h3 id="exercise-p7-11">P7.11 — Minimum Fuel Optimal Control (4.16)</h3>
-        <p>Minimize fuel consumption $\sum_{t=0}^{N-1} f(u(t))$ for a linear system $x(t+1) = Ax(t) + bu(t)$, where the fuel cost is piecewise linear:
+        <p>Minimize fuel consumption $\sum_{t=0}^{N-1} f(u(t))$ for a linear system $x(t+1) = Ax(t) + bu(t)$ with state $x(t) \in \mathbb{R}^n$, scalar input $u(t) \in \mathbb{R}$, $t = 0,\dots,N-1$, initial state $x(0) = 0$ and final state $x(N) = x_{\text{des}}$. The fuel cost is piecewise linear:
         $$ f(a) = \begin{cases} |a| &amp; |a| \le 1 \\ 2|a| - 1 &amp; |a| &gt; 1 \end{cases} $$
-        Formulate as an LP.</p>
+        Formulate as an LP, and explain why the two boundary conditions cannot be dropped.</p>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write $x(0) = 0$ and $x(N) = x_{\text{des}}$ first — omit them and the zero control minimizes the cost. Then lift the magnitude ($s_t \ge \pm u_t$) and the piecewise cost ($z_t \ge s_t$, $z_t \ge 2s_t - 1$).</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -1979,7 +1985,9 @@
           </div>
           <div class="proof-step">
             <strong>Step 3: Final LP.</strong>
-            Minimize $\sum z_t$ subject to dynamics $x(t+1)=Ax(t)+bu(t)$, boundary conditions, and the inequalities above.
+            Minimize $\sum_{t=0}^{N-1} z_t$ over $x(0),\dots,x(N) \in \mathbb{R}^n$ and $u_t, s_t, z_t \in \mathbb{R}$, $t = 0,\dots,N-1$, subject to
+            $$ x(0) = 0, \quad x(N) = x_{\text{des}}, \quad x(t+1) = Ax(t) + bu(t), \quad s_t \ge u_t, \quad s_t \ge -u_t, \quad z_t \ge s_t, \quad z_t \ge 2s_t - 1 . $$
+            Without $x(N) = x_{\text{des}}$ the optimum is $u \equiv 0$, $z \equiv 0$, so the boundary conditions carry all the content of the problem (and require $(A,b)$ controllable over $N$ steps for feasibility).
             This avoids casework or binary variables by using the convexity of $f$.
           </div>
         </div>
@@ -1989,6 +1997,7 @@
         <h3 id="exercise-p7-12">P7.12 — Convex-Concave Fractional Programming (4.7)</h3>
         <p>Minimize $f_0(x) = \frac{f(x)}{h(x)}$ subject to $Ax \le b$, where $f$ is convex, $h$ is concave, $f \ge 0, h &gt; 0$.
         <br>Show this is quasiconvex and derive the convex reformulation.</p>
+        <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> For quasiconvexity use sublevel sets: since $h &gt; 0$, $\{f/h \le \alpha\} = \{f - \alpha h \le 0\}$ and $f - \alpha h$ is convex. Then use Charnes–Cooper $t = 1/h(x)$, $y = x/h(x)$ and re-derive $Ax \le b$.</p></div></details>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -2053,12 +2062,12 @@
     </div>
     <div class="proof-step">
         <strong>Step 2: Dual Function.</strong>
-        Minimizing over $t$ requires $\mathbf{1}^\top \lambda = 1$. Minimizing over $x$ requires $\sum \lambda_i a_i = 0$.
+        Minimizing over $t$ requires $\mathbf{1}^\top \lambda = 1$. Minimizing over $x$ (with $A \in \mathbb{R}^{m\times n}$ having rows $a_i^\top$) requires $\sum_i \lambda_i a_i = A^\top \lambda = 0$.
         Under these conditions, the minimum is $b^\top \lambda$.
     </div>
     <div class="proof-step">
         <strong>Step 3: Dual Problem.</strong>
-        $\max b^\top \lambda$ s.t. $A\lambda = 0, \mathbf{1}^\top \lambda = 1, \lambda \ge 0$.
+        $\max b^\top \lambda$ s.t. $A^\top \lambda = 0, \mathbf{1}^\top \lambda = 1, \lambda \ge 0$.
     </div>
   </div>
 
@@ -2085,12 +2094,6 @@
 
     </article>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p style="margin: 0;">© <span id="year"></span> Convex Optimization Course · <a href="../../README.md" style="color: var(--brand);">About</a></p>
-      </div>
-    </footer>
-  
 <section class="section-card learning-handoff" id="learning-handoff">
 <h2>Learning handoff</h2>
 <p>This is the point to stop rereading and retrieve the argument from memory.</p>
@@ -2102,6 +2105,12 @@
 </div>
 <p class="continue-link"><a href="../08-convex-problems-conic/index.html">Continue to Lecture 08</a></p>
 </section>
+  
+    <footer class="site-footer">
+      <div class="container">
+        <p style="margin: 0;">© <span id="year"></span> Convex Optimization Course · <a href="../../README.md" style="color: var(--brand);">About</a></p>
+      </div>
+    </footer>
 </main></div>
 
   <!-- Load Pyodide for Python widgets (optional) -->

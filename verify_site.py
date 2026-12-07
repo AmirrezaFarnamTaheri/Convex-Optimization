@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Verify local links, fragments, and structural HTML accessibility for the shipped site."""
+"""Verify local links, fragments, and structural HTML accessibility for the shipped site.
+
+Scope of the duplicate-id rule: it reads `id="..."` attributes from the HTML source of
+the shipped pages only. Identifiers created at run time are invisible to it -- for
+example `static/js/toc.js` assigns ids to headings after DOMContentLoaded, and any
+script that clones or appends markup can introduce ids that never appear in source.
+A green result therefore means "no source-level duplicate ids", not "the live DOM has
+unique ids"; confirming the latter requires real-browser DOM inspection.
+"""
 from __future__ import annotations
 
 import re

@@ -97,8 +97,8 @@ export function initConvergenceComparison(containerId) {
         runBtn.disabled = true;
         statusText.textContent = "Simulating...";
 
-        svg.selectAll("path").attr("d", null);
-        svg.selectAll("circle").attr("r", 0);
+        svg.selectAll(".convex-path, .non-convex-path").attr("d", null);
+        svg.selectAll(".convex-dot, .non-convex-dot").attr("r", 0);
 
         const { convexData, nonConvexData } = generateData();
         const line = d3.line().x(d => x(d.iter)).y(d => y(d.val));
@@ -136,11 +136,11 @@ export function initConvergenceComparison(containerId) {
             <div style="display: flex; gap: 16px; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <span style="width: 10px; height: 10px; background: var(--success); border-radius: 50%;"></span>
-                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Convex</span>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Convex (schematic)</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <span style="width: 10px; height: 10px; background: var(--error); border-radius: 50%;"></span>
-                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Non-Convex</span>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Non-Convex (schematic)</span>
                 </div>
             </div>
         `;

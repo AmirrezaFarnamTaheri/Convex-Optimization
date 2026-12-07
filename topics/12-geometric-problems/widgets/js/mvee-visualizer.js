@@ -7,14 +7,11 @@
  * Version: 2.0.0
  */
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
+import { keyboardNudge, installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 
 export function initMVEEVisualizer(containerId) {
-    console.log("Initializing MVEE Widget...");
     const container = document.getElementById(containerId);
-    if (!container) {
-        console.error("Container not found:", containerId);
-        return;
-    }
+    if (!container) return;
 
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
@@ -72,19 +69,9 @@ export function initMVEEVisualizer(containerId) {
     // Ellipsoid parts
     const pointsGroup = svg.append("g");
 
-    // Khachiyan Algorithm Implementation (JS)
-    // Solves for MVEE of points P = [p1, ..., pm]
-    // Maximize log det(A) s.t. ||Ax + c|| <= 1
-    // Dual problem: Maximize log det (P U P^T) s.t. 1^T u = 1, u >= 0
-    // Algorithm finds optimal weights u.
-    // Center c = P u
-    // Shape M = (P diag(u) P^T - c c^T)^-1 / d  (where d is dimension)
-    // Actually, Khachiyan is for Minimum Volume Enclosing Ellipsoid centered at origin usually?
-    // No, generalized.
-
-    // Simplified Khachiyan for (P U P^T) form?
-    // Let's use the Lifting trick: append 1 to each point to handle center.
-    // Q = [P; 1]. Find M (d+1 x d+1) minimizing volume.
+    // Khachiyan's lifted-coordinate iteration. At convergence, u lies on the
+    // simplex, c = Σ uᵢpᵢ, S = Σuᵢpᵢpᵢᵀ - ccᵀ, and the MVEE is
+    // (x-c)ᵀ[(1/d)S⁻¹](x-c) ≤ 1.
 
     function solveMVEE(pts) {
         if (pts.length < 3) return null;
@@ -101,7 +88,9 @@ export function initMVEEVisualizer(containerId) {
         const maxIter = 1000;
         const tol = 1e-4;
 
+        let iterations = 0;
         for (let iter = 0; iter < maxIter; iter++) {
+            iterations = iter + 1;
             // V = Q diag(u) Q^T
             // Calculate V manually
             let V = [[0,0,0], [0,0,0], [0,0,0]];
@@ -221,23 +210,23 @@ export function initMVEEVisualizer(containerId) {
         // Trace and Det
         const T = M[0][0] + M[1][1];
         const D = M[0][0]*M[1][1] - M[0][1]*M[1][0];
-        const L1 = T/2 + Math.sqrt(T*T/4 - D);
-        const L2 = T/2 - Math.sqrt(T*T/4 - D);
+        const discriminant = Math.max(0, T*T/4 - D);
+        const L1 = T/2 + Math.sqrt(discriminant);
+        const L2 = T/2 - Math.sqrt(discriminant);
+        if (!(L1 > 0) || !(L2 > 0)) return null;
+        const radii = [Math.sqrt(L1), Math.sqrt(L2)];
+        const angle = 0.5 * Math.atan2(2 * M[0][1], M[0][0] - M[1][1]);
 
-        const radii = [Math.sqrt(Math.abs(L1)), Math.sqrt(Math.abs(L2))];
-
-        // Angle of first eigenvector (associated with L1)
-        // (M - L2 I) v1 = 0 => (M00 - L2) x + M01 y = 0
-        // y = - (M00 - L2) / M01 * x
-        // angle = atan2(y, x)
-        let angle = 0;
-        if (Math.abs(M[0][1]) > 1e-9) {
-            angle = Math.atan2(-(M[0][0] - L2), M[0][1]);
-        } else {
-            angle = 0; // Aligned with axis
-        }
-
-        return { c: center, radii: radii, angle: angle * 180 / Math.PI };
+        // A = M⁻¹; verify the returned ellipse encloses every input point.
+        const detM = M[0][0]*M[1][1] - M[0][1]*M[1][0];
+        if (detM <= 1e-12) return null;
+        const Aellipse = [[M[1][1]/detM, -M[0][1]/detM], [-M[1][0]/detM, M[0][0]/detM]];
+        const maxQuadratic = d3.max(pts, (point) => {
+            const dx = point[0] - center[0];
+            const dy = point[1] - center[1];
+            return dx*(Aellipse[0][0]*dx + Aellipse[0][1]*dy) + dy*(Aellipse[1][0]*dx + Aellipse[1][1]*dy);
+        });
+        return { c: center, radii, angle: angle * 180 / Math.PI, iterations, maxQuadratic };
     }
 
     function setPoints(newPoints) {
@@ -266,7 +255,8 @@ export function initMVEEVisualizer(containerId) {
             .attr("fill", "var(--color-primary)")
             .attr("stroke", "#fff").attr("stroke-width", 2)
             .style("cursor", "move")
-            .call(pointDrag);
+            .call(pointDrag)
+            .call(keyboardNudge("MVEE sample point", (dx, dy, point) => { point[0] += dx; point[1] += dy; drawAndSolve(); }, { step: 0.1 }));
 
         // Solve and draw
         const ellipse = solveMVEE(points);
@@ -295,7 +285,8 @@ export function initMVEEVisualizer(containerId) {
                     <strong>MVEE Solution:</strong><br>
                     Center: (${ellipse.c[0].toFixed(2)}, ${ellipse.c[1].toFixed(2)})<br>
                     Semi-axes: ${ellipse.radii[0].toFixed(2)}, ${ellipse.radii[1].toFixed(2)}<br>
-                    Volume (Area): ${(Math.PI * ellipse.radii[0] * ellipse.radii[1]).toFixed(2)}
+                    Area: ${(Math.PI * ellipse.radii[0] * ellipse.radii[1]).toFixed(2)}<br>
+                    Enclosure check max q(x): ${ellipse.maxQuadratic.toFixed(5)} · iterations: ${ellipse.iterations}
                 </div>`;
         } else {
              svg.select(".mvee-ellipse").style("display", "none");
@@ -306,18 +297,28 @@ export function initMVEEVisualizer(containerId) {
     const presets = {
         default: defaultPoints,
         square: [[-2, -2], [2, -2], [2, 2], [-2, 2]],
-        outlier: [[-2, -2], [2, -2], [0, 2], [3.5, 3.5]], // One outlier
-        random: Array.from({length: 8}, () => [(Math.random()-0.5)*6, (Math.random()-0.5)*6])
+        outlier: [[-2, -2], [2, -2], [0, 2], [3.5, 3.5]],
     };
+    let randomGeneration = 0;
+    function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+            a |= 0; a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    function randomPoints() {
+        const rng = mulberry32(120016 + randomGeneration);
+        randomGeneration += 1;
+        return Array.from({length: 8}, () => [(rng()-0.5)*6, (rng()-0.5)*6]);
+    }
 
     container.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const shape = btn.dataset.shape;
-            if (shape === 'random') {
-                setPoints(Array.from({length: 8}, () => [(Math.random()-0.5)*6, (Math.random()-0.5)*6]));
-            } else if (presets[shape]) {
-                setPoints(presets[shape]);
-            }
+            setPoints(shape === 'random' ? randomPoints() : presets[shape]);
         });
     });
 
@@ -331,5 +332,6 @@ export function initMVEEVisualizer(containerId) {
     style.textContent = `.widget-btn-sm { padding: 4px 8px; font-size: 0.8rem; background: var(--bg-surface-2); border: 1px solid var(--border-subtle); color: var(--text-primary); cursor: pointer; border-radius: 4px; } .widget-btn-sm:hover { background: var(--bg-surface-3); }`;
     container.appendChild(style);
 
+    installWidgetAccessibility(container, { keyboardPointerTarget: svg.select("rect").node() });
     setPoints(defaultPoints);
 }

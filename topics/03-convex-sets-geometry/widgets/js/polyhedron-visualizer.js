@@ -6,6 +6,7 @@
  *              Improved controls for precise constraint manipulation.
  * Version: 3.1.0 (Enhanced Dragging)
  */
+import { createManagedResizeObserver, installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 function clipPolygon(subjectPolygon, clipEdge) {
@@ -55,6 +56,13 @@ export function initPolyhedronVisualizer(containerId) {
                         <button id="clear-btn" class="widget-btn small">Clear All</button>
                     </div>
                     <div id="constraints-list" style="max-height: 150px; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;"></div>
+                    <form id="constraint-form" class="widget-control-group" style="display:grid;grid-template-columns:repeat(3,minmax(5rem,1fr)) auto;gap:8px;align-items:end;margin-top:10px;">
+                        <label>a <input id="constraint-a" type="number" step="0.1" value="1" aria-label="Half-space coefficient a"></label>
+                        <label>b <input id="constraint-b" type="number" step="0.1" value="1" aria-label="Half-space coefficient b"></label>
+                        <label>c <input id="constraint-c" type="number" step="0.1" value="2" aria-label="Half-space bound c"></label>
+                        <button class="widget-btn small" type="submit">Add a x + b y ≤ c</button>
+                    </form>
+                    <p class="widget-note" style="margin:8px 0 0;font-size:.8rem;color:var(--color-text-muted);">Keyboard alternative: enter a, b, and c directly. Pointer dragging remains available for geometric exploration.</p>
                 </div>
             </div>
              <div class="widget-canvas-container" id="plot-container" style="height: 400px; cursor: crosshair; background: var(--color-background); position: relative;">
@@ -69,6 +77,10 @@ export function initPolyhedronVisualizer(containerId) {
     const constraintsList = container.querySelector("#constraints-list");
     const clearBtn = container.querySelector("#clear-btn");
     const dragHint = container.querySelector("#drag-hint");
+    const constraintForm = container.querySelector("#constraint-form");
+    const coefficientA = container.querySelector("#constraint-a");
+    const coefficientB = container.querySelector("#constraint-b");
+    const boundC = container.querySelector("#constraint-c");
 
     let constraints = []; // { a, b, c, id }
     let nextId = 0;
@@ -327,14 +339,30 @@ export function initPolyhedronVisualizer(containerId) {
         });
     }
 
+    constraintForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const a = Number(coefficientA.value);
+        const b = Number(coefficientB.value);
+        const c = Number(boundC.value);
+        const norm = Math.hypot(a, b);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || norm < 1e-10) {
+            constraintForm.setAttribute("aria-invalid", "true");
+            return;
+        }
+        constraintForm.removeAttribute("aria-invalid");
+        constraints.push({ a: a / norm, b: b / norm, c: c / norm, id: nextId++ });
+        update();
+    });
+
     clearBtn.onclick = () => {
         constraints = [];
         update();
     };
 
-    new ResizeObserver(() => {
+    createManagedResizeObserver(() => {
         setupChart();
         update();
     }).observe(plotContainer);
+    installWidgetAccessibility(container);
     setupChart();
 }

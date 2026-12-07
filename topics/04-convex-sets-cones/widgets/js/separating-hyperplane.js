@@ -6,6 +6,7 @@
  *              Visualizes the geometric separation theorem.
  * Version: 3.0.0
  */
+import { createManagedResizeObserver, installWidgetAccessibility, motionDuration } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initSeparatingHyperplane(containerId) {
@@ -21,10 +22,19 @@ export function initSeparatingHyperplane(containerId) {
                 </div>
             </div>
             <div class="widget-controls">
-                <div class="widget-control-group" style="flex-direction: row; gap: 12px;">
+                <div class="widget-control-group" style="flex-direction: row; gap: 12px; flex-wrap:wrap;">
                     <button id="next-set-btn" class="widget-btn primary">Next: Draw Set B</button>
                     <button id="find-hyperplane-btn" class="widget-btn primary" disabled>Find Separator</button>
+                    <button id="load-example-btn" class="widget-btn">Load keyboard example</button>
                     <button id="reset-btn" class="widget-btn">Reset</button>
+                </div>
+                <div class="widget-control-group" id="keyboard-nudge-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <label>Move <select id="nudge-set" aria-label="Convex set to move"><option value="A">Set A</option><option value="B">Set B</option></select></label>
+                    <button type="button" class="widget-btn small" data-nudge="left" aria-label="Move selected set left">←</button>
+                    <button type="button" class="widget-btn small" data-nudge="right" aria-label="Move selected set right">→</button>
+                    <button type="button" class="widget-btn small" data-nudge="up" aria-label="Move selected set up">↑</button>
+                    <button type="button" class="widget-btn small" data-nudge="down" aria-label="Move selected set down">↓</button>
+                    <span class="widget-note">Keyboard path uses 10-pixel steps; hold focus and press a direction repeatedly.</span>
                 </div>
             </div>
             <div id="status-output" class="widget-output" style="min-height: 3em; display: flex; align-items: center; padding: 12px;"></div>
@@ -35,6 +45,9 @@ export function initSeparatingHyperplane(containerId) {
     const nextSetBtn = container.querySelector("#next-set-btn");
     const findBtn = container.querySelector("#find-hyperplane-btn");
     const resetBtn = container.querySelector("#reset-btn");
+    const loadExampleBtn = container.querySelector("#load-example-btn");
+    const nudgeSet = container.querySelector("#nudge-set");
+    const nudgeControls = container.querySelector("#keyboard-nudge-controls");
     const statusOutput = container.querySelector("#status-output");
     const stateDisplay = container.querySelector("#state-display");
 
@@ -148,10 +161,12 @@ export function initSeparatingHyperplane(containerId) {
                     const dx = event.dx;
                     const dy = event.dy;
 
-                    // Shift all points
-                    setObj.points.forEach(p => { p[0]+=dx; p[1]+=dy; });
-                    if (setObj.hull) setObj.hull.forEach(p => { p[0]+=dx; p[1]+=dy; });
-                    if (setObj.centroid) { setObj.centroid[0] += dx; setObj.centroid[1] += dy; }
+                    // Shift the source points once, then recompute the hull.
+                    // d3.polygonHull returns references to source vertices, so moving
+                    // both arrays would translate hull vertices twice.
+                    setObj.points.forEach(p => { p[0] += dx; p[1] += dy; });
+                    setObj.hull = d3.polygonHull(setObj.points) || [];
+                    setObj.centroid = setObj.hull.length >= 3 ? d3.polygonCentroid(setObj.hull) : [0, 0];
 
                     updateDrawing();
                     updateHyperplane();
@@ -182,6 +197,30 @@ export function initSeparatingHyperplane(containerId) {
              if (!setB.hull && setB.points.length > 2) setB.hull = d3.polygonHull(setB.points);
              if (setB.hull) svg.select(".path2").attr("d", line(setB.hull));
         } else svg.select(".path2").attr("d", null);
+    }
+
+    function translateSet(setObj, dx, dy) {
+        if (!setObj.points.length) return;
+        setObj.points.forEach(point => { point[0] += dx; point[1] += dy; });
+        setObj.hull = d3.polygonHull(setObj.points) || [];
+        setObj.centroid = setObj.hull.length >= 3 ? d3.polygonCentroid(setObj.hull) : [0, 0];
+        updateDrawing();
+        if (isInteractive) updateHyperplane();
+    }
+
+    function loadKeyboardExample() {
+        setA = { points: [[90,120],[160,85],[190,160],[125,195]], centroid:[0,0], hull:[] };
+        setB = { points: [[300,195],[340,115],[415,135],[405,220]], centroid:[0,0], hull:[] };
+        for (const set of [setA, setB]) {
+            set.hull = d3.polygonHull(set.points) || [];
+            set.centroid = set.hull.length >= 3 ? d3.polygonCentroid(set.hull) : [0,0];
+        }
+        currentDrawingSet = 2;
+        nextSetBtn.disabled = true;
+        findBtn.disabled = false;
+        updateDrawing();
+        statusOutput.textContent = "Example loaded. Choose Find Separator, then use the arrow buttons to move either set.";
+        stateDisplay.textContent = "Keyboard example loaded";
     }
 
     function reset() {
@@ -251,19 +290,38 @@ export function initSeparatingHyperplane(containerId) {
             }
         }
 
-        // Overlap check (heuristic: distance ~ 0)
-        // Better: d3.polygonContains check if any vertex of A in B or vice versa
-        // But we want separating hyperplane logic.
-        // If overlapping, minDist is technically 0.
+        // Exact convex overlap/touch test via the separating-axis theorem.
+        // If no edge normal separates the projection intervals, the convex hulls
+        // intersect or touch, so no strict separating hyperplane exists.
+        const project = (poly, axis) => {
+            let lo = Infinity, hi = -Infinity;
+            for (const p of poly) {
+                const value = p[0] * axis[0] + p[1] * axis[1];
+                lo = Math.min(lo, value);
+                hi = Math.max(hi, value);
+            }
+            return [lo, hi];
+        };
+        const axes = [];
+        for (const poly of [hull1, hull2]) {
+            for (let i = 0; i < poly.length; i++) {
+                const a = poly[i], b = poly[(i + 1) % poly.length];
+                const edge = [b[0] - a[0], b[1] - a[1]];
+                const norm = Math.hypot(edge[0], edge[1]);
+                if (norm > 1e-12) axes.push([-edge[1] / norm, edge[0] / norm]);
+            }
+        }
+        const separatedOnSomeAxis = axes.some(axis => {
+            const [a0, a1] = project(hull1, axis);
+            const [b0, b1] = project(hull2, axis);
+            return a1 < b0 - 1e-9 || b1 < a0 - 1e-9;
+        });
 
-        // For true robustness we'd use Separating Axis Theorem (SAT).
-        // Let's assume separation if min dist > 0.1.
-
-        if (minDist < 1) {
+        if (!separatedOnSomeAxis) {
              statusOutput.innerHTML = `
                 <div>
                     <div style="color: var(--color-error); font-weight: bold;">Sets Intersect</div>
-                    <div style="font-size: 0.9em; color: var(--color-text-muted);">No separating hyperplane exists.</div>
+                    <div style="font-size: 0.9em; color: var(--color-text-muted);">No strict separating hyperplane exists because the convex hulls intersect or touch.</div>
                 </div>
              `;
              svg.select(".separator").style("opacity", 0);
@@ -301,10 +359,10 @@ export function initSeparatingHyperplane(containerId) {
         }
 
         const sepGroup = svg.select(".separator");
-        sepGroup.transition().duration(200).style("opacity", 1);
+        sepGroup.transition().duration(motionDuration(200)).style("opacity", 1);
 
         sepGroup.select(".hyperplane")
-            .transition().duration(200)
+            .transition().duration(motionDuration(200))
             .attr("x1", x1).attr("y1", y1)
             .attr("x2", x2).attr("y2", y2);
 
@@ -341,8 +399,17 @@ export function initSeparatingHyperplane(containerId) {
     });
 
     findBtn.addEventListener("click", enableInteraction);
+    loadExampleBtn.addEventListener("click", loadKeyboardExample);
+    nudgeControls.querySelectorAll("[data-nudge]").forEach(button => button.addEventListener("click", () => {
+        const step = 10;
+        const direction = button.dataset.nudge;
+        const dx = direction === "left" ? -step : direction === "right" ? step : 0;
+        const dy = direction === "up" ? -step : direction === "down" ? step : 0;
+        translateSet(nudgeSet.value === "A" ? setA : setB, dx, dy);
+    }));
     resetBtn.addEventListener("click", reset);
 
-    new ResizeObserver(() => setupChart()).observe(drawingArea);
+    createManagedResizeObserver(() => setupChart()).observe(drawingArea);
+    installWidgetAccessibility(container);
     setupChart();
 }

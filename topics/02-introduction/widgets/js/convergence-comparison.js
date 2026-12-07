@@ -5,6 +5,7 @@
  *              convex vs non-convex problems. Illustrates linear convergence vs getting stuck.
  * Version: 3.1.0 (Styled)
  */
+import { createManagedResizeObserver, installWidgetAccessibility, motionDuration } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvergenceComparison(containerId) {
@@ -110,11 +111,11 @@ export function initConvergenceComparison(containerId) {
             const len = path.node().getTotalLength();
 
             path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
-                .transition().duration(4000).ease(d3.easeLinear).attr("stroke-dashoffset", 0)
+                .transition().duration(motionDuration(4000)).ease(d3.easeLinear).attr("stroke-dashoffset", 0)
                 .on("end", onComplete);
 
             dot.attr("r", 5).attr("cx", x(data[0].iter)).attr("cy", y(data[0].val))
-               .transition().duration(4000).ease(d3.easeLinear)
+               .transition().duration(motionDuration(4000)).ease(d3.easeLinear)
                .tween("move", function() {
                    return function(t) {
                        const p = path.node().getPointAtLength(t * len);
@@ -147,7 +148,7 @@ export function initConvergenceComparison(containerId) {
 
     runBtn.addEventListener("click", runAnimation);
 
-    const resizeObserver = new ResizeObserver(() => {
+    const resizeObserver = createManagedResizeObserver(() => {
         setupChart();
     });
     resizeObserver.observe(plotContainer);
@@ -155,4 +156,5 @@ export function initConvergenceComparison(containerId) {
     setupChart();
     setupLegend();
     if (typeof feather !== 'undefined') feather.replace();
+    installWidgetAccessibility(container);
 }

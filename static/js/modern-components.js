@@ -5,6 +5,7 @@
  */
 
 import * as d3 from "../lib/d3/d3.esm.js";
+import { createManagedResizeObserver, motionDuration } from "./widget-a11y.js";
 
 /**
  * Creates a modern widget container with header
@@ -312,8 +313,8 @@ export function addAnimatedContours(g, contourData, xScale, yScale, colorScale) 
                 .y(d => yScale(d.y)))
             .style('opacity', 0)
             .transition()
-            .duration(500)
-            .delay(i * 50)
+            .duration(motionDuration(500))
+            .delay(motionDuration(i * 50))
             .style('opacity', 0.7);
     });
 
@@ -332,7 +333,7 @@ export function animatePathDrawing(path, duration = 1000) {
         .attr('stroke-dasharray', length + ' ' + length)
         .attr('stroke-dashoffset', length)
         .transition()
-        .duration(duration)
+        .duration(motionDuration(duration))
         .ease(d3.easeLinear)
         .attr('stroke-dashoffset', 0);
 }
@@ -344,7 +345,7 @@ export function animatePathDrawing(path, duration = 1000) {
  * @returns {ResizeObserver} - The observer
  */
 export function setupResponsiveResize(container, onResize) {
-    const observer = new ResizeObserver(entries => {
+    const observer = createManagedResizeObserver(entries => {
         if (onResize) {
             const entry = entries[0];
             onResize(entry.contentRect.width, entry.contentRect.height);

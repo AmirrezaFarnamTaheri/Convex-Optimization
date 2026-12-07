@@ -5,6 +5,7 @@
  *              Includes an interactive probe that shows the local quadratic approximation.
  * Version: 3.0.0
  */
+import { createManagedResizeObserver } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initHessianHeatmap(containerId) {
@@ -69,20 +70,9 @@ export function initHessianHeatmap(containerId) {
         "Gaussian Bump (Non-Convex)": {
             func: (x, y) => -2 * Math.exp(-(x**2 + y**2)),
             hessian: (x, y) => {
-                const e = Math.exp(-(x**2 + y**2));
-                // f = -2e^-r2
-                // fx = 4x e^-r2
-                // fxx = 4 e^-r2 + 4x(-2x) e^-r2 = e^-r2 (4 - 8x^2) * -2?? Wait.
-                // Let's use simple numerical diff or correct formula.
-                // f = -e^-(x^2+y^2) -> fxx = e^-r^2 (2 - 4x^2) roughly.
-                // Let's just implement the formula: f(x) = -exp(-(x^2+y^2))
-                // fx = 2x exp(...)
-                // fxx = 2 exp(...) + 2x(-2x)exp(...) = (2 - 4x^2)exp(...)
-                const val = -2 * e;
-                // D2 (-2 exp(-u)) where u = x^2+y^2
-                // d/dx = -2 exp(-u) * (-2x) = 4x exp(-u)
-                // d2/dx2 = 4 exp(-u) + 4x exp(-u) * (-2x) = (4 - 8x^2) exp(-u)
-                // d2/dxdy = 4x exp(-u) * (-2y) = -8xy exp(-u)
+                // For f(x,y)=-2 exp(-(x²+y²)):
+                // f_xx=(4-8x²)e^{-r²}, f_yy=(4-8y²)e^{-r²},
+                // and f_xy=-8xy e^{-r²}.
                 const fac = Math.exp(-(x**2 + y**2));
                 const a = (4 - 8*x**2) * fac;
                 const c = (4 - 8*y**2) * fac;
@@ -341,6 +331,6 @@ export function initHessianHeatmap(containerId) {
         setupChart();
     });
 
-    new ResizeObserver(setupChart).observe(heatmapContainer);
+    createManagedResizeObserver(setupChart).observe(heatmapContainer);
     setupChart();
 }

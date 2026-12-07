@@ -5,6 +5,7 @@
  *              and 3D optimization landscapes (Global vs Local Minima).
  * Version: 1.1.0 (Styled)
  */
+import { installThreeCleanup, scheduleFrame } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 import * as THREE from "../../../../static/lib/three/three.module.js";
 import { OrbitControls } from "../../../../static/lib/three/examples/jsm/controls/OrbitControls.js";
@@ -230,8 +231,7 @@ list(FUNCTIONS.keys())
         loading.style.display = 'flex';
 
         if (!state.pyodideReady) {
-            state.pyodide = await getPyodide();
-            await state.pyodide.loadPackage("numpy");
+            state.pyodide = await getPyodide(["numpy"]);
             const keys = await state.pyodide.runPythonAsync(pythonCode);
             state.pyodideAPI = { calc: state.pyodide.globals.get('calculate_surface'), grad: state.pyodide.globals.get('get_grad') };
             const select3D = document.getElementById('func-select-3d');
@@ -252,11 +252,13 @@ list(FUNCTIONS.keys())
         camera.position.set(8, 8, 6); camera.up.set(0, 0, 1);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(plot3D.clientWidth, plot3D.clientHeight);
         plot3D.appendChild(renderer.domElement);
 
         controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
+        installThreeCleanup(scene, renderer, controls);
 
         scene.add(new THREE.AmbientLight(0xffffff, 0.6));
         const dl = new THREE.DirectionalLight(0xffffff, 0.7);
@@ -297,7 +299,7 @@ list(FUNCTIONS.keys())
 
     function animate3D() {
         if (!document.getElementById('plot-container-3d')) return;
-        requestAnimationFrame(animate3D);
+        scheduleFrame(animate3D);
         controls.update();
         renderer.render(scene, camera);
     }
@@ -323,7 +325,7 @@ list(FUNCTIONS.keys())
             marbleMesh.position.set(x * scale, y * scale, z + 0.15);
 
             if (Math.abs(x) < 3 && Math.abs(y) < 3 && (Math.abs(vx) > 0.001 || Math.abs(vy) > 0.001)) {
-                requestAnimationFrame(loop);
+                scheduleFrame(loop);
             } else { isAnimating = false; }
         };
         loop();
@@ -331,7 +333,12 @@ list(FUNCTIONS.keys())
 
     function resetMarble() {
         isAnimating = false;
-        if (marbleMesh) scene.remove(marbleMesh);
+        if (marbleMesh) {
+            scene.remove(marbleMesh);
+            marbleMesh.geometry?.dispose?.();
+            marbleMesh.material?.dispose?.();
+            marbleMesh = null;
+        }
         document.getElementById('drop-marble').disabled = false;
         document.getElementById('reset-marble').disabled = true;
     }

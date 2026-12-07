@@ -12,6 +12,7 @@
  *
  * Version: 1.0.0
  */
+import { createManagedResizeObserver } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvexFunctionInspector(containerId) {
@@ -150,7 +151,7 @@ export function initConvexFunctionInspector(containerId) {
         });
 
         // Resize
-        new ResizeObserver(() => { setupChart(); draw(); }).observe(canvas);
+        createManagedResizeObserver(() => { setupChart(); draw(); }).observe(canvas);
 
         // Set initial default tangent
         tangentX = 0;

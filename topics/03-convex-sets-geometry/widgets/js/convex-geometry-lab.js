@@ -8,6 +8,7 @@
  *              - Verify convexity of results.
  * Version: 1.1.0 (Styled)
  */
+import { createManagedResizeObserver } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvexGeometryLab(containerId) {
@@ -213,15 +214,19 @@ export function initConvexGeometryLab(containerId) {
         if (sel.length === 0) return;
 
         const polys = sel.map(s => {
-            if (s.type === 'poly') return s.points;
-            if (s.type === 'circle') {
-                const pts = [];
-                for(let i=0; i<32; i++) {
-                    const a = (i/32) * Math.PI * 2;
-                    pts.push([s.cx + s.r*Math.cos(a), s.cy + s.r*Math.sin(a)]);
+            let points;
+            if (s.type === 'poly') {
+                points = s.points;
+            } else if (s.type === 'circle') {
+                points = [];
+                for (let i = 0; i < 64; i++) {
+                    const a = (i / 64) * Math.PI * 2;
+                    points.push([s.cx + s.r * Math.cos(a), s.cy + s.r * Math.sin(a)]);
                 }
-                return pts;
             }
+            // Operations in this lab are convex-set operations. A hand-drawn
+            // non-convex polygon is therefore replaced by its convex hull.
+            return d3.polygonHull(points) || points;
         });
 
         let resultPoly = [];
@@ -233,10 +238,8 @@ export function initConvexGeometryLab(containerId) {
             msg = "Convex Hull";
         } else if (op === 'intersect') {
             if (polys.length < 2) return;
-            // Simple clip logic omitted for brevity in this update, focusing on style
-            // Just notify complexity
-            alert("Intersection computation simplified for demo.");
-            return;
+            resultPoly = polys.slice(1).reduce((acc, clip) => intersectConvexPolygons(acc, clip), polys[0]);
+            msg = "Intersection";
         } else if (op === 'union') {
              const allPoints = polys.flat();
              resultPoly = d3.polygonHull(allPoints);
@@ -250,34 +253,88 @@ export function initConvexGeometryLab(containerId) {
         if (resultPoly && resultPoly.length > 2) {
             addSet({ type: 'poly', points: resultPoly, color: "var(--success)" });
             status.innerHTML = `<strong style="color:var(--success)">Created ${msg}</strong>`;
+        } else if (op === 'intersect') {
+            status.innerHTML = `<strong style="color:var(--warning)">The selected convex sets have empty intersection.</strong>`;
         }
+    }
+
+    let randomState = 0x6d2b79f5;
+    function seededRandom() {
+        randomState |= 0;
+        randomState = (randomState + 0x6d2b79f5) | 0;
+        let value = Math.imul(randomState ^ (randomState >>> 15), 1 | randomState);
+        value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
     }
 
     function getRandomColor() {
         const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f97316", "#14b8a6"];
-        return colors[Math.floor(Math.random() * colors.length)];
+        return colors[Math.floor(seededRandom() * colors.length)];
+    }
+
+    function intersectConvexPolygons(subject, clip) {
+        if (!subject?.length || !clip?.length) return [];
+
+        const signedArea = d3.polygonArea(clip);
+        const orientation = signedArea >= 0 ? 1 : -1;
+        const cross = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+        const inside = (a, b, p) => orientation * cross(a, b, p) >= -1e-9;
+        const intersection = (s, e, a, b) => {
+            const rx = e[0] - s[0], ry = e[1] - s[1];
+            const qx = a[0], qy = a[1];
+            const sx = b[0] - a[0], sy = b[1] - a[1];
+            const denom = rx * sy - ry * sx;
+            if (Math.abs(denom) < 1e-12) return e;
+            const t = ((qx - s[0]) * sy - (qy - s[1]) * sx) / denom;
+            return [s[0] + t * rx, s[1] + t * ry];
+        };
+
+        let output = subject.slice();
+        for (let j = 0; j < clip.length && output.length; j++) {
+            const a = clip[j];
+            const b = clip[(j + 1) % clip.length];
+            const input = output;
+            output = [];
+            let previous = input[input.length - 1];
+            for (const current of input) {
+                const currentInside = inside(a, b, current);
+                const previousInside = inside(a, b, previous);
+                if (currentInside) {
+                    if (!previousInside) output.push(intersection(previous, current, a, b));
+                    output.push(current);
+                } else if (previousInside) {
+                    output.push(intersection(previous, current, a, b));
+                }
+                previous = current;
+            }
+        }
+        return output;
     }
 
     function minkowskiSum(poly1, poly2) {
         const points = [];
-        const c1 = d3.polygonCentroid(poly1);
-        const c2 = d3.polygonCentroid(poly2);
-        const dx = width/2 - (c1[0]+c2[0]), dy = height/2 - (c1[1]+c2[1]);
-        for(let p1 of poly1) for(let p2 of poly2) points.push([p1[0]+p2[0]+dx, p1[1]+p2[1]+dy]);
+        // Treat the canvas center as the coordinate origin. In those centered
+        // coordinates, (p1 + p2) maps back to p1 + p2 - origin.
+        const origin = [width / 2, height / 2];
+        for (const p1 of poly1) {
+            for (const p2 of poly2) {
+                points.push([p1[0] + p2[0] - origin[0], p1[1] + p2[1] - origin[1]]);
+            }
+        }
         return d3.polygonHull(points);
     }
 
     document.getElementById('mode-draw').addEventListener('click', startDrawingMode);
     document.getElementById('mode-add-circle').addEventListener('click', () => {
-        addSet({ type: 'circle', cx: width/2 + (Math.random()-0.5)*50, cy: height/2 + (Math.random()-0.5)*50, r: 40, color: getRandomColor() });
+        addSet({ type: 'circle', cx: width/2 + (seededRandom()-0.5)*50, cy: height/2 + (seededRandom()-0.5)*50, r: 40, color: getRandomColor() });
     });
     document.getElementById('mode-add-square').addEventListener('click', () => {
-        const cx = width/2 + (Math.random()-0.5)*50, cy = height/2 + (Math.random()-0.5)*50, s = 40;
+        const cx = width/2 + (seededRandom()-0.5)*50, cy = height/2 + (seededRandom()-0.5)*50, s = 40;
         addSet({ type: 'poly', points: [[cx-s, cy-s], [cx+s, cy-s], [cx+s, cy+s], [cx-s, cy+s]], color: getRandomColor() });
     });
     document.getElementById('clear-all').addEventListener('click', () => { sets = []; selectedSetIds.clear(); renderSets(); updateStatus(); });
     document.getElementById('apply-op').addEventListener('click', applyOperation);
 
-    new ResizeObserver(() => { width = canvas.clientWidth; height = canvas.clientHeight; init(); renderSets(); }).observe(canvas);
+    createManagedResizeObserver(() => { width = canvas.clientWidth; height = canvas.clientHeight; init(); renderSets(); }).observe(canvas);
     init();
 }

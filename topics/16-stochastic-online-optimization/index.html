@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>16. Stochastic & Online Convex Optimization — Convex Optimization</title>
+  <link rel="stylesheet" href="../../static/css/convex-unified.css" />
+  <script src="../../static/lib/katex/katex.min.js"></script>
+  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <script src="../../static/lib/feather/feather.min.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="site-header sticky" role="banner"><div class="container header-inner">
+    <div class="brand"><a href="../../index.html">Convex Optimization</a></div>
+    <nav class="nav" role="navigation" aria-label="Lecture Navigation">
+      <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
+      <a href="../15-interior-point-methods/index.html"><i data-feather="arrow-left"></i> Previous</a>
+    </nav>
+  </div></header>
+
+  <div class="page-layout"><aside class="sidebar"><nav id="toc" aria-label="On this page"></nav></aside>
+  <main id="main" class="container content">
+    <section class="hero-section">
+      <p class="eyebrow">Lecture 16 · Algorithms IV</p>
+      <h1>Stochastic & Online Convex Optimization</h1>
+      <p class="lead">Optimization changes when gradients are noisy, data arrive one example at a time, or the objective itself moves. This lecture develops the guarantees that survive those changes: stochastic approximation, variance reduction by batching, online regret, projected online gradient descent, AdaGrad, FTRL, and mirror descent.</p>
+    </section>
+
+    <section class="section-card" id="why"><h2>1. Two Problems That Look Similar but Ask Different Questions</h2>
+      <p>Stochastic optimization starts with a fixed population objective</p>
+      <p>$$F(x)=\mathbb{E}_{\xi\sim\mathcal D}[f(x;\xi)], \qquad x\in C,$$</p>
+      <p>but evaluates it through samples. The algorithm sees a random gradient $g(x;\xi)$ whose expectation equals, or approximates, $\nabla F(x)$. The target $F$ does not change while we optimize it.</p>
+      <p>Online convex optimization (OCO) makes a different commitment. At round $t$, the learner chooses $x_t\in C$ before seeing the current convex loss $f_t$. After the choice, the loss is revealed and the learner pays $f_t(x_t)$. There may be no probability distribution and no fixed objective. Performance is measured against a comparator after the sequence is over.</p>
+      <div class="intuition-box"><strong>Keep the distinction sharp.</strong> In stochastic optimization, expectation defines the objective and randomness limits how accurately we estimate its gradient. In OCO, the sequence itself is the object of study and regret measures whether repeated decisions learn fast enough.</div>
+    </section>
+
+    <section class="section-card" id="sgd"><h2>2. Stochastic Gradient Descent</h2>
+      <h3>2.1 Oracle model</h3>
+      <p>Assume $C$ is closed and convex and that the stochastic first-order oracle returns $g_t$ at $x_t$ with</p>
+      <p>$$\mathbb E[g_t\mid x_t]\in \partial F(x_t),\qquad \mathbb E[\|g_t\|_2^2\mid x_t]\le G^2.$$</p>
+      <p>Projected SGD uses</p>
+      <p>$$x_{t+1}=\Pi_C(x_t-\eta_t g_t).$$</p>
+      <p>Projection is not bookkeeping. Its nonexpansiveness supplies the inequality that drives the convergence proof and keeps iterates in the domain where the assumptions hold.</p>
+
+      <h3>2.2 Convex convergence bound</h3>
+      <div class="theorem-box"><strong>Theorem.</strong> Let $F$ be convex on $C$, let $\|x_1-x^*\|\le D$, and assume the second-moment bound above. With a constant step $\eta>0$ and averaged iterate $\bar x_T=T^{-1}\sum_{t=1}^T x_t$,
+      $$\mathbb E[F(\bar x_T)]-F(x^*)\le \frac{D^2}{2\eta T}+\frac{\eta G^2}{2}.$$
+      Choosing $\eta=D/(G\sqrt T)$ gives $DG/\sqrt T$.</div>
+      <div class="proof-box"><h4>Proof</h4>
+        <p>Projection cannot increase the distance to $x^*$, so</p>
+        <p>$$\|x_{t+1}-x^*\|^2\le \|x_t-\eta g_t-x^*\|^2=\|x_t-x^*\|^2-2\eta g_t^\top(x_t-x^*)+\eta^2\|g_t\|^2.$$</p>
+        <p>Rearrange, condition on $x_t$, and use the unbiased-subgradient assumption together with convexity, $F(x_t)-F(x^*)\le \mathbb E[g_t\mid x_t]^\top(x_t-x^*)$:</p>
+        <p>$$2\eta\,\mathbb E[F(x_t)-F(x^*)]\le \mathbb E\|x_t-x^*\|^2-\mathbb E\|x_{t+1}-x^*\|^2+\eta^2G^2.$$</p>
+        <p>Summing telescopes the squared distances. Divide by $2\eta T$, bound the first distance by $D^2$, and apply Jensen's inequality to $F(\bar x_T)$. The stated result follows.</p>
+      </div>
+      <p>The proof exposes the step-size tradeoff. The term $D^2/(2\eta T)$ punishes steps that are too small because the initial error disappears slowly. The term $\eta G^2/2$ punishes steps that are too large because gradient noise keeps injecting variance.</p>
+
+      <h3>2.3 Strong convexity</h3>
+      <p>If $F$ is $\mu$-strongly convex, the geometry supplies a restoring force. A standard schedule such as $\eta_t=1/(\mu t)$ yields an $O((G^2/\mu)(\log T)/T)$ guarantee for a simple averaged analysis; weighted averaging can remove the logarithmic factor under standard assumptions. The practical point is more important than the constant: diminishing steps are not an arbitrary convention. They let the algorithm average away persistent gradient noise.</p>
+    </section>
+
+    <section class="section-card" id="batch"><h2>3. Mini-Batching and Variance</h2>
+      <p>Let $g^{(1)},\ldots,g^{(B)}$ be conditionally independent unbiased gradient samples with covariance bounded by $\Sigma$. Their batch average</p>
+      <p>$$\bar g_B=\frac1B\sum_{i=1}^B g^{(i)}$$</p>
+      <p>is still unbiased, while $\operatorname{Cov}(\bar g_B)=\Sigma/B$. Standard deviation therefore falls like $1/\sqrt B$, not $1/B$. Doubling the batch does not halve stochastic error; reducing standard deviation by a factor of two requires four times as many independent samples.</p>
+      <div class="widget-container"><h3>Interactive lab: contraction versus the noise floor</h3><div id="sgd-noise-widget"></div></div>
+      <p>Batching changes the variance per update but also changes the amount of data consumed per update. For a fixed sample budget, the best batch size depends on parallelism, memory, gradient variance, and how much progress a single parameter update makes. The mathematical $1/B$ variance reduction alone does not choose the engineering optimum.</p>
+    </section>
+
+    <section class="section-card" id="adaptive"><h2>4. Coordinate-Adaptive Steps: AdaGrad</h2>
+      <p>A single global step size can be wasteful when one coordinate receives large gradients and another sees small ones. Diagonal AdaGrad accumulates coordinate-wise squared gradients,</p>
+      <p>$$s_{t,i}=\delta+\sum_{\tau=1}^t g_{\tau,i}^2,$$</p>
+      <p>then scales the update by $1/\sqrt{s_{t,i}}$. Coordinates with a long history of large gradients automatically get smaller steps.</p>
+      <div class="theorem-box"><strong>Regret shape.</strong> For box-constrained online linear optimization, the diagonal analysis produces a bound proportional to
+      $$\sum_i D_i\sqrt{\sum_{t=1}^T g_{t,i}^2},$$
+      where $D_i$ is the feasible range of coordinate $i$. The bound adapts to the observed gradient geometry instead of replacing every coordinate by the worst global $G\sqrt T$.</div>
+      <p>RMSProp and Adam also normalize with running second moments, but their usual deep-learning forms are not interchangeable with AdaGrad's convex guarantee. Vanilla Adam can fail to converge on convex examples under some parameter choices; convergent variants modify the effective step sequence. In a convex-analysis course, AdaGrad is the clean theorem-bearing starting point, while Adam belongs in the engineering comparison with its assumptions stated.</p>
+    </section>
+
+    <section class="section-card" id="oco"><h2>5. The Online Convex Optimization Protocol</h2>
+      <ol>
+        <li>Choose $x_t\in C$ using only information from rounds $1,\ldots,t-1$.</li>
+        <li>Observe the convex loss $f_t$ (or a subgradient $g_t\in\partial f_t(x_t)$).</li>
+        <li>Pay $f_t(x_t)$ and update the decision rule.</li>
+      </ol>
+      <p>External regret against the best fixed decision in hindsight is</p>
+      <p>$$R_T=\sum_{t=1}^T f_t(x_t)-\min_{x\in C}\sum_{t=1}^T f_t(x).$$</p>
+      <p>An algorithm is no-regret when $R_T/T\to0$. This does not say each decision is close to a per-round minimizer. It says the learner's average excess loss vanishes relative to the strongest single fixed comparator chosen after the entire sequence is known.</p>
+
+      <h3>5.1 Online Gradient Descent</h3>
+      <p>Online gradient descent (OGD) is the same projected update as SGD, but the proof makes no distributional assumption:</p>
+      <p>$$x_{t+1}=\Pi_C(x_t-\eta g_t),\qquad g_t\in\partial f_t(x_t).$$</p>
+      <div class="theorem-box"><strong>Theorem.</strong> If $C$ has Euclidean diameter at most $D$ and $\|g_t\|\le G$, then for any $x^*\in C$,
+      $$\sum_{t=1}^T[f_t(x_t)-f_t(x^*)]\le \frac{D^2}{2\eta}+\frac{\eta G^2T}{2}.$$
+      With $\eta=D/(G\sqrt T)$, $R_T\le DG\sqrt T$.</div>
+      <div class="proof-box"><h4>Proof</h4>
+        <p>Convexity gives $f_t(x_t)-f_t(x^*)\le g_t^\top(x_t-x^*)$. Projection gives the same one-step squared-distance inequality used for SGD, now without expectation:</p>
+        <p>$$g_t^\top(x_t-x^*)\le \frac{\|x_t-x^*\|^2-\|x_{t+1}-x^*\|^2}{2\eta}+\frac{\eta}{2}\|g_t\|^2.$$</p>
+        <p>Sum over $t$. The distance terms telescope, the initial term is at most $D^2$, and the gradient term is at most $\eta G^2T/2$. Minimizing the resulting upper bound over $\eta$ yields $\eta=D/(G\sqrt T)$ and regret $DG\sqrt T$.</p>
+      </div>
+      <div class="widget-container"><h3>Interactive lab: regret and an unstable leader</h3><div id="regret-widget"></div></div>
+    </section>
+
+    <section class="section-card" id="ftl"><h2>6. Follow-the-Leader and FTRL</h2>
+      <p>Follow-the-Leader (FTL) chooses</p>
+      <p>$$x_t\in\arg\min_{x\in C}\sum_{\tau=1}^{t-1} f_\tau(x).$$</p>
+      <p>The rule is compelling when the accumulated objective is stable. Without curvature or another stability mechanism, the leader can flip after small changes in the history. Alternating linear losses on an interval supply a one-line counterexample under an adverse tie rule: the historical minimizer can jump between endpoints and incur linear regret even though a fixed comparator has zero cumulative loss.</p>
+      <p>Follow-the-Regularized-Leader (FTRL) fixes the instability by choosing</p>
+      <p>$$x_t\in\arg\min_{x\in C}\left\{\sum_{\tau=1}^{t-1} f_\tau(x)+\frac{1}{\eta}R(x)\right\},$$</p>
+      <p>where $R$ is strongly convex. The regularizer makes abrupt moves expensive. With $R(x)=\tfrac12\|x\|_2^2$ and linearized losses, the resulting decision is closely related to projected gradient methods.</p>
+    </section>
+
+    <section class="section-card" id="mirror"><h2>7. Mirror Descent and Bregman Geometry</h2>
+      <p>Euclidean projection treats every feasible set as if squared Euclidean distance were its natural geometry. Mirror descent replaces $\frac12\|x-y\|_2^2$ by the Bregman divergence generated by a differentiable, strictly convex potential $\psi$:</p>
+      <p>$$D_\psi(x,y)=\psi(x)-\psi(y)-\nabla\psi(y)^\top(x-y).$$</p>
+      <p>The update can be written as</p>
+      <p>$$x_{t+1}=\arg\min_{x\in C}\left\{\eta g_t^\top x+D_\psi(x,x_t)\right\}.$$</p>
+      <p>For $\psi(x)=\frac12\|x\|_2^2$, this is projected gradient descent. On the probability simplex, negative entropy generates multiplicative updates and aligns the algorithm with the simplex rather than projecting Euclidean steps back onto it. Geometry enters the convergence bound through the dual norm and the diameter measured by $D_\psi$.</p>
+    </section>
+
+    <section class="section-card" id="applications"><h2>8. Applied Patterns</h2>
+      <h3>Streaming estimation</h3><p>When observations arrive continuously, one SGD step per observation updates the estimate without storing the full sample. Averaging iterates can reduce variance and often stabilizes the final estimator.</p>
+      <h3>Online allocation</h3><p>Suppose $x_t$ is a resource allocation vector in a simplex and $f_t(x_t)$ is the realized operating cost. OGD or mirror descent can update the allocation from observed marginal costs. Regret then has a direct meaning: cumulative extra cost relative to the best static allocation that could have been chosen with hindsight.</p>
+      <h3>Large finite sums</h3><p>For $F(x)=n^{-1}\sum_{i=1}^n f_i(x)$, sampling one or a small batch of terms produces an unbiased gradient estimate. If variance near the optimum becomes the bottleneck, variance-reduced methods exploit the finite-sum structure rather than merely increasing batch size.</p>
+    </section>
+
+    <section class="section-card" id="diagnostics"><h2>9. Diagnostic Mistakes</h2>
+      <ul>
+        <li><strong>Calling every noisy optimizer “online.”</strong> A stochastic fixed-objective problem and an adversarial loss sequence have different guarantees.</li>
+        <li><strong>Reporting the last SGD iterate without considering averaging.</strong> For basic convex guarantees, the averaged iterate is often the theorem's output.</li>
+        <li><strong>Tuning batch size from variance alone.</strong> Variance falls as $1/B$, but update frequency and compute cost change at the same time.</li>
+        <li><strong>Reading $O(\sqrt T)$ regret as growing failure.</strong> Average regret is $O(1/\sqrt T)$, which is the no-regret statement.</li>
+        <li><strong>Using FTL without checking stability.</strong> The accumulated problem needs curvature or an explicit regularizer if the leader can jump.</li>
+        <li><strong>Transferring Adam folklore into a convex proof.</strong> State the algorithm variant and the assumptions that support its convergence claim.</li>
+      </ul>
+    </section>
+
+    
+<section class="section-card" id="ftrl-proof"><h2>9.5 FTRL Stability Bound</h2>
+<p>Let the losses be linearized as $g_t^Tx$ and let $R$ be 1-strongly convex with respect to a norm $\|\cdot\|$. FTRL chooses $x_t=\arg\min_{x\in C}\{\eta\sum_{s&lt;t}g_s^Tx+R(x)\}$. Strong convexity makes the minimizer stable: changing the cumulative gradient by $g_t$ moves the solution by at most $\eta\|g_t\|_*$. The standard be-the-leader decomposition then separates regret into a regularization term and movement costs, yielding a bound of the form</p>
+<p>$$R_T\le\frac{R(x^*)-\min_{x\in C}R(x)}{\eta}+\frac\eta2\sum_{t=1}^T\|g_t\|_*^2.$$</p>
+<p>Choosing $\eta$ proportional to $1/\sqrt{\sum_t\|g_t\|_*^2}$ recovers the $O(\sqrt T)$ scale under bounded gradients. The proof identifies the role of regularization precisely: it limits how much a single newly revealed loss can move the next decision.</p>
+<h3>From static to dynamic regret</h3>
+<p>External regret compares against one fixed $x^*$. When the environment truly changes, a comparator sequence $u_t$ is more informative, but it must pay for its own movement. A typical dynamic-regret statement therefore depends on path length $P_T=\sum_{t=2}^T\|u_t-u_{t-1}\|$. Without such a restriction the comparator can choose each round's minimizer after the fact, and sublinear regret is impossible in general. This distinction prevents a common evaluation error: a low static regret can coexist with poor tracking of a moving optimum.</p>
+<p><strong>Cross-reference:</strong> The <a href="../../proofs.html">Core Proof Compendium</a> supplies the deterministic telescoping patterns reused by online-gradient analyses.</p></section>
+
+
+<section class="section-card" id="finite-sum"><h2>9.7 Finite-Sum Variance Reduction</h2>
+<p>When $F(x)=n^{-1}\sum_{i=1}^n f_i(x)$, plain SGD samples component gradients and may retain substantial variance near $x^*$. Variance-reduced methods exploit the finite-sum structure by anchoring stochastic gradients to a reference point. A generic control-variate estimator has the form $\nabla f_i(x)-\nabla f_i(\tilde x)+\nabla F(\tilde x)$; its expectation is $\nabla F(x)$, while its variance shrinks as $x$ approaches the reference $\tilde x$. Periodically refreshing the full gradient trades occasional $O(n)$ work for faster high-accuracy convergence.</p>
+<p>This mechanism is conceptually different from simply increasing the batch size. A larger batch averages independent noise at the current point; a control variate subtracts a correlated quantity whose expectation is known. The best method therefore depends on whether the objective is a reusable finite sum, an effectively infinite data stream, or an adversarial online sequence.</p></section>
+
+
+<section class="section-card" id="oracle-and-reporting">
+<h2>Oracle Assumptions and Experimental Evidence</h2>
+<h3>Unbiased, bounded-variance, and bounded-gradient assumptions are not interchangeable</h3>
+<p>An unbiased stochastic oracle satisfies $\mathbb E[g(x,\xi)\mid x]=\nabla F(x)$. A bounded-variance model controls $\mathbb E\|g-\nabla F\|^2$, while many online-gradient proofs instead assume a deterministic bound $\|g_t\|\le G$. One condition does not imply the others without extra assumptions. State the one used by the theorem before quoting its rate.</p>
+<p>Bias adds a separate error mechanism. If $\mathbb E[g_t\mid x_t]=\nabla F(x_t)+b_t$, convexity introduces the term $-b_t^T(x_t-x^*)$ when the true gradient is substituted into the proof. On a diameter-$D$ domain, its magnitude is at most $D\|b_t\|$. Persistent nonvanishing bias can therefore create an error floor even when stochastic variance is small.</p>
+<h3>Step schedules encode the convergence regime</h3>
+<p>For general convex objectives, a horizon-tuned constant step $\eta=\Theta(T^{-1/2})$ gives the familiar $O(T^{-1/2})$ averaged first-order scale under bounded gradients. Strong convexity can support decreasing steps such as $\eta_t=\Theta(1/t)$ and faster objective rates under the corresponding assumptions. With a fixed nonzero step in noisy SGD, iterates usually fluctuate in a neighborhood whose size depends on the step and noise level; the deterministic “converges to the minimizer” story no longer applies unchanged.</p>
+<h3>Mirror descent chooses geometry through a regularizer</h3>
+<p>Euclidean projection is natural when Euclidean distance matches the feasible set. On the simplex, negative entropy produces the Kullback-Leibler Bregman divergence and multiplicative updates. The guarantee is measured using the strong convexity of the mirror map with respect to a chosen norm and a dual-norm bound on gradients. This is why mirror descent is more than a different projection formula: the proof, step size, and geometry use a matched primal/dual norm pair.</p>
+<h3>FTRL and mirror descent can coincide, but the indexing matters</h3>
+<p>FTRL chooses a point by minimizing accumulated past linearized losses plus a regularizer. Mirror descent makes a local Bregman step from the current point. Under particular regularizers and indexing conventions their iterates can be equivalent; with time-varying regularizers or different prediction/update timing they need not be. A derivation should show the optimality conditions rather than identify the algorithms only because both contain a regularizer.</p>
+<h3>A stochastic experiment needs repetition, not one attractive trajectory</h3>
+<p>A seeded trajectory is useful for debugging because it is reproducible. It is not evidence of a typical stochastic outcome. For an empirical teaching claim, run independent seeds and report the distribution of the final error, regret, or gradient norm. If the theory predicts variance proportional to $1/B$, estimate the gradient covariance at a fixed point for several batch sizes and plot the fitted scaling. Separate those empirical summaries from theorem curves, which come from assumptions rather than simulation.</p>
+<h3>Regret is a cumulative comparison, not test-set error</h3>
+<p>External regret compares the learner's realized cumulative loss to the best single comparator chosen in hindsight. Dynamic regret changes the benchmark to a moving sequence and must pay for comparator movement or environmental variation. Neither quantity is a generalization metric for an i.i.d. statistical model. Keeping “stochastic optimization,” “online learning,” and “statistical evaluation” in separate columns prevents one familiar update rule from erasing three different questions.</p>
+</section>
+
+<section class="section-card" id="stochastic-verification"><h2>9.8 Verification Checklist for Stochastic Experiments</h2>
+<p>Stochastic plots should separate algorithmic behavior from sampling luck. Fix and report seeds for reference runs, repeat the experiment over multiple independent seeds, and summarize a distribution or confidence band rather than presenting one trajectory as a theorem. Verify unbiasedness numerically on a toy oracle by averaging many gradient samples at a fixed point, and verify the predicted $1/B$ variance scaling across batch sizes. For online experiments, compute regret directly from cumulative learner loss and the best fixed comparator in hindsight; do not use the final iterate's loss as a substitute.</p></section>
+
+<section class="section-card" id="exercises"><h2>10. Exercises</h2>
+      <h3>Warmup</h3>
+      <div class="problem"><h3 id="exercise-p16-1">P16.1 — Batch Variance</h3><p>Let $g_1,\dots,g_B$ be independent unbiased gradient estimators with covariance $\Sigma$. Prove that their average has covariance $\Sigma/B$.</p><div class="solution-box"><h4>Solution</h4><p>Let $\bar g=B^{-1}\sum_{i=1}^B g_i$. Linearity of expectation gives $\mathbb E[\bar g]=B^{-1}\sum_i\mathbb E[g_i]=\nabla F(x)$, so averaging does not introduce bias. For covariance, independence makes every cross-covariance $\operatorname{Cov}(g_i,g_j)$ with $i\ne j$ vanish. Therefore</p><p>$$\operatorname{Cov}(\bar g)=\frac{1}{B^2}\sum_{i=1}^B\operatorname{Cov}(g_i)=\frac{1}{B^2}B\Sigma=\frac{\Sigma}{B}.$$</p><p>The standard deviation therefore falls like $B^{-1/2}$, not $B^{-1}$. This is why doubling a mini-batch does not halve stochastic gradient noise.</p></div></div>
+      <div class="problem"><h3 id="exercise-p16-2">P16.2 — No-Regret Meaning</h3><p>If $R_T\le 7\sqrt T$, bound the average regret at $T=10{,}000$.</p><div class="solution-box"><h4>Solution</h4><p>Divide the regret bound by the horizon:</p><p>$$\frac{R_T}{T}\le\frac{7\sqrt T}{T}=\frac{7}{\sqrt T}.$$</p><p>At $T=10{,}000$, $\sqrt T=100$, so the average regret is at most $0.07$ per round. The point of a no-regret guarantee is the limit: because $7/\sqrt T\to0$, the learner's average loss approaches that of the best fixed comparator in hindsight even though cumulative regret may still grow.</p></div></div>
+      <div class="problem"><h3 id="exercise-p16-3">P16.3 — Projection</h3><p>For $C=[-1,1]$, write the OGD update explicitly.</p><div class="solution-box"><h4>Solution</h4><p>First take the unconstrained gradient step $y_t=x_t-\eta g_t$. Euclidean projection onto $[-1,1]$ clips any value below $-1$ to $-1$, keeps values inside the interval unchanged, and clips values above $1$ to $1$. Hence</p><p>$$x_{t+1}=\Pi_{[-1,1]}(y_t)=\min\{1,\max\{-1,x_t-\eta g_t\}\}.$$</p><p>This explicit formula also shows why projection is not an extra optimization problem in one dimension: it is just clipping. In higher-dimensional sets the projection can itself require a solver.</p></div></div>
+
+      <h3>Application</h3>
+      <div class="problem"><h3 id="exercise-p16-4">P16.4 — Choose the SGD Step</h3><p>Minimize the upper bound $D^2/(2\eta T)+\eta G^2/2$ over $\eta>0$.</p><div class="solution-box"><h4>Solution</h4><p>Let $B(\eta)=D^2/(2\eta T)+\eta G^2/2$ for $\eta>0$. Then</p><p>$$B'(\eta)=-\frac{D^2}{2T\eta^2}+\frac{G^2}{2},\qquad B''(\eta)=\frac{D^2}{T\eta^3}>0.$$</p><p>The unique minimizer therefore satisfies $B'(\eta)=0$, which gives $\eta^*=D/(G\sqrt T)$. Substituting into both terms gives $DG/(2\sqrt T)$ each, so $B(\eta^*)=DG/\sqrt T$. The optimum balances the initial-distance term, which decreases with $\eta$, against the accumulated-gradient term, which increases with $\eta$.</p></div></div>
+      <div class="problem"><h3 id="exercise-p16-5">P16.5 — OGD Regret Proof</h3><p>Starting from projection nonexpansiveness, derive the one-step inequality used in the OGD theorem.</p><div class="solution-box"><h4>Solution</h4><p>Let $x_{t+1}=\Pi_C(x_t-\eta g_t)$ and let $x^*\in C$. Projection onto a closed convex set is nonexpansive, and $\Pi_C(x^*)=x^*$, so</p><p>$$\|x_{t+1}-x^*\|^2\le\|x_t-\eta g_t-x^*\|^2.$$</p><p>Expand the right-hand side:</p><p>$$\|x_t-x^*\|^2-2\eta g_t^\top(x_t-x^*)+\eta^2\|g_t\|^2.$$</p><p>Move the inner-product term to the left and divide by $2\eta&gt;0$:</p><p>$$g_t^\top(x_t-x^*)\le\frac{\|x_t-x^*\|^2-\|x_{t+1}-x^*\|^2}{2\eta}+\frac{\eta}{2}\|g_t\|^2.$$</p><p>For a convex loss $f_t$ and a subgradient $g_t\in\partial f_t(x_t)$, the subgradient inequality gives $f_t(x_t)-f_t(x^*)\le g_t^\top(x_t-x^*)$. Summing the displayed one-step bound over $t$ telescopes the squared-distance terms and yields the standard OGD regret estimate once diameter and subgradient bounds are inserted.</p></div></div>
+      <div class="problem"><h3 id="exercise-p16-6">P16.6 — FTL Instability</h3><p>On $C=[-1,1]$, consider linear losses $f_t(x)=g_tx$ with alternating $g_t\in\{-1,1\}$ and the tie rule $x_t=-1$. Show how FTL can incur positive loss every round while the best fixed comparator has zero loss over an even horizon.</p><div class="solution-box"><h4>Solution</h4><p>After each odd round the cumulative gradient is $-1$, so FTL chooses $x=1$ for the next $g=1$ round and pays $1$. At each zero cumulative-gradient tie it chooses $-1$ before the next $g=-1$ round and again pays $1$. For even $T$, $\sum_t g_t=0$, so every fixed $x$ has total loss zero. FTL regret is therefore $T$ under this tie convention.</p></div></div>
+
+      <h3>Challenge</h3>
+      <div class="problem"><h3 id="exercise-p16-7">P16.7 — Mirror Descent on the Simplex</h3><p>Use negative entropy $\psi(x)=\sum_i x_i\log x_i$ to derive the multiplicative mirror-descent update on the simplex.</p><div class="solution-box"><h4>Solution</h4><p>For an interior iterate $x_t\in\Delta$, the mirror step is</p><p>$$x_{t+1}=\arg\min_{x\in\Delta}\left\{\eta g_t^\top x+D_\psi(x,x_t)\right\},$$</p><p>where $D_\psi(x,x_t)=\sum_i x_i\log(x_i/x_{t,i})-\sum_i x_i+\sum_i x_{t,i}$. Introduce a multiplier $\lambda$ for $\sum_i x_i=1$. Differentiating with respect to an interior coordinate gives</p><p>$$0=\eta g_{t,i}+\log\frac{x_{t+1,i}}{x_{t,i}}+\lambda.$$</p><p>Therefore</p><p>$$x_{t+1,i}=x_{t,i}e^{-\eta g_{t,i}}e^{-\lambda}.$$</p><p>The simplex constraint determines the common factor: $e^{-\lambda}=1/Z_t$ with $Z_t=\sum_jx_{t,j}e^{-\eta g_{t,j}}$. Hence</p><p>$$x_{t+1,i}=\frac{x_{t,i}e^{-\eta g_{t,i}}}{\sum_jx_{t,j}e^{-\eta g_{t,j}}}.$$</p><p>This is the exponentiated-gradient update. Coordinates that start at zero remain on the boundary; the interior derivation is most transparent when $x_{t,i}&gt;0$.</p></div></div>
+      <div class="problem"><h3 id="exercise-p16-8">P16.8 — Biased Gradient Oracle</h3><p>Suppose $\mathbb E[g_t\mid x_t]=\nabla F(x_t)+b_t$. Identify the extra term that appears in the SGD proof and state a condition under which its cumulative effect vanishes.</p><div class="solution-box"><h4>Solution</h4><p>Convexity gives $F(x_t)-F(x^*)\le\nabla F(x_t)^T(x_t-x^*)$. Since $\nabla F(x_t)=\mathbb E[g_t\mid x_t]-b_t$, the usual stochastic inner-product term is accompanied by $-b_t^T(x_t-x^*)$. If $C$ has diameter at most $D$, its absolute value is bounded by $D\|b_t\|$. Thus a conservative averaged error bound acquires at most $D T^{-1}\sum_{t=1}^T\|b_t\|$, which vanishes when that average bias norm tends to zero; step-weighted analyses use the corresponding weighted summability condition.</p></div></div>
+      <div class="problem"><h3 id="exercise-p16-9">P16.9 — Dynamic Comparator</h3><p>External regret compares with one fixed $x$. Define a comparator sequence $u_1,\ldots,u_T$ and explain why a useful dynamic-regret bound must depend on how much that comparator moves.</p><div class="solution-box"><h4>Solution</h4><p>Dynamic regret is $\sum_t f_t(x_t)-\sum_t f_t(u_t)$. If $u_t$ may change arbitrarily after seeing each loss, it can choose each per-round minimizer and becomes too strong for sublinear regret in general. Bounds therefore include a path-length term such as $P_T=\sum_{t=2}^T\|u_t-u_{t-1}\|$, which quantifies how nonstationary the benchmark is.</p></div></div>
+    </section>
+
+    <section class="section-card" id="summary"><h2>11. What to Carry Forward</h2>
+      <p>SGD and OGD share the same projected update but answer different questions. The SGD proof balances optimization error against stochastic variance and uses expectation; the OGD proof is deterministic and turns the same distance telescope into regret. Mini-batching reduces variance by $1/B$. AdaGrad adapts the metric to observed coordinate scales. FTRL and mirror descent show that regularization and geometry are part of the algorithm, not post-processing.</p>
+    </section>
+  
+<section class="section-card learning-handoff" id="learning-handoff">
+<h2>Learning handoff</h2>
+<p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<div class="handoff-grid">
+<div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-32">Proof 32</a> <a class="tag" href="../../proofs.html#proof-34">Proof 34</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
+<div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-16">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>
+<div><h3>Apply it</h3><p><a href="../../topics/16-stochastic-online-optimization/index.html#exercise-p16-1">P16.1 — Batch Variance</a></p><p>Solve once symbolically or geometrically, then use a numerical or interactive check where the lecture provides one.</p></div>
+<div><h3>Break an assumption</h3><p>Remove bounded subgradients in online gradient descent. Locate the exact inequality where the $O(\sqrt T)$ regret proof can no longer close.</p></div>
+</div>
+<p class="continue-link"><a href="../../index.html">Continue to Course map</a></p>
+</section>
+</main></div>
+
+  <footer class="site-footer"><div class="container"><p style="margin:0">© <span id="year"></span> Convex Optimization Course · <a href="../../README.md" style="color:var(--brand)">About</a></p></div></footer>
+  <script type="module">import { initSgdNoiseLab } from './widgets/js/sgd-noise-lab.js'; initSgdNoiseLab('sgd-noise-widget');</script>
+  <script type="module">import { initOnlineRegretLab } from './widgets/js/online-regret-lab.js'; initOnlineRegretLab('regret-widget');</script>
+  <script src="../../static/js/math-renderer.js"></script><script src="../../static/js/ui.js"></script><script src="../../static/js/toc.js"></script>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script src="../../static/js/glossary-loader.js"></script><script src="../../static/js/notes-widget.js"></script><script src="../../static/js/pomodoro.js"></script><script src="../../static/js/progress-tracker.js"></script>
+</body></html>

@@ -6,6 +6,7 @@
  * Version: 3.1.0 (Styled)
  */
 
+import { createManagedResizeObserver, installThreeCleanup, scheduleFrame } from "../../../../static/js/widget-a11y.js";
 import * as THREE from "../../../../static/lib/three/three.module.js";
 import { OrbitControls } from "../../../../static/lib/three/examples/jsm/controls/OrbitControls.js";
 
@@ -92,12 +93,13 @@ export function initHessianLandscapeVisualizer(containerId) {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(plotContainer.clientWidth, plotContainer.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     plotContainer.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0, 0);
     controls.enableDamping = true;
+    installThreeCleanup(scene, renderer, controls);
 
     // Grid
     const gridHelper = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
@@ -220,12 +222,12 @@ export function initHessianLandscapeVisualizer(containerId) {
     }
 
     function animate() {
-        requestAnimationFrame(animate);
+        scheduleFrame(animate);
         controls.update();
         renderer.render(scene, camera);
     }
 
-    const observer = new ResizeObserver(entries => {
+    const observer = createManagedResizeObserver(entries => {
         for (let entry of entries) {
             if (entry.target === plotContainer) {
                 const w = entry.contentRect.width;

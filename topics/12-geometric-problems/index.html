@@ -58,13 +58,13 @@
       <p>The distance between convex sets is the solution to a convex problem. Specifically, finding the Euclidean projection of a point $x_0$ onto a set $C$ is a QP if $C$ is a polyhedron. The condition for the projection $z = P_C(x_0)$ is the variational inequality $(x_0 - z)^\top(y - z) \le 0$ for all $y \in C$, which geometrically means the angle between the error vector and any vector into the set is obtuse.</p>
 
       <h3>2. Extremal Ellipsoids</h3>
-      <p>We often approximate complex convex bodies with ellipsoids. The <b>Löwner-John Ellipsoid</b> is the minimum volume ellipsoid covering a set $C$; for a finite set of points, finding it corresponds to maximizing $\log\det(A)$ subject to norm constraints. Conversely, the <b>Maximum Volume Inscribed Ellipsoid</b> finds the largest ellipsoid inside a polyhedron, which can be cast as a log-det maximization problem subject to linear inequalities derived from the support function of the ball.</p>
+      <p>We often approximate complex convex bodies with ellipsoids. The <b>Löwner ellipsoid</b> is the minimum-volume ellipsoid containing a full-dimensional compact convex set $C$; for a finite set of points, finding it corresponds to maximizing $\log\det(A)$ subject to norm constraints. By contrast, the <b>John ellipsoid</b> is the maximum-volume ellipsoid contained in a convex body. For a polyhedron, the corresponding problem can be written as a log-det maximization with inequalities obtained from the support function of the Euclidean ball.</p>
 
       <h3>3. Centering Problems</h3>
       <p>Finding the "center" of a set depends on the metric. The <b>Chebyshev Center</b> is the center of the largest inscribed ball, found via LP for polyhedra. The <b>Analytic Center</b> minimizes the log-barrier function, which is useful for interior-point methods. Other centers include the center of gravity (hard to compute) and the point of minimum total distance (Weber problem).</p>
 
       <h3>4. Classification and Separation</h3>
-      <p>Finding a separating hyperplane between two sets is equivalent to computing the distance between their convex hulls. If the distance is positive, a separator exists. Maximizing the <b>margin</b> of separation leads to Support Vector Machines (SVM), which minimize the norm of the normal vector $\|a\|_2$ subject to separation constraints.</p>
+      <p>For two finite point clouds, strict linear separability is equivalent to their convex hulls being disjoint; because those hulls are compact, disjointness is equivalent to a positive Euclidean distance. The closest pair determines a maximum-margin separating direction. This compactness qualification matters: two disjoint unbounded closed convex sets can have distance zero. The same geometry underlies hard-margin Support Vector Machines (SVMs).</p>
     </section>
 
     <!-- Interactive widgets -->
@@ -139,18 +139,69 @@
     <br>$\nabla f(z) = z-x$. Condition: $(z-x)^\top(y-z) \ge 0 \iff (x-z)^\top(y-z) \le 0$.</p>
   </div>
 
-  <h3>A.2 Minimum Volume Ellipsoid (Dual Problem)</h3>
+  <h3>A.2 Minimum-Volume Enclosing Ellipsoid and D-Optimal Design</h3>
   <div class="proof-box">
-    <h4>Dual Derivation</h4>
-    <p>Primal: $\min -\log\det A$ s.t. $\|Ax_i + b\| \le 1$.
-    <br>This is equivalent to $\max \log\det A$ s.t. $x_i^\top A^2 x_i + 2b^\top A x_i + b^2 \le 1$.
-    <br>Using Lagrange duality, the dual problem is to maximize $\log\det(\sum \lambda_i x_i x_i^\top) - \sum \lambda_i + n$.
-    <br>This connects MVEE to the statistical concept of D-optimal design.</p>
+    <h4>Affine-lifted weight formulation</h4>
+    <p>For points $x_i\in\mathbb R^n$ of full affine dimension, define the lifted vectors $q_i=(x_i^\top,1)^\top\in\mathbb R^{n+1}$ and $Q=[q_1\;\cdots\;q_m]$. A weight-space problem equivalent to the finite-point MVEE problem, up to constants in the objective, is
+    $$\max_{u\ge0,\;\mathbf 1^T u=1}\;\log\det\!\left(Q\operatorname{diag}(u)Q^T\right).$$
+    If $u^*$ is optimal, let $c=\sum_i u_i^*x_i$ and
+    $$S=\sum_i u_i^*x_ix_i^T-cc^T.$$
+    Full affine dimension makes $S\succ0$. The enclosing ellipsoid recovered from the optimal weights has the form
+    $$E=\{x:(x-c)^T S^{-1}(x-c)\le n\},$$
+    with the normalization convention used by the Khachiyan/D-optimal-design formulation. This is the precise source of the MVEE--D-optimal-design connection. The earlier shortcut that wrote a dual only in terms of $\sum_i\lambda_i x_ix_i^T$ omitted the affine-center constraints and was not a valid derivation for a free center.</p>
   </div>
 </section>
 
     <!-- Readings -->
-    <section class="section-card" id="readings" style="margin-bottom: 32px;">
+    
+<section class="section-card" id="rigor-supplement"><h2>Rigor Supplement: From Geometry to Solvable Convex Models</h2>
+<h3>Chebyshev center</h3>
+<p>For $P=\{x:a_i^Tx\le b_i\}$, the ball $B(c,r)$ lies in the $i$th halfspace iff $a_i^Tc+r\|a_i\|_2\le b_i$. Maximizing $r$ subject to these inequalities is therefore an LP. The widget on this page solves the two-dimensional version directly by enumerating active triples in the three variables $(c_1,c_2,r)$; no general conic modeling package is required for this teaching case.</p>
+<h3>Minimum-volume enclosing ellipsoid</h3>
+<p>Parameterize $E(A,b)=\{x:\|Ax+b\|_2\le1\}$ with $A\succ0$. Since $\operatorname{vol}E$ is proportional to $1/\det A$, the MVEE problem is</p>
+<p>$$\min_{A\succ0,b}-\log\det A\quad\text{s.t.}\quad\|Ax_i+b\|_2\le1\;\text{for each sample }i.$$</p>
+<p>The objective is convex on the positive-definite cone and each containment constraint is convex. The formulation also exposes a conditioning warning: nearly lower-dimensional point clouds drive one ellipsoid axis toward degeneracy, so implementations should detect numerical rank before interpreting the fitted axes.</p>
+<h3>Distance and facility location</h3>
+<p>The distance between two convex sets $C,D$ is $\min_{x\in C,y\in D}\|x-y\|_2$. For polygons in two dimensions, the exact witness can be found geometrically from edge intersections and point-to-segment projections; if one polygon contains a vertex of the other, the distance is zero. The page widget uses that direct method, avoiding an unnecessary browser solver dependency.</p>
+<p>The Fermat–Weber problem $\min_x\sum_i w_i\|x-a_i\|_2$ is convex and can be written as an SOCP with variables $t_i$: minimize $\sum_i w_i t_i$ subject to $\|x-a_i\|_2\le t_i$. This reformulation is exact because every positive-weight $t_i$ is tight at optimum.</p>
+<h3>Robust enclosing circles and matrix completion</h3>
+<p>If each nominal point $p_i$ may move anywhere in a Euclidean ball of radius $\delta$, the robust enclosing-circle constraint is $\|p_i-c\|_2+\delta\le r$. Because the same $\delta$ appears for every point, the optimal center is the nominal smallest-enclosing-circle center and the robust radius is exactly $r_{\rm nom}+\delta$. The robust-geometry widget uses this identity.</p>
+<p>The matrix-completion widget uses a Soft-Impute-style singular-value-thresholding iteration rather than claiming an exact in-browser nuclear-norm solve. Each iteration performs singular-value shrinkage and then restores observed entries. It is a proximal heuristic for the nuclear-norm surrogate; its reconstruction error is an empirical result of the generated sample, not a guarantee of exact recovery.</p>
+<p><strong>Cross-reference:</strong> Proofs 22–24 in the <a href="../../proofs.html">Core Proof Compendium</a> cover MAX-CUT rounding, the Chebyshev LP, and MVEE existence/uniqueness.</p></section>
+
+
+<section class="section-card" id="geometry-extension"><h2>Geometric Extension: Projection, Separation, and Robust Sets</h2>
+<h3>Projection optimality</h3>
+<p>For a closed convex set $C$, $p=\Pi_C(y)$ is characterized by $(y-p)^T(x-p)\le0$ for every $x\in C$. The vector from $p$ to $y$ is therefore a normal to a supporting hyperplane of $C$ at the projection point. This one inequality proves uniqueness of Euclidean projection and its nonexpansiveness. It also turns a geometric drawing into an optimality certificate: if a purported projection has a residual vector that points into the feasible set, it cannot be correct.</p>
+<h3>Separating closest convex sets</h3>
+<p>When two disjoint closed convex sets attain their minimum distance at $x^*\in C$ and $y^*\in D$, the vector $a=y^*-x^*$ supports both sets with parallel hyperplanes. Projection optimality gives $a^T(x-x^*)\le0$ for $x\in C$ and $a^T(y-y^*)\ge0$ for $y\in D$. Thus the shortest connecting segment and a separating direction are the same object. The distance widget's witness segment can therefore be read as both a metric solution and a separation certificate.</p>
+<h3>Robustification as support functions</h3>
+<p>If a linear constraint must hold for every perturbation $u\in U$, $a^Tx+u^Tx\le b$ becomes $a^Tx+\sigma_U(x)\le b$, where $\sigma_U(x)=\sup_{u\in U}u^Tx$ is the support function. A Euclidean uncertainty ball of radius $\rho$ contributes $\rho\|x\|_2$; a box contributes a weighted $\ell_1$ norm. This is the general mechanism behind many “robust geometry” reformulations: uncertainty sets enter the deterministic counterpart through their dual/support geometry.</p>
+<p>Because the support function of a convex set is convex, robustifying an affine inequality in this way preserves convexity. The shape of $U$ determines which norm or conic constraint appears, so uncertainty modeling is not separable from optimization modeling.</p></section>
+
+
+<section class="section-card" id="geometry-assumptions">
+<h2>Geometry Clinic: Separation, Degeneracy, and Fitting</h2>
+<h3>Projection and strict separation need different hypotheses</h3>
+<p>For a nonempty closed convex set $C\subset\mathbb R^n$, every point $y$ has a unique Euclidean projection $x^*=\Pi_C(y)$. The first-order condition</p>
+<p>$$ (y-x^*)^T(x-x^*)\le0\qquad\forall x\in C $$</p>
+<p>produces a supporting hyperplane when $y\notin C$. Strict separation between two sets is stronger. For two disjoint compact convex sets, the distance is attained at a closest pair $(x_1^*,x_2^*)$ and is positive; the vector $x_2^*-x_1^*$ yields a strict separator. Compactness cannot be dropped casually because disjoint unbounded closed convex sets may have infimum distance zero.</p>
+<h3>Löwner and John ellipsoids answer opposite questions</h3>
+<p>The Löwner ellipsoid contains the set and has minimum volume. The John ellipsoid lies inside the set and has maximum volume. For a full-dimensional compact convex body both are unique, but their optimization models look different. Finite-point Löwner fitting naturally uses containment constraints on every data point and a log-determinant volume objective. Polyhedral John fitting uses the support function of the Euclidean unit ball to enforce that every point of the candidate ellipsoid satisfies each facet inequality.</p>
+<p>If the data lie in a proper affine subspace, an $n$-dimensional enclosing ellipsoid can collapse toward zero volume in orthogonal directions. Detect affine rank first. Either work in the affine hull or impose a modeling thickness; otherwise a solver failure or extreme condition number is signaling a degenerate geometric question, not merely a numerical inconvenience.</p>
+<h3>Total least squares and vertical least squares fit different noise models</h3>
+<p>Ordinary line fitting $y\approx ax+b$ penalizes vertical residuals and treats the horizontal coordinate as exact. Total least squares minimizes orthogonal distance to the fitted affine subspace. Center the points, form their covariance/scatter matrix, and take the eigenvector associated with its smallest eigenvalue as the normal direction. The minimum-eigenvalue direction is essential: it is the direction with the least data variation, hence normal to the best-fit line.</p>
+<h3>Circle fitting separates initialization from geometric loss</h3>
+<p>An algebraic circle equation gives a convenient linear initialization, but its algebraic residual is not Euclidean distance to the circle. A geometric fit minimizes radial residuals $\|p_i-c\|_2-r$. A Gauss-Newton refinement therefore belongs after the linear initialization. This distinction also gives a test oracle: synthetic points sampled exactly from an off-center circle should recover both center and radius, and perturbations should produce radial residuals at the noise scale.</p>
+<h3>Maximum margin is a closest-hulls statement</h3>
+<p>For two finite labeled point clouds with disjoint convex hulls, the closest hull points determine the hard-margin normal direction. If the hulls intersect, no strict separator exists regardless of how visually separated the raw sample points appear. This is why the classification widget tests convex-hull geometry rather than choosing the closest opposite-label pair of observations.</p>
+</section>
+
+<section class="section-card" id="geometry-verification"><h2>Verification Checklist for Geometric Solvers</h2>
+<p>Geometric problems have unusually visual outputs, which makes it easy to accept a plausible picture without checking the constraints. Each solver should therefore return a witness that can be tested numerically. A Chebyshev center must satisfy every halfspace margin $b_i-a_i^Tc\ge r\|a_i\|$. An MVEE must contain every supplied point. A closest-points solver must return points that lie in their respective sets and a segment whose length matches the reported distance. A separating hyperplane must put the two sets on the claimed sides.</p>
+<p>Degenerate inputs deserve explicit handling. Collinear points do not define a full-dimensional ellipse; repeated polygon vertices create zero-length edges; a convex hull can collapse to a segment or point. Those cases should not be “fixed” by arbitrary perturbations because the perturbation changes the mathematical problem. Detect the dimension, choose the matching lower-dimensional interpretation where supported, or return a precise message that the requested full-dimensional object is undefined.</p></section>
+
+<section class="section-card" id="readings" style="margin-bottom: 32px;">
       <h2>Readings & Resources</h2>
       <ul class="link-list">
         <li><strong>Boyd & Vandenberghe, Convex Optimization:</strong> Chapter 8 — Geometric Problems</li>
@@ -232,10 +283,9 @@
         <h4>Example 12.7: Total Least Squares</h4>
         <p><strong>Problem:</strong> Fit a line $a^\top x = b$ minimizing sum of squared perpendicular distances to points $x_i$.</p>
         <p><strong>Solution:</strong></p>
-        <p>Minimize $\sum_i (a^\top x_i - b)^2 / \|a\|_2^2$. Assume $x_i$ centered, so $b=0$.
-        Maximize $a^\top (\sum x_i x_i^\top) a$ subject to $\|a\|_2 = 1$.
-        Solution is the eigenvector of $\sum x_i x_i^\top$ corresponding to the smallest eigenvalue.
-        This is SVD/PCA. While non-convex generally, the spectral solution is global.</p>
+        <p>Minimize $\sum_i (a^\top x_i-b)^2/\|a\|_2^2$. Write $\bar x=m^{-1}\sum_i x_i$ and impose the scale normalization $\|a\|_2=1$. For any fixed unit normal $a$, differentiating with respect to $b$ gives $b=a^\top\bar x$. Hence the problem reduces to
+        $$\min_{\|a\|_2=1} a^\top S a,\qquad S=\sum_i(x_i-\bar x)(x_i-\bar x)^\top.$$
+        By the Rayleigh--Ritz theorem, a global minimizer is an eigenvector of $S$ associated with its smallest eigenvalue. The fitted line passes through $\bar x$ and has direction orthogonal to $a$. Equivalently, if $X_c$ is the centered data matrix, the line direction is the leading right singular vector of $X_c$, while the normal is the trailing right singular vector. The unit-sphere constraint makes this spectral problem nonconvex as a constrained optimization problem, but its global solution is available in closed form.</p>
       </div>
 
       <div class="example-box">
@@ -256,7 +306,7 @@
       <h2><i data-feather="edit-3"></i> Exercises</h2>
 
       <div class="problem">
-        <h3>P12.1 — Projection Non-expansiveness</h3>
+        <h3 id="exercise-p12-1">P12.1 — Projection Non-expansiveness</h3>
         <p>Prove that for a convex set $C$, the projection operator is non-expansive: $\|P_C(x) - P_C(y)\|_2 \le \|x - y\|_2$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -280,7 +330,7 @@
       </div>
 
       <div class="problem">
-        <h3>P12.2 — Chebyshev Center of Polyhedron</h3>
+        <h3 id="exercise-p12-2">P12.2 — Chebyshev Center of Polyhedron</h3>
         <p>Explicitly write the LP for the Chebyshev center of the unit box $\{x \in \mathbb{R}^n : 0 \le x \le 1\}$. Verify the solution is center $(0.5, \dots, 0.5)$ with radius $0.5$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -305,7 +355,7 @@
       </div>
 
       <div class="problem">
-        <h3>P12.3 — Convexity of MVEE Objective</h3>
+        <h3 id="exercise-p12-3">P12.3 — Convexity of MVEE Objective</h3>
         <p>Prove that $f(A) = -\log\det(A)$ is convex on the domain of positive definite matrices $\mathbb{S}_{++}^n$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -328,7 +378,7 @@
       </div>
 
       <div class="problem">
-        <h3>P12.4 — Distance Implies Intersection</h3>
+        <h3 id="exercise-p12-4">P12.4 — Distance Implies Intersection</h3>
         <p>Show that if the distance between two compact convex sets $C_1, C_2$ is 0, then their intersection is non-empty.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -348,7 +398,7 @@
       </div>
 
       <div class="problem">
-        <h3>P12.5 — Weber Problem Reformulation</h3>
+        <h3 id="exercise-p12-5">P12.5 — Weber Problem Reformulation</h3>
         <p>Show that the Weber problem $\min_x \sum_{i=1}^m w_i \|x - p_i\|_2$ with $w_i \ge 0$ can be cast as a Second-Order Cone Program (SOCP).</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -373,7 +423,20 @@
         </div>
       </div>
     </section>
-  </main></div>
+<p><strong>Scaling note.</strong> Translate and scale coordinates before solving when magnitudes differ by many orders. Geometric objectives are invariant or predictably transformed under these changes, while conditioning can improve substantially. Convert the solution back to original units before reporting radii, distances, or volumes.</p>
+  
+<section class="section-card learning-handoff" id="learning-handoff">
+<h2>Learning handoff</h2>
+<p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<div class="handoff-grid">
+<div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-23">Proof 23</a> <a class="tag" href="../../proofs.html#proof-24">Proof 24</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
+<div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-12">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>
+<div><h3>Apply it</h3><p><a href="../../topics/12-geometric-problems/index.html#exercise-p12-1">P12.1 — Projection Non-expansiveness</a></p><p>Solve once symbolically or geometrically, then use a numerical or interactive check where the lecture provides one.</p></div>
+<div><h3>Break an assumption</h3><p>Remove the nonempty-interior assumption from the minimum-volume enclosing ellipsoid theorem. Why can uniqueness or finite volume fail?</p></div>
+</div>
+<p class="continue-link"><a href="../13-unconstrained-minimization/index.html">Continue to Lecture 13</a></p>
+</section>
+</main></div>
 
   <!-- Footer -->
   <footer class="site-footer">

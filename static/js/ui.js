@@ -7,6 +7,10 @@
  * - Sidebar/TOC Toggling & Resizing
  * - Theme Switching (via theme-switcher.js)
  */
+function courseScrollBehavior() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 
 /* =========================================
    0. CONTROL DOCK (New Centralized Toolbar)
@@ -114,6 +118,10 @@ function makeCollapsible(box, defaultCollapsed, label) {
     btn.innerHTML = defaultCollapsed ? '<i data-feather="chevron-down"></i>' : '<i data-feather="chevron-up"></i>';
     btn.setAttribute('aria-label', 'Toggle ' + label);
     btn.setAttribute('title', 'Toggle ' + label);
+    const contentId = contentWrapper.id || `env-content-${Math.random().toString(36).slice(2, 9)}`;
+    contentWrapper.id = contentId;
+    btn.setAttribute('aria-controls', contentId);
+    btn.setAttribute('aria-expanded', String(!defaultCollapsed));
 
     box.appendChild(btn);
 
@@ -127,6 +135,7 @@ function makeCollapsible(box, defaultCollapsed, label) {
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const isCollapsed = box.classList.toggle('env-collapsed');
+        btn.setAttribute('aria-expanded', String(!isCollapsed));
         
         if (isCollapsed) {
             contentWrapper.style.display = 'none';
@@ -176,19 +185,28 @@ function initHierarchicalSections() {
             h2.innerHTML = `<span class="toggle-icon" style="margin-right:8px; display:inline-block;"><i data-feather="chevron-down"></i></span><span class="header-text">${originalText}</span>`;
         }
 
-        h2.addEventListener('click', () => {
+        const contentId = contentWrapper.id || `section-content-${Math.random().toString(36).slice(2, 9)}`;
+        contentWrapper.id = contentId;
+        h2.setAttribute('tabindex', '0');
+        h2.setAttribute('role', 'button');
+        h2.setAttribute('aria-controls', contentId);
+        h2.setAttribute('aria-expanded', 'true');
+
+        const toggleSection = () => {
             const isCollapsed = card.classList.toggle('collapsed');
             const icon = h2.querySelector('.toggle-icon');
-            
-            if (isCollapsed) {
-                 contentWrapper.classList.add('hidden');
-            } else {
-                 contentWrapper.classList.remove('hidden');
-            }
-
+            h2.setAttribute('aria-expanded', String(!isCollapsed));
+            contentWrapper.classList.toggle('hidden', isCollapsed);
             if (icon) {
                 icon.innerHTML = isCollapsed ? '<i data-feather="chevron-right"></i>' : '<i data-feather="chevron-down"></i>';
                 if (typeof feather !== 'undefined') feather.replace();
+            }
+        };
+        h2.addEventListener('click', toggleSection);
+        h2.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleSection();
             }
         });
 
@@ -224,20 +242,28 @@ function groupSubsections(container) {
             currentContent = document.createElement('div');
             currentContent.className = 'hierarchical-content';
 
-            h3.addEventListener('click', (e) => {
-                e.stopPropagation();
+            const subsectionId = `subsection-content-${Math.random().toString(36).slice(2, 9)}`;
+            currentContent.id = subsectionId;
+            h3.setAttribute('tabindex', '0');
+            h3.setAttribute('role', 'button');
+            h3.setAttribute('aria-controls', subsectionId);
+            h3.setAttribute('aria-expanded', 'true');
+            const toggleSubsection = event => {
+                event?.stopPropagation();
                 const isCollapsed = currentSubsection.classList.toggle('collapsed');
-                
-                if (isCollapsed) {
-                    currentContent.classList.add('hidden');
-                } else {
-                    currentContent.classList.remove('hidden');
-                }
-
+                h3.setAttribute('aria-expanded', String(!isCollapsed));
+                currentContent.classList.toggle('hidden', isCollapsed);
                 const icon = h3.querySelector('.toggle-icon');
                 if (icon) {
                     icon.innerHTML = isCollapsed ? '<i data-feather="chevron-right"></i>' : '<i data-feather="chevron-down"></i>';
                     if (typeof feather !== 'undefined') feather.replace();
+                }
+            };
+            h3.addEventListener('click', toggleSubsection);
+            h3.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    toggleSubsection(event);
                 }
             });
 
@@ -714,7 +740,7 @@ function initBackToTop() {
         'arrow-up',
         'Back to Top',
         () => {
-             window.scrollTo({ top: 0, behavior: 'smooth' });
+             window.scrollTo({ top: 0, behavior: courseScrollBehavior() });
         },
         'start'
     );

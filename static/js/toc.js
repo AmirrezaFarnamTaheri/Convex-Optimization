@@ -2,6 +2,10 @@
  * Enhanced Table of Contents
  * Features: Hierarchy, Scrollspy (IntersectionObserver), Collapse/Expand
  */
+function courseScrollBehavior() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
     const tocContainer = document.getElementById('toc');
@@ -124,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Scroll TOC to keep active in view
-            activeLink.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            activeLink.scrollIntoView({ block: 'nearest', behavior: courseScrollBehavior() });
         }
     }
 });

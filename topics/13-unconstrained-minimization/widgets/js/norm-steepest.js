@@ -1,3 +1,4 @@
+import { scheduleFrame } from "../../../../static/js/widget-a11y.js";
 export function initNormSteepest(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -119,7 +120,7 @@ export function initNormSteepest(containerId) {
       ctx.fillStyle = "#28a745";
       ctx.fillText("L1 Steepest (Coordinate Descent)", 10, 60);
 
-      requestAnimationFrame(step);
+      scheduleFrame(step);
     }
     step();
 }

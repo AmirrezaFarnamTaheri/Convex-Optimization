@@ -2,6 +2,10 @@
  * Global Search Widget
  * A centralized search bar in the header that indexes page content and user notes.
  */
+function courseScrollBehavior() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 
 class GlobalSearch {
     constructor() {
@@ -361,7 +365,7 @@ class GlobalSearch {
                 alert('Notes widget not available.');
             }
         } else if (res.element) {
-            res.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            res.element.scrollIntoView({ behavior: courseScrollBehavior(), block: 'center' });
             // Visual Flash
             const originalBg = res.element.style.backgroundColor;
             res.element.style.transition = 'background-color 0.5s';

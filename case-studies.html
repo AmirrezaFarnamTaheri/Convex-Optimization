@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landmark Case Studies — Convex Optimization</title>
+<link rel="stylesheet" href="static/css/convex-unified.css"><link rel="stylesheet" href="static/lib/katex/katex.min.css">
+<script src="static/lib/katex/katex.min.js"></script><script defer src="static/lib/katex/contrib/auto-render.min.js"></script><script src="static/lib/feather/feather.min.js"></script>
+</head><body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header class="site-header sticky"><div class="container header-inner"><div class="brand"><a href="index.html">Convex Optimization</a></div><nav class="nav" aria-label="Resource navigation"><a href="index.html">Lectures</a><a href="syllabus.html">Syllabus</a><a href="proofs.html">Proofs</a><a href="problem-bank.html">Problems</a><a href="advanced-topics.html">Advanced</a></nav></div></header>
+<div class="page-layout"><aside class="sidebar"><nav id="toc" aria-label="On this page"></nav></aside><main id="main" class="container content">
+<section class="hero-section"><p class="eyebrow">Applications · five canonical models</p><h1>Convex Optimization Case Studies</h1><p class="lead">Each case starts from the model actually solved, identifies the convexity mechanism, and separates convex extensions from changes that leave the convex class.</p></section>
+
+<section class="section-card" id="portfolio"><h2>1. Mean–variance portfolio design</h2>
+<p>Let $w\in\mathbb R^n$ be portfolio weights, $\mu$ expected returns, and $\Sigma\succeq0$ the return covariance. A convex risk-return model is</p>
+<p>$$\min_w\;\frac12 w^T\Sigma w-\gamma\mu^Tw+\tau\|w-w^{\rm prev}\|_1$$</p>
+<p>subject to $\mathbf1^Tw=1$, box bounds $\ell\le w\le u$, and linear sector exposures $L\le Bw\le U$. The quadratic risk is convex because $\Sigma\succeq0$; proportional transaction costs are convex through the $\ell_1$ term. An explicit tracking-error bound $\|R(w-w_b)\|_2\le\delta$ is an SOCP constraint when $R^TR$ is the benchmark-relative covariance model.</p>
+<p><strong>Boundary of convexity.</strong> A hard cardinality rule such as $\|w\|_0\le k$ is not a QP/SOCP constraint. It produces a mixed-integer or otherwise nonconvex model. Convex surrogates such as weighted $\ell_1$ penalties encourage sparsity but are not identical to an exact holding-count constraint.</p>
+</section>
+
+<section class="section-card" id="svm"><h2>2. Support vector machines</h2>
+<p>For labeled data $(x_i,y_i)$ with $y_i\in\{-1,+1\}$, the soft-margin linear SVM solves</p>
+<p>$$\min_{w,b,\xi}\;\frac12\|w\|_2^2+C\sum_i\xi_i\quad\text{s.t.}\quad y_i(w^Tx_i+b)\ge1-\xi_i,\;\xi_i\ge0.$$</p>
+<p>This is a convex QP. The Lagrange dual is</p>
+<p>$$\max_{0\le\alpha_i\le C}\;\sum_i\alpha_i-\frac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^Tx_j\quad\text{s.t.}\quad\sum_i\alpha_i y_i=0.$$</p>
+<p>The kernel trick replaces $x_i^Tx_j$ with a PSD kernel matrix. Complementary slackness identifies support vectors: points with $\alpha_i>0$ lie on or inside the margin in the soft-margin optimum; points with $0<\alpha_i<C$ lie on the margin, while $\alpha_i=C$ can correspond to a margin violation or misclassification. The two-dimensional SVM widget uses the equivalent convex-hull geometry for the hard-margin separable case.</p>
+</section>
+
+<section class="section-card" id="sparse-tv"><h2>3. Sparse recovery and total-variation denoising</h2>
+<p>Basis pursuit denoising balances data fit and sparsity:</p>
+<p>$$\min_x\;\frac12\|Ax-b\|_2^2+\lambda\|x\|_1.$$</p>
+<p>The proximal step is soft thresholding, so ISTA/FISTA can solve the model without a general-purpose conic solver. For piecewise-constant signals, replace coefficient sparsity with difference sparsity:</p>
+<p>$$\min_x\;\frac12\|x-y\|_2^2+\lambda\|Dx\|_1,$$</p>
+<p>where $D$ is the first-difference operator. In imaging, isotropic TV groups horizontal/vertical differences using Euclidean norms. The regularizer preserves edges better than a quadratic smoothness penalty because it does not square large jumps. Recovery quality still depends on the sensing operator/noise model; convexity alone does not guarantee exact reconstruction.</p>
+</section>
+
+<section class="section-card" id="maxcut"><h2>4. MAX-CUT semidefinite relaxation</h2>
+<p>Represent a cut by signs $s_i\in\{-1,+1\}$. For weighted graph Laplacian $L$, MAX-CUT can be written as a quadratic optimization over these signs. Lift $X=ss^T$, then drop the nonconvex rank-one condition:</p>
+<p>$$\max_X\;\frac14\langle L,X\rangle\quad\text{s.t.}\quad X\succeq0,\;X_{ii}=1.$$</p>
+<p>The SDP is a convex relaxation and therefore gives an upper bound on the discrete optimum. Factor $X=VV^T$, sample a random hyperplane, and assign signs from which side each row-vector $v_i$ falls on. Goemans-Williamson analysis shows an expected approximation ratio of at least about $0.87856$ for the canonical problem. The guarantee belongs to the SDP-plus-random-hyperplane algorithm, not to an arbitrary SDP rounding rule.</p>
+</section>
+
+<section class="section-card" id="mpc"><h2>5. Model predictive control</h2>
+<p>For linear dynamics $x_{k+1}=Ax_k+Bu_k$, quadratic stage/terminal costs, and convex state/input constraints, a horizon-$N$ controller solves</p>
+<p>$$\min_{x_{1:N},u_{0:N-1}}\sum_{k=0}^{N-1}\left(x_k^TQx_k+u_k^TRu_k\right)+x_N^TPx_N$$</p>
+<p>subject to the dynamics and constraints. With $Q,P\succeq0$ and $R\succ0$, this is a convex QP. Only the first input is applied; the horizon is shifted and solved again at the next sample. Warm starts and sparse block structure are central to real-time performance. Stability is not automatic merely because each finite-horizon subproblem is convex: terminal costs/sets or other control-theoretic conditions are used when a formal closed-loop stability guarantee is required.</p>
+</section>
+
+<section class="section-card" id="verification"><h2>Model-verification checklist</h2><ul>
+<li>Check objective curvature and every constraint set before choosing a solver class.</li>
+<li>Separate exact reformulations from relaxations and heuristics.</li>
+<li>Report feasibility/status and the original-model residual, not just an optimizer's success flag.</li>
+<li>For randomized rounding or stochastic solvers, separate expected guarantees from one realized run.</li>
+<li>When a practical extension introduces integers, rank, or cardinality, state explicitly that the model is no longer a plain convex program.</li>
+</ul></section>
+</main></div>
+<script src="static/js/math-renderer.js"></script><script src="static/js/ui.js"></script><script src="static/js/toc.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>{if(window.feather)feather.replace();});</script>
+</body></html>

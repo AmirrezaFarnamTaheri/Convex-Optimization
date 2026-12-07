@@ -5,6 +5,7 @@
  *              like non-negative weighted sums, composition with affine maps, and pointwise maximum.
  * Version: 3.0.0
  */
+import { createManagedResizeObserver } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initOperationsPreserving(containerId) {
@@ -190,7 +191,7 @@ export function initOperationsPreserving(containerId) {
     }
 
     opSelect.addEventListener("change", update);
-    new ResizeObserver(() => { setupChart(); update(); }).observe(plotContainer);
+    createManagedResizeObserver(() => { setupChart(); update(); }).observe(plotContainer);
     setupChart();
     update();
 }

@@ -6,6 +6,7 @@
  *              to see if it can be expressed as a convex combination of the vertices.
  * Version: 2.4.0 (Styled)
  */
+import { createManagedResizeObserver, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvexCombination(containerId) {
@@ -85,7 +86,12 @@ export function initConvexCombination(containerId) {
                     d.y = Math.max(-10, Math.min(10, y.invert(my)));
                     update();
                 })
-            );
+            )
+            .call(keyboardNudge(d => `Convex hull vertex`, (dx, dy, d) => {
+                d.x = Math.max(-10, Math.min(10, d.x + dx));
+                d.y = Math.max(-10, Math.min(10, d.y + dy));
+                update();
+            }, { step: 0.25 }));
 
         // Target Handle
         const targetGroup = svg.append("g").attr("class", "target-group");
@@ -102,7 +108,12 @@ export function initConvexCombination(containerId) {
                     target.y = Math.max(-10, Math.min(10, y.invert(my)));
                     update();
                 })
-            );
+            )
+            .call(keyboardNudge("Target point", (dx, dy) => {
+                target.x = Math.max(-10, Math.min(10, target.x + dx));
+                target.y = Math.max(-10, Math.min(10, target.y + dy));
+                update();
+            }, { step: 0.25 }));
 
         // Labels
         svg.selectAll(".vertex-label").data(vertices).enter().append("text")
@@ -170,7 +181,7 @@ export function initConvexCombination(containerId) {
             .attr("stroke", isInside ? "var(--primary-500)" : "var(--error)");
     }
 
-    new ResizeObserver(() => {
+    createManagedResizeObserver(() => {
         setupChart();
     }).observe(plotContainer);
 

@@ -6,6 +6,7 @@
  *              matrix P, eigenvalues, and geometric axes.
  * Version: 3.0.0
  */
+import { createManagedResizeObserver, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initEllipsoidExplorer(containerId) {
@@ -136,6 +137,23 @@ export function initEllipsoidExplorer(containerId) {
                 update();
             });
 
+        const nudgeHandle = (dx, dy, d) => {
+            if (d.type === "center") {
+                center.x += dx; center.y += dy;
+            } else if (d.type === "major") {
+                const ex = d.x + dx; const ey = d.y + dy;
+                const vx = ex - center.x; const vy = ey - center.y;
+                params.a = Math.max(0.15, Math.hypot(vx, vy));
+                params.angle = Math.atan2(vy, vx);
+            } else {
+                const ex = d.x + dx; const ey = d.y + dy;
+                const minAngle = params.angle + Math.PI / 2;
+                const ux = Math.cos(minAngle); const uy = Math.sin(minAngle);
+                params.b = Math.max(0.15, Math.abs((ex-center.x)*ux + (ey-center.y)*uy));
+            }
+            update();
+        };
+
         const handles = svg.select(".handles").selectAll("circle").data(handleData);
         const handlesEnter = handles.enter().append("circle")
             .attr("r", 8)
@@ -146,7 +164,8 @@ export function initEllipsoidExplorer(containerId) {
         handles.merge(handlesEnter)
             .attr("cx", d => x(d.x)).attr("cy", d => y(d.y))
             .attr("fill", d => d.type === 'center' ? 'var(--color-accent)' : 'white')
-            .call(drag);
+            .call(drag)
+            .call(keyboardNudge(d => `${d.type} ellipsoid handle`, nudgeHandle, { step: 0.1 }));
 
         // --- Matrix Calculation ---
         // P = V Lambda^-1 V^T
@@ -180,7 +199,7 @@ export function initEllipsoidExplorer(containerId) {
         `;
     }
 
-    new ResizeObserver(() => {
+    createManagedResizeObserver(() => {
         setupChart();
         update();
     }).observe(plotContainer);

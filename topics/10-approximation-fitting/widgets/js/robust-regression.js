@@ -1,169 +1,175 @@
-/**
- * Widget: Robust Regression vs. Least Squares
- *
- * Description: Compares standard least squares with a robust method (Huber regression)
- *              to show how the latter is less sensitive to outliers.
- * Version: 2.0.0
- */
+/** Robust line fitting: least squares, Huber IRLS, and deterministic consensus fit. */
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
+import {
+    createManagedResizeObserver,
+    installWidgetAccessibility,
+    motionDuration,
+} from "../../../../static/js/widget-a11y.js";
 
 export function initRobustRegression(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="robust-regression-widget">
-            <div id="plot-container" style="width: 100%; height: 400px;"></div>
-            <div class="widget-controls" style="padding: 15px;">
-                <p class="widget-instructions">Click to add points. Try adding outliers far from the main trend.</p>
-                <button id="clear-rr-btn">Clear Points</button>
-                <div id="huber-delta-control">
-                    <label>Huber Delta: <span id="huber-delta-val">1.0</span></label>
-                    <input type="range" id="huber-delta-slider" min="0.1" max="3" step="0.1" value="1">
+            <div id="plot-container" style="width:100%;height:400px;"></div>
+            <div class="widget-controls" style="padding:15px;">
+                <p class="widget-instructions">Click the plot to add observations. Add one or two distant outliers and compare how each estimator moves.</p>
+                <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;">
+                    <button id="clear-rr-btn">Reset baseline data</button>
+                    <div id="huber-delta-control">
+                        <label for="huber-delta-slider">Huber delta: <span id="huber-delta-val">1.0</span></label>
+                        <input type="range" id="huber-delta-slider" min="0.1" max="3" step="0.1" value="1">
+                    </div>
+                    <div>
+                        <label for="consensus-threshold-slider">Consensus residual threshold: <span id="consensus-threshold-val">0.8</span></label>
+                        <input type="range" id="consensus-threshold-slider" min="0.2" max="2" step="0.1" value="0.8">
+                    </div>
                 </div>
-                <div class="legend" style="margin-top: 10px;">
-                    <span style="color:var(--color-primary); font-weight:bold;">●</span> Data Points |
-                    <span style="color:var(--color-danger); margin-left: 10px; font-weight:bold;">―</span> Least Squares |
-                    <span style="color:var(--color-success); margin-left: 10px; font-weight:bold;">―</span> Huber (Robust) |
-                    <span style="color:var(--color-accent); margin-left: 10px; font-weight:bold;">―</span> RANSAC
+                <div class="legend" style="margin-top:10px;">
+                    <span style="color:var(--color-danger);font-weight:bold;">―</span> Least squares
+                    <span style="color:var(--color-success);margin-left:10px;font-weight:bold;">―</span> Huber IRLS
+                    <span style="color:var(--color-accent);margin-left:10px;font-weight:bold;">―</span> Deterministic consensus fit
                 </div>
-                 <div id="residuals-display"></div>
+                <div id="residuals-display" class="widget-output" aria-live="polite"></div>
             </div>
-        </div>
-    `;
+        </div>`;
 
     const clearBtn = container.querySelector("#clear-rr-btn");
     const huberDeltaSlider = container.querySelector("#huber-delta-slider");
     const huberDeltaVal = container.querySelector("#huber-delta-val");
+    const consensusSlider = container.querySelector("#consensus-threshold-slider");
+    const consensusVal = container.querySelector("#consensus-threshold-val");
     const residualsDisplay = container.querySelector("#residuals-display");
     const plotContainer = container.querySelector("#plot-container");
 
-    let points = [ {x: -3, y: -2.5}, {x: -2, y: -1.5}, {x: -1, y: -0.5}, {x: 0, y: 0.5}, {x: 1, y: 1.5}, {x: 2, y: 2.5} ];
-    let svg, x, y;
+    const baseline = [
+        {x:-3,y:-2.5},{x:-2,y:-1.5},{x:-1,y:-0.5},
+        {x:0,y:0.5},{x:1,y:1.5},{x:2,y:2.5},
+    ];
+    let points = baseline.map(d=>({...d}));
+    let svg, x, y, overlay;
 
-    function setupChart() {
-        plotContainer.innerHTML = '';
-        const margin = {top: 20, right: 20, bottom: 40, left: 50};
-        const width = plotContainer.clientWidth - margin.left - margin.right;
-        const height = plotContainer.clientHeight - margin.top - margin.bottom;
-
-        svg = d3.select(plotContainer).append("svg")
-            .attr("width", "100%").attr("height", "100%")
-            .attr("viewBox", `0 0 ${plotContainer.clientWidth} ${plotContainer.clientHeight}`)
-            .append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-
-        x = d3.scaleLinear().domain([-5, 5]).range([0, width]);
-        y = d3.scaleLinear().domain([-5, 5]).range([height, 0]);
-        svg.append("g").attr("transform", `translate(0,${height})`).call(d3.axisBottom(x));
-        svg.append("g").call(d3.axisLeft(y));
-
-        svg.append("g").attr("class", "points-group");
-        svg.append("path").attr("class", "ls-line").attr("stroke", "var(--color-danger)").attr("stroke-width", 2.5).attr("fill", "none");
-        svg.append("path").attr("class", "huber-line").attr("stroke", "var(--color-success)").attr("stroke-width", 2.5).attr("fill", "none");
-        svg.append("path").attr("class", "ransac-line").attr("stroke", "var(--color-accent)").attr("stroke-width", 2.5).attr("fill", "none");
-
-        svg.append("rect").attr("width", width).attr("height", height).style("fill", "none").style("pointer-events", "all")
-            .on("click", (event) => {
-                const [mx, my] = d3.pointer(event, svg.node());
-                points.push({ x: x.invert(mx), y: y.invert(my) });
-                update();
-            });
-    }
-
-    // --- JS REGRESSION IMPLEMENTATIONS ---
     function leastSquares(data) {
         if (data.length < 2) return null;
-        const sumX = d3.sum(data, d => d.x);
-        const sumY = d3.sum(data, d => d.y);
-        const sumXY = d3.sum(data, d => d.x * d.y);
-        const sumX2 = d3.sum(data, d => d.x * d.x);
-        const n = data.length;
-
-        const m = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-        const b = (sumY - m * sumX) / n;
-        return { m, b };
+        const n=data.length;
+        const meanX=d3.mean(data,d=>d.x), meanY=d3.mean(data,d=>d.y);
+        const sxx=d3.sum(data,d=>(d.x-meanX)**2);
+        if (sxx < 1e-12) return null;
+        const sxy=d3.sum(data,d=>(d.x-meanX)*(d.y-meanY));
+        const m=sxy/sxx;
+        return {m,b:meanY-m*meanX};
     }
 
-    function huberRegression(data, delta = 1.0, max_iter=100, tol=1e-4) {
-        if (data.length < 2) return null;
-        let { m, b } = leastSquares(data); // Start with LS solution
+    function weightedLeastSquares(data, weights) {
+        const sw=d3.sum(weights);
+        if (sw <= 1e-12) return null;
+        const mx=d3.sum(data,(d,i)=>weights[i]*d.x)/sw;
+        const my=d3.sum(data,(d,i)=>weights[i]*d.y)/sw;
+        const sxx=d3.sum(data,(d,i)=>weights[i]*(d.x-mx)**2);
+        if (sxx < 1e-12) return null;
+        const sxy=d3.sum(data,(d,i)=>weights[i]*(d.x-mx)*(d.y-my));
+        const m=sxy/sxx;
+        return {m,b:my-m*mx};
+    }
 
-        for (let i = 0; i < max_iter; i++) {
-            let weights = data.map(d => {
-                const residual = Math.abs(d.y - (m * d.x + b));
-                return residual < delta ? 1 : delta / residual;
+    function huberRegression(data, delta=1, maxIter=100, tol=1e-8) {
+        let model=leastSquares(data);
+        if (!model) return null;
+        for (let iter=0;iter<maxIter;iter++) {
+            const weights=data.map(d=>{
+                const r=Math.abs(d.y-(model.m*d.x+model.b));
+                return r <= delta ? 1 : delta/Math.max(r,1e-12);
             });
-
-            const sumW = d3.sum(weights);
-            const sumWX = d3.sum(data, (d, j) => weights[j] * d.x);
-            const sumWY = d3.sum(data, (d, j) => weights[j] * d.y);
-            const sumWXY = d3.sum(data, (d, j) => weights[j] * d.x * d.y);
-            const sumWX2 = d3.sum(data, (d, j) => weights[j] * d.x * d.x);
-
-            const new_m = (sumW * sumWXY - sumWX * sumWY) / (sumW * sumWX2 - sumWX * sumWX);
-            const new_b = (sumWY - new_m * sumWX) / sumW;
-
-            if (Math.abs(new_m - m) < tol && Math.abs(new_b - b) < tol) break;
-            m = new_m; b = new_b;
+            const next=weightedLeastSquares(data,weights);
+            if (!next) break;
+            const change=Math.hypot(next.m-model.m,next.b-model.b);
+            model=next;
+            if (change<tol) break;
         }
-        return { m, b };
+        return model;
     }
 
-    function ransac(data, n=2, k=10, t=1, d=Math.floor(data.length*0.6)) {
-        if (data.length < 2) return null;
-        let best_model = null;
-        let best_inliers = [];
-
-        for(let i=0; i<k; i++) {
-            const sample = d3.shuffle(data.slice()).slice(0, n);
-            const model = leastSquares(sample);
-            if(!model) continue;
-
-            const inliers = data.filter(p => Math.abs(p.y - (model.m*p.x + model.b)) < t);
-            if (inliers.length > best_inliers.length) {
-                best_inliers = inliers;
-                best_model = model;
+    function deterministicConsensus(data, threshold=0.8) {
+        if (data.length<2) return null;
+        let best=null;
+        for (let i=0;i<data.length;i++) for (let j=i+1;j<data.length;j++) {
+            if (Math.abs(data[i].x-data[j].x)<1e-12) continue;
+            const m=(data[j].y-data[i].y)/(data[j].x-data[i].x);
+            const b=data[i].y-m*data[i].x;
+            const residuals=data.map(p=>Math.abs(p.y-(m*p.x+b)));
+            const inliers=data.filter((_,k)=>residuals[k]<=threshold);
+            if (inliers.length<2) continue;
+            const sorted=residuals.slice().sort((a,b)=>a-b);
+            const median=sorted[Math.floor(sorted.length/2)];
+            if (!best || inliers.length>best.inliers.length || (inliers.length===best.inliers.length && median<best.median)) {
+                best={inliers,median};
             }
         }
-        return leastSquares(best_inliers);
+        return best ? leastSquares(best.inliers) : leastSquares(data);
+    }
+
+    function metrics(data, model, delta) {
+        if (!model || !data.length) return null;
+        const residuals=data.map(p=>p.y-(model.m*p.x+model.b));
+        const abs=residuals.map(Math.abs).sort((a,b)=>a-b);
+        const mse=d3.mean(residuals,r=>r*r);
+        const med=abs[Math.floor(abs.length/2)];
+        const inlierResiduals=residuals.filter(r=>Math.abs(r)<=delta);
+        const inlierRmse=inlierResiduals.length ? Math.sqrt(d3.mean(inlierResiduals,r=>r*r)) : NaN;
+        return {mse,med,inlierRmse,inliers:inlierResiduals.length};
+    }
+
+    function setupChart() {
+        plotContainer.innerHTML="";
+        const margin={top:20,right:20,bottom:42,left:50};
+        const outerW=Math.max(360,plotContainer.clientWidth||640);
+        const outerH=Math.max(300,plotContainer.clientHeight||400);
+        const width=outerW-margin.left-margin.right, height=outerH-margin.top-margin.bottom;
+        svg=d3.select(plotContainer).append("svg").attr("width","100%").attr("height","100%")
+            .attr("viewBox",`0 0 ${outerW} ${outerH}`).attr("role","img")
+            .attr("aria-label","Robust regression comparison with least squares, Huber IRLS, and deterministic consensus fit")
+            .append("g").attr("transform",`translate(${margin.left},${margin.top})`);
+        x=d3.scaleLinear().domain([-5,5]).range([0,width]);
+        y=d3.scaleLinear().domain([-5,5]).range([height,0]);
+        svg.append("g").attr("transform",`translate(0,${height})`).call(d3.axisBottom(x));
+        svg.append("g").call(d3.axisLeft(y));
+        svg.append("g").attr("class","points-group");
+        for (const [cls,color] of [["ls-line","var(--color-danger)"],["huber-line","var(--color-success)"],["consensus-line","var(--color-accent)"]]) {
+            svg.append("path").attr("class",cls).attr("stroke",color).attr("stroke-width",2.5).attr("fill","none");
+        }
+        overlay=svg.append("rect").attr("width",width).attr("height",height).style("fill","none").style("pointer-events","all")
+            .on("click",event=>{ const [mx,my]=d3.pointer(event,svg.node()); points.push({x:x.invert(mx),y:y.invert(my)}); update(); });
+        installWidgetAccessibility(container,{keyboardPointerTarget:overlay.node()});
+        update();
+    }
+
+    function drawLine(selector, model) {
+        const line=d3.line().x(d=>x(d[0])).y(d=>y(d[1]));
+        const values=model ? [[-5,model.m*(-5)+model.b],[5,model.m*5+model.b]] : [];
+        svg.select(selector).datum(values).transition().duration(motionDuration(160)).attr("d",values.length?line:null);
     }
 
     function update() {
-        huberDeltaVal.textContent = (+huberDeltaSlider.value).toFixed(1);
+        if (!svg) return;
+        const delta=+huberDeltaSlider.value, threshold=+consensusSlider.value;
+        huberDeltaVal.textContent=delta.toFixed(1);
+        consensusVal.textContent=threshold.toFixed(1);
         svg.select(".points-group").selectAll("circle").data(points).join("circle")
-            .attr("cx", d => x(d.x)).attr("cy", d => y(d.y))
-            .attr("r", 5).attr("fill", "var(--color-primary)");
-
-        const ls_params = leastSquares(points);
-        const huber_params = huberRegression(points, +huberDeltaSlider.value);
-        const ransac_params = ransac(points);
-
-        const lineGenerator = (params) => {
-            if (!params) return null;
-            const [x1, x2] = x.domain();
-            return d3.line()([[x1, params.m * x1 + params.b], [x2, params.m * x2 + params.b]]);
-        };
-        const line = d3.line().x(d => x(d[0])).y(d => y(d[1]));
-
-        svg.select(".ls-line").datum(ls_params).transition().duration(200).attr("d", d => line(lineGenerator(d)));
-        svg.select(".huber-line").datum(huber_params).transition().duration(200).attr("d", d => line(lineGenerator(d)));
-        svg.select(".ransac-line").datum(ransac_params).transition().duration(200).attr("d", d => line(lineGenerator(d)));
-
-        const mse = (data, model) => d3.mean(data, p => (p.y - (model.m*p.x + model.b))**2);
-        residualsDisplay.innerHTML = `<strong>Mean Squared Error:</strong><br>
-            LS: ${mse(points, ls_params).toFixed(3)} |
-            Huber: ${mse(points, huber_params).toFixed(3)} |
-            RANSAC: ${mse(points, ransac_params).toFixed(3)}`;
+            .attr("cx",d=>x(d.x)).attr("cy",d=>y(d.y)).attr("r",5).attr("fill","var(--color-primary)");
+        const models={LS:leastSquares(points),Huber:huberRegression(points,delta),Consensus:deterministicConsensus(points,threshold)};
+        drawLine(".ls-line",models.LS); drawLine(".huber-line",models.Huber); drawLine(".consensus-line",models.Consensus);
+        if (points.length<2 || !models.LS) { residualsDisplay.textContent="Add at least two points with distinct x-coordinates."; return; }
+        const rows=Object.entries(models).map(([name,model])=>{
+            const m=metrics(points,model,threshold);
+            return `<tr><th scope="row">${name}</th><td>${m.mse.toFixed(3)}</td><td>${m.med.toFixed(3)}</td><td>${Number.isFinite(m.inlierRmse)?m.inlierRmse.toFixed(3):"–"}</td><td>${m.inliers}/${points.length}</td></tr>`;
+        }).join("");
+        residualsDisplay.innerHTML=`<table class="metric-table"><caption>Residual diagnostics on the displayed observations</caption><thead><tr><th>Estimator</th><th>MSE</th><th>Median |r|</th><th>Inlier RMSE</th><th>Within threshold</th></tr></thead><tbody>${rows}</tbody></table><p>Huber uses delta=${delta.toFixed(1)}. The consensus fit checks every point pair, so repeated runs on the same data are identical.</p>`;
     }
 
-    clearBtn.onclick = () => {
-        points = [];
-        update();
-    };
-
-    huberDeltaSlider.oninput = update;
-    new ResizeObserver(setupChart).observe(plotContainer);
+    clearBtn.addEventListener("click",()=>{ points=baseline.map(d=>({...d})); update(); });
+    huberDeltaSlider.addEventListener("input",update);
+    consensusSlider.addEventListener("input",update);
+    createManagedResizeObserver(()=>setupChart()).observe(plotContainer);
     setupChart();
-    update();
 }

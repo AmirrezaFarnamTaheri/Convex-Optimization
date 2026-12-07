@@ -1,13 +1,13 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>14. Algorithms II: Equality-Constrained Minimization — Convex Optimization</title>
-  <link rel="stylesheet" href="../../static/css/convex-unified.css" />
+  <link rel="stylesheet" href="../../static/css/convex-unified.css">
   <script src="../../static/lib/katex/katex.min.js"></script>
   <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css">
   <script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
@@ -59,7 +59,7 @@
 
       <h3>2. The KKT System</h3>
       <p>The Newton step $\Delta x_{nt}$ and dual step $\nu$ are found by solving the linearized KKT conditions:
-      $$ \begin{bmatrix} \nabla^2 f(x) & A^\top \\ A & 0 \end{bmatrix} \begin{bmatrix} \Delta x_{nt} \\ w \end{bmatrix} = -\begin{bmatrix} \nabla f(x) \\ 0 \end{bmatrix} $$
+      $$ \begin{bmatrix} \nabla^2 f(x) &amp; A^\top \\ A &amp; 0 \end{bmatrix} \begin{bmatrix} \Delta x_{nt} \\ w \end{bmatrix} = -\begin{bmatrix} \nabla f(x) \\ 0 \end{bmatrix} $$
       Here we assume a feasible start ($Ax=b$). The KKT matrix is nonsingular if $\nabla^2 f(x)$ is positive definite on the null space of $A$ and $A$ has full rank.</p>
 
       <h3>3. Elimination Method</h3>
@@ -70,16 +70,16 @@
 
       <h3>5. Infeasible Start Newton Method</h3>
       <p>If $x_0$ is not feasible ($Ax_0 \ne b$), we solve a modified KKT system:
-      $$ \begin{bmatrix} \nabla^2 f(x) & A^\top \\ A & 0 \end{bmatrix} \begin{bmatrix} \Delta x \\ w \end{bmatrix} = -\begin{bmatrix} \nabla f(x) \\ Ax - b \end{bmatrix} $$
+      $$ \begin{bmatrix} \nabla^2 f(x) &amp; A^\top \\ A &amp; 0 \end{bmatrix} \begin{bmatrix} \Delta x \\ w \end{bmatrix} = -\begin{bmatrix} \nabla f(x) \\ Ax - b \end{bmatrix} $$
       This updates both primal and dual variables to reduce the residual $r(x, \nu) = (\nabla f(x) + A^\top \nu, Ax - b)$. It finds a feasible point and optimum simultaneously.</p>
 
       <h3>6. Solving KKT Systems</h3>
       <p>Solving the KKT system is the main computational cost. Approaches include:
-      <ul>
+      </p><ul>
           <li><strong>LDL Factorization:</strong> Factor the indefinite KKT matrix directly.</li>
           <li><strong>Elimination (Null-Space):</strong> Requires finding a basis $F$ (e.g., via QR or SVD), reducing to a smaller dense system.</li>
           <li><strong>Schur Complement:</strong> If $\nabla^2 f$ is easily invertible (e.g., diagonal), eliminate $\Delta x$ to solve for $w$ first.</li>
-      </ul></p>
+      </ul>
     </section>
 
     <!-- Interactive widgets -->
@@ -122,7 +122,7 @@
   <h3>A.1 Solvability of KKT System</h3>
   <div class="proof-box">
     <h4>Proof of Nonsingularity</h4>
-    <p>Let $M = \begin{bmatrix} P & A^\top \\ A & 0 \end{bmatrix}$. Assume $M \begin{bmatrix} x \\ y \end{bmatrix} = 0$.
+    <p>Let $M = \begin{bmatrix} P &amp; A^\top \\ A &amp; 0 \end{bmatrix}$. Assume $M \begin{bmatrix} x \\ y \end{bmatrix} = 0$.
     <br>1. $Px + A^\top y = 0$ and $Ax = 0$.
     <br>2. Multiply first eq by $x^\top$: $x^\top P x + x^\top A^\top y = 0$. Since $Ax=0$, $x^\top P x = 0$.
     <br>3. Since $P \succ 0$ on $\mathcal{N}(A)$, $x$ must be 0.
@@ -133,17 +133,73 @@
   <h3>A.2 Newton Step as Weighted Least Squares</h3>
   <div class="proof-box">
     <h4>Least Squares Interpretation</h4>
-    <p>If $H = L L^\top$, then the Newton step minimizes $\|\nabla f + L^\top L v\|_{L^{-1}}$.
-    <br>Equivalently, it solves $\min \|L v + L^{-\top} g\|_2^2$ subject to $Av = 0$.
-    <br>This connects the Newton step to a constrained least squares problem.</p>
+    <p>For the equality-constrained Newton model
+    $$\min_{Av=0}\;g^Tv+\tfrac12v^THv,$$
+    choose a factor $R$ with $H=R^TR$ (for example, the upper-triangular Cholesky factor). Completing the square gives
+    $$g^Tv+\tfrac12v^THv=\tfrac12\|Rv+R^{-T}g\|_2^2-\tfrac12g^TH^{-1}g.$$
+    The constant term does not affect the minimizer, so the Newton step is exactly the constrained least-squares problem $\min_{Av=0}\|Rv+R^{-T}g\|_2^2$. If a lower-triangular Cholesky factor $L$ is used with $H=LL^T$, take $R=L^T$. Keeping the factor orientation explicit prevents the common $LL^T$ versus $L^TL$ mix-up.</p>
   </div>
 </section>
 
     <!-- Readings -->
-    <section class="section-card" id="readings" style="margin-bottom: 32px;">
-      <h2>Readings & Resources</h2>
+    
+<section class="section-card" id="rigor-supplement"><h2>Rigor Supplement: Equality Constraints Without Explicit Inverses</h2>
+<h3>KKT system and Schur complement</h3>
+<p>For the quadratic Newton model $\tfrac12\Delta x^TH\Delta x+g^T\Delta x$ subject to $A\Delta x=-r_p$, first-order conditions give</p>
+<p>$$\begin{bmatrix}H&amp;A^T\\A&amp;0\end{bmatrix}\begin{bmatrix}\Delta x\\\Delta\nu\end{bmatrix}=-\begin{bmatrix}g\\r_p\end{bmatrix}.$$</p>
+<p>When $H\succ0$ and $A$ has full row rank, eliminating $\Delta x$ produces the positive-definite Schur system $AH^{-1}A^T\Delta\nu=r_p-AH^{-1}g$. This is algebraic notation: numerical code should factor $H$ and apply solves to columns or vectors rather than construct $H^{-1}$.</p>
+<h3>Null-space reduction</h3>
+<p>Choose a particular feasible point $x_p$ with $Ax_p=b$ and a matrix $Z$ whose columns form a basis for $\mathcal N(A)$. Every feasible point is $x=x_p+Zz$. Equality-constrained minimization becomes the unconstrained problem $\min_z f(x_p+Zz)$. Its gradient is $Z^T\nabla f$ and its Hessian is $Z^T\nabla^2fZ$. This view is attractive when the nullity $n-m$ is small; range-space/Schur methods are attractive when the number of constraints $m$ is small. The dimensionality of the reduced system, sparsity, and factorization reuse determine the practical choice.</p>
+<h3>Infeasible-start Newton</h3>
+<p>Define residuals $r_d=\nabla f(x)+A^T\nu$ and $r_p=Ax-b$. Newton's method is applied to the nonlinear KKT map $r(x,\nu)=(r_d,r_p)$, giving</p>
+<p>$$\begin{bmatrix}\nabla^2f(x)&amp;A^T\\A&amp;0\end{bmatrix}\begin{bmatrix}\Delta x\\\Delta\nu\end{bmatrix}=-\begin{bmatrix}r_d\\r_p\end{bmatrix}.$$</p>
+<p>A line search should reduce a residual merit function such as $\|r(x,\nu)\|_2$ while respecting the domain of $f$. Feasibility is recovered as part of the iteration instead of enforced at every intermediate point.</p>
+<h3>Rank and conditioning checks</h3>
+<p>If $A$ is rank deficient, Lagrange multipliers need not be unique and the KKT matrix can be singular even when the primal solution is well defined. A robust implementation therefore separates the mathematical problem from the linear algebra representation: remove dependent equalities, use rank-revealing QR/SVD when necessary, and report residuals $\|Ax-b\|$ and $\|\nabla f+A^T\nu\|$ after every solve.</p>
+<p><strong>Cross-reference:</strong> Proof 31 in the <a href="../../proofs.html">Core Proof Compendium</a> gives the complete block-elimination algebra.</p></section>
+
+
+<section class="section-card" id="linear-algebra-extension"><h2>Linear-Algebra Extension: Factorizations, Residuals, and Degeneracy</h2>
+<h3>Symmetric-indefinite factorization</h3>
+<p>The KKT matrix is symmetric but generally indefinite. A Cholesky factorization of the full block matrix is therefore inappropriate even when $H\succ0$. Dense implementations use pivoted $LDL^T$ factorizations; sparse solvers use fill-reducing orderings and sparse symmetric-indefinite factorizations. The Schur complement can be SPD, but explicitly forming it may destroy sparsity. Choosing between full KKT and reduced systems is a structure decision, not a theorem-level preference.</p>
+<h3>Scaling and refinement</h3>
+<p>Equality rows with wildly different magnitudes can make residuals misleading and increase factorization error. Row/column scaling should be applied consistently to the system and undone when reporting multipliers. After a solve, iterative refinement can recompute the KKT residual in higher or ordinary precision and solve a correction system with the existing factors. A small factorization error is not enough; the final residuals in the original unscaled equations are the verification target.</p>
+<h3>Dependent equalities</h3>
+<p>If $A$ contains redundant rows, the primal feasible set may be perfectly well defined while the multiplier is nonunique. Rank-revealing QR or SVD can identify an independent equality basis before Newton iterations. The removed rows should still be checked against the final $x$ so the preprocessing step cannot silently change the feasible set. When exact dependencies arise from model construction, eliminating them at the source is preferable to asking every KKT solve to absorb the singularity.</p>
+<h3>Stopping criteria</h3>
+<p>A useful equality-constrained Newton termination report includes the primal residual $\|Ax-b\|$, the dual residual $\|\nabla f(x)+A^T\nu\|$, the step norm in the local Hessian metric, and the objective change. These quantities answer different questions. A tiny step with a large primal residual can mean a singular or badly scaled system, not convergence.</p></section>
+
+
+<section class="section-card" id="kkt-nonsingularity">
+<h2>KKT Systems: Nonsingularity, Residuals, and Elimination Choices</h2>
+<h3>When is the equality-constrained KKT matrix invertible?</h3>
+<p>Consider a quadratic Newton model with symmetric Hessian $H$ and full-row-rank equality matrix $A$. The saddle-point matrix is</p>
+<p>$$K=\begin{bmatrix}H&amp;A^T\\A&amp;0\end{bmatrix}.$$</p>
+<p>A useful exact condition is that $H$ be positive definite on the nullspace of $A$:</p>
+<p>$$z\ne0,\ Az=0\quad\Longrightarrow\quad z^THz&gt;0.$$</p>
+<p>To see sufficiency, suppose $K[d;\nu]=0$. Then $Ad=0$ and $Hd+A^T\nu=0$. Multiplying by $d^T$ gives $d^THd=0$, so null-space positive definiteness forces $d=0$. Full row rank of $A$ then makes $A^T\nu=0$ imply $\nu=0$. Hence the homogeneous system has only the zero solution. This condition is weaker than requiring $H\succ0$ on all of $\mathbb R^n$; negative or zero curvature away from feasible directions can be irrelevant to the constrained subproblem.</p>
+<h3>Null-space and range-space elimination expose different matrices</h3>
+<p>With a basis $Z$ for $\ker A$, feasible directions have the form $d=Zp$ and the reduced Hessian is $Z^THZ$. This route is attractive when $n-p$ is small or when a stable sparse null-space basis is available. If $H$ is easily solved and nonsingular, range-space elimination instead forms the Schur complement $AH^{-1}A^T$ in multiplier space. Its nominal dimension is $p$, but density and fill can make it much more expensive than the dimension count suggests.</p>
+<p>Never form $H^{-1}$ explicitly. Compute actions of $H^{-1}$ through factorization/solves, and let sparsity analysis decide whether the Schur complement should be materialized at all.</p>
+<h3>Residual equations tell you what failed</h3>
+<p>For the KKT equations $Hd+g+A^T\nu=0$ and $A(x+d)=b$, define</p>
+<p>$$r_{\mathrm{dual}}=Hd+g+A^T\nu,\qquad r_{\mathrm{pri}}=A(x+d)-b.$$</p>
+<p>A small step norm is not a stopping certificate if either residual is large. In an infeasible-start Newton method, the primal residual is part of the system being driven to zero. Reporting both residual norms makes it possible to distinguish “objective stationarity is solved” from “the equality constraints are solved.”</p>
+<h3>Dependent equalities should be handled as structure, not noise</h3>
+<p>If $A$ has dependent rows, multipliers are generally nonunique and $AA^T$ is singular even when the affine feasible set is perfectly well defined. Remove dependent rows with a rank-revealing QR/SVD or use pseudoinverse-compatible formulas where the derivation calls for them. Adding arbitrary diagonal regularization to $AA^T$ changes the multiplier problem and can perturb the primal constraint unless its role is derived explicitly.</p>
+<h3>Penalty and augmented-Lagrangian curvature are directional</h3>
+<p>The quadratic penalty adds $\rho A^TA$, so curvature grows only in directions outside $\ker A$. The augmented Lagrangian combines that curvature with multiplier updates; it does not magically make an arbitrary nonconvex objective convex. These directional facts explain both the possible conditioning problem of large penalties and the usefulness of null-space methods, which remove equality-violating directions before the reduced Newton solve.</p>
+</section>
+
+<section class="section-card" id="equality-verification"><h2>Verification Checklist for Equality-Constrained Newton Steps</h2>
+<p>For a candidate step $(\Delta x,\Delta\nu)$, recompute both block equations from the original matrices: $H\Delta x+A^T\Delta\nu+g$ and $A\Delta x+r_p$. Report their norms before applying the step. If the linear system was scaled or regularized, also evaluate the residual in the unscaled, unregularized equations. This distinguishes a successful factorization of the numerical surrogate from a correct Newton direction for the original model.</p>
+<p>After the step, track primal feasibility and dual stationarity separately. In a feasible-start method, $A\Delta x=0$ should preserve equality feasibility up to roundoff; a growing primal residual is a diagnostic of the linear solve or update. In an infeasible-start method, the residual is allowed to be nonzero but should decrease according to the merit strategy. A single scalar “error” hides these different failure modes.</p>
+<p>Finally, verify the representation assumptions. Full row rank of $A$ and positive definiteness of $H$ on the nullspace are sufficient for a nonsingular KKT system; they should not be silently replaced by “matrix inversion succeeded.” Rank and inertia are mathematical properties that can be checked before trusting a solve.</p></section>
+
+<section class="section-card" id="readings" style="margin-bottom: 32px;">
+      <h2>Readings &amp; Resources</h2>
       <ul class="link-list">
-        <li><strong>Boyd & Vandenberghe, Convex Optimization:</strong> Chapter 10 — Equality Constrained Minimization</li>
+        <li><strong>Boyd &amp; Vandenberghe, Convex Optimization:</strong> Chapter 10 — Equality Constrained Minimization</li>
         <li><strong>Course slides:</strong> <a href="https://stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf">PDF</a></li>
       </ul>
     </section>
@@ -171,7 +227,7 @@
         <p><strong>Problem:</strong> Construct a null-space matrix $F$ for $A = [1, 1, 1]$.</p>
         <p><strong>Solution:</strong></p>
         <p>We need $F \in \mathbb{R}^{3 \times 2}$ such that $AF = 0$ and $F$ has rank 2.
-        One choice: $F = \begin{bmatrix} 1 & 0 \\ -1 & 1 \\ 0 & -1 \end{bmatrix}$.
+        One choice: $F = \begin{bmatrix} 1 &amp; 0 \\ -1 &amp; 1 \\ 0 &amp; -1 \end{bmatrix}$.
         Check: $[1, 1, 1] \begin{bmatrix} 1 \\ -1 \\ 0 \end{bmatrix} = 0$, $[1, 1, 1] \begin{bmatrix} 0 \\ 1 \\ -1 \end{bmatrix} = 0$.
         Reduced Hessian $\nabla^2 \phi(z) = F^\top \nabla^2 f(x) F$.
         Allows solving unconstrained problem in $\mathbb{R}^2$.</p>
@@ -193,9 +249,8 @@
         <p><strong>Problem:</strong> Define the augmented Lagrangian and explain why it helps.</p>
         <p><strong>Solution:</strong></p>
         <p>$L_\rho(x, \nu) = f(x) + \nu^\top(Ax-b) + \frac{\rho}{2}\|Ax-b\|^2$.
-        The quadratic penalty term convexifies the problem locally near the solution even if $f$ is not strictly convex.
-        It allows finding the solution by alternating minimization of $x$ and update of $\nu$.
-        Unlike pure penalty ($\nu=0$), $\rho$ doesn't need to go to infinity, avoiding ill-conditioning.</p>
+        The penalty contributes Hessian curvature $\rho A^TA$, so it strengthens curvature only on directions outside $\mathcal N(A)$. It cannot repair negative or flat curvature that lies entirely in the null space of $A$. For a convex $f$, this extra range-space curvature can make the $x$-subproblem better conditioned or strongly convex under suitable null-space curvature assumptions.
+        The method alternates an $x$-subproblem with a multiplier update such as $\nu^{k+1}=\nu^k+\rho(Ax^{k+1}-b)$. Unlike a pure quadratic-penalty method, convergence does not require sending $\rho$ to infinity under the standard convex assumptions, which avoids the systematic ill-conditioning caused by an ever-growing penalty parameter.</p>
       </div>
 
       <div class="example-box">
@@ -222,7 +277,7 @@
         <h4>Example 14.7: Schur Complement Solver</h4>
         <p><strong>Problem:</strong> How to solve KKT system if $H = \nabla^2 f$ is diagonal?</p>
         <p><strong>Solution:</strong></p>
-        <p>System: $\begin{bmatrix} D & A^\top \\ A & 0 \end{bmatrix} \begin{bmatrix} \Delta x \\ w \end{bmatrix} = \begin{bmatrix} -g \\ 0 \end{bmatrix}$.
+        <p>System: $\begin{bmatrix} D &amp; A^\top \\ A &amp; 0 \end{bmatrix} \begin{bmatrix} \Delta x \\ w \end{bmatrix} = \begin{bmatrix} -g \\ 0 \end{bmatrix}$.
         1. $D \Delta x + A^\top w = -g \implies \Delta x = -D^{-1}(g + A^\top w)$.
         2. $A \Delta x = 0 \implies -A D^{-1} g - A D^{-1} A^\top w = 0$.
         3. Solve $(A D^{-1} A^\top) w = -A D^{-1} g$ for $w$.
@@ -247,12 +302,12 @@
       <h2><i data-feather="edit-3"></i> Exercises</h2>
 
       <div class="problem">
-        <h3>P14.1 — Invertibility of KKT Matrix</h3>
-        <p>Prove that $\begin{bmatrix} P & A^\top \\ A & 0 \end{bmatrix}$ is nonsingular if $P \succ 0$ and $A$ has full row rank.</p>
+        <h3 id="exercise-p14-1">P14.1 — Invertibility of KKT Matrix</h3>
+        <p>Prove that $\begin{bmatrix} P &amp; A^\top \\ A &amp; 0 \end{bmatrix}$ is nonsingular if $P \succ 0$ and $A$ has full row rank.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
-            Suppose $\begin{bmatrix} P & A^\top \\ A & 0 \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = 0$.
+            Suppose $\begin{bmatrix} P &amp; A^\top \\ A &amp; 0 \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = 0$.
             $Px + A^\top y = 0$ and $Ax = 0$.
           </div>
           <div class="proof-step">
@@ -268,7 +323,7 @@
       </div>
 
       <div class="problem">
-        <h3>P14.2 — Newton Step as Weighted Projection</h3>
+        <h3 id="exercise-p14-2">P14.2 — Newton Step as Weighted Projection</h3>
         <p>Show that the Newton step $\Delta x_{nt}$ minimizes the quadratic approximation of $f$ constrained to the linearized feasible set.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -288,8 +343,10 @@
       </div>
 
       <div class="problem">
-        <h3>P14.3 — Projection Operator Derivation</h3>
-        <p>Derive the projection of $y$ onto $\{x : Ax=b\}$: $\Pi(y) = y - A^\top(AA^\top)^{-1}(Ay-b)$.</p>
+        <h3 id="exercise-p14-3">P14.3 — Projection Operator Derivation</h3>
+        <p>Assume $A\in\mathbb R^{p\times n}$ has full row rank and $\{x:Ax=b\}$ is nonempty. Derive the projection of $y$ onto this affine set:
+        $$\Pi(y)=y-A^\top(AA^\top)^{-1}(Ay-b).$$
+        Then state the pseudoinverse form when the rows of $A$ are dependent.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -301,14 +358,16 @@
             $AA^\top \nu = Ay - b \implies \nu = (AA^\top)^{-1}(Ay - b)$.
           </div>
           <div class="proof-step">
-            Substitute $\nu$ back: $x = y - A^\top(AA^\top)^{-1}(Ay-b)$.
+            Full row rank makes $AA^\top\succ0$, so substituting $\nu=(AA^\top)^{-1}(Ay-b)$ gives the stated projector. If $A$ has dependent rows but the equality system is consistent, the same point is written
+            $$\Pi(y)=y-A^\top(AA^\top)^\dagger(Ay-b),$$
+            where the pseudoinverse selects the minimum-norm multiplier; redundant equalities do not change the projected primal point.
           </div>
         </div>
       </div>
 
       <div class="problem">
-        <h3>P14.4 — Penalty Method Convergence</h3>
-        <p>Explain why the condition number of the Hessian in the quadratic penalty method diverges as $\rho \to \infty$.</p>
+        <h3 id="exercise-p14-4">P14.4 — Penalty Method Convergence</h3>
+        <p>Give conditions under which the Hessian of the quadratic-penalty objective becomes increasingly ill-conditioned as $\rho\to\infty$, and explain why the conclusion is not universal.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -321,14 +380,13 @@
             Eigenvalues in the null space of $A$ depend on $\nabla^2 f$ and don't scale with $\rho$.
           </div>
           <div class="proof-step">
-            Ratio $\lambda_{\max}/\lambda_{\min} \propto \rho$. Ill-conditioning grows linearly with $\rho$.
-          </div>
+            Suppose $A$ has a nonzero singular value, so at least one eigenvalue in a penalized direction grows like $\Theta(\rho)$, and suppose there is a null-space direction $v\in\mathcal N(A)$ whose curvature $v^T\nabla^2f(x)v$ remains bounded above and bounded away from zero as $\rho$ grows. Then $\lambda_{\max}(\nabla^2f_\rho)=\Theta(\rho)$ while at least one positive eigenvalue remains $\Theta(1)$, so $\kappa(\nabla^2f_\rho)=\Theta(\rho)$. If $A$ has full column rank, every direction is penalized and all eigenvalues can scale together; in that case the condition number need not diverge. Thus the common penalty-method ill-conditioning mechanism is spectral separation between penalized range directions and unpenalized or weakly penalized directions, not a universal law.</div>
         </div>
       </div>
 
       <div class="problem">
-        <h3>P14.5 — Null-Space Operation Count</h3>
-        <p>Confirm that solving the reduced Newton system requires $O((n-p)^3)$ operations.</p>
+        <h3 id="exercise-p14-5">P14.5 — Null-Space Operation Count</h3>
+        <p>Assume $A\in\mathbb R^{p\times n}$ has full row rank and a null-space basis $Z\in\mathbb R^{n\times(n-p)}$ has already been formed. Determine the dense factorization cost of solving the reduced Newton system, and distinguish that cost from the total null-space method.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -339,12 +397,26 @@
             Back-substitution takes $O((n-p)^2)$.
           </div>
           <div class="proof-step">
-            Dominant term is the factorization, cubic in the dimension of the null space.
+            For the <em>reduced linear solve after $Z$ and $H_{red}=Z^THZ$ are available</em>, the dominant dense cost is therefore $O((n-p)^3)$. The total null-space method also pays to compute or update $Z$, form $Z^THZ$, form the reduced gradient, and map $\Delta z$ back to $\Delta x$; those costs can dominate when the matrices are dense or the basis is expensive. Sparse/structured implementations should count nonzeros and factor fill rather than use the dense cubic model.
           </div>
         </div>
       </div>
     </section>
-  </main></div>
+<p><strong>Implementation note.</strong> Cache symbolic sparsity patterns when repeated problems share the same constraint structure, but refactor numerically when matrix values change. Reusing a stale numeric factorization is not a warm start; it solves the wrong linear system.</p>
+  <p>Residuals should be interpreted in original physical units.</p>
+  
+<section class="section-card learning-handoff" id="learning-handoff">
+<h2>Learning handoff</h2>
+<p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<div class="handoff-grid">
+<div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-31">Proof 31</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
+<div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-14">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>
+<div><h3>Apply it</h3><p><a href="../../topics/14-equality-constrained-minimization/index.html#exercise-p14-1">P14.1 — Invertibility of KKT Matrix</a></p><p>Solve once symbolically or geometrically, then use a numerical or interactive check where the lecture provides one.</p></div>
+<div><h3>Break an assumption</h3><p>Drop full row rank of $A$ in the equality-constrained Newton system. Which reduced matrix loses positive definiteness, and how would a null-space method respond?</p></div>
+</div>
+<p class="continue-link"><a href="../15-interior-point-methods/index.html">Continue to Lecture 15</a></p>
+</section>
+</main></div>
 
   <!-- Footer -->
   <footer class="site-footer">

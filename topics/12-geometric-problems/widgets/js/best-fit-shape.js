@@ -1,12 +1,13 @@
 /**
  * Widget: Best-Fit Shape Finder
  *
- * Description: Finds the best-fitting line or circle to a set of points.
- * Line fitting uses Total Least Squares (via PCA/SVD).
- * Circle fitting uses a linear least squares method (Taubin's method).
+ * Line: total least squares via the SVD of centered points.
+ * Circle: geometric least squares, initialized by an algebraic circle fit and
+ * refined by Gauss-Newton on radial residuals.
  */
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 import { getPyodide } from "../../../../static/js/pyodide-manager.js";
+import { installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 
 export async function initBestFitShapeFinder(containerId) {
     const container = document.getElementById(containerId);
@@ -14,36 +15,34 @@ export async function initBestFitShapeFinder(containerId) {
 
     container.innerHTML = `
         <div class="best-fit-shape-widget">
-            <div class="widget-controls">
-                <label>Shape:</label>
-                <input type="radio" id="fit-line" name="shape-type" value="line" checked>
-                <label for="fit-line">Line</label>
-                <input type="radio" id="fit-circle" name="shape-type" value="circle">
-                <label for="fit-circle">Circle</label>
-                <button id="bf-clear-btn">Clear Points</button>
-            </div>
-            <div id="plot-container"></div>
-            <p class="widget-instructions">Click to add points. The best-fit shape will update automatically.</p>
-            <div id="result-display" class="widget-output"></div>
-        </div>
-    `;
+            <fieldset class="widget-controls">
+                <legend>Fit type</legend>
+                <input type="radio" id="fit-line" name="shape-type-${containerId}" value="line" checked>
+                <label for="fit-line">Orthogonal-regression line</label>
+                <input type="radio" id="fit-circle" name="shape-type-${containerId}" value="circle">
+                <label for="fit-circle">Geometric least-squares circle</label>
+                <button id="bf-clear-btn" type="button">Clear points</button>
+            </fieldset>
+            <div id="plot-container" class="keyboard-plot" aria-label="Point plane. Use arrow keys to move the keyboard cursor and Enter to add a point."></div>
+            <p class="widget-instructions" id="bf-instructions-${containerId}">Click the plot, or use its keyboard cursor, to add points. The fit updates after each point.</p>
+            <div id="result-display" class="widget-output" aria-live="polite"></div>
+        </div>`;
 
     const plotContainer = container.querySelector("#plot-container");
     const clearBtn = container.querySelector("#bf-clear-btn");
     const resultDisplay = container.querySelector("#result-display");
-
     let points = [];
-    let fitType = 'line';
+    let fitType = "line";
 
-    const margin = {top: 20, right: 20, bottom: 40, left: 40};
-    const width = plotContainer.clientWidth > 0 ? plotContainer.clientWidth - margin.left - margin.right : 500;
-    const height = 400 - margin.top - margin.bottom;
-
-    const svg = d3.select(plotContainer).append("svg")
+    const margin = {top: 20, right: 20, bottom: 40, left: 44};
+    const width = Math.max(320, (plotContainer.clientWidth || 584) - margin.left - margin.right);
+    const height = 340;
+    const rootSvg = d3.select(plotContainer).append("svg")
         .attr("width", "100%").attr("height", height + margin.top + margin.bottom)
         .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`)
-      .append("g")
-        .attr("transform", `translate(${margin.left},${margin.top})`);
+        .attr("role", "img")
+        .attr("aria-label", "Interactive point plane for total least-squares line and geometric circle fitting");
+    const svg = rootSvg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
     const x = d3.scaleLinear().domain([-5, 5]).range([0, width]);
     const y = d3.scaleLinear().domain([-5, 5]).range([height, 0]);
@@ -53,93 +52,93 @@ export async function initBestFitShapeFinder(containerId) {
     const pointsGroup = svg.append("g");
     const bestFitLine = svg.append("line").attr("stroke", "var(--color-accent)").attr("stroke-width", 2.5);
     const bestFitCircle = svg.append("circle").attr("stroke", "var(--color-accent)").attr("stroke-width", 2.5).attr("fill", "none");
+    const hit = svg.append("rect").attr("width", width).attr("height", height).style("fill", "transparent").style("pointer-events", "all");
 
-    svg.append("rect").attr("width", width).attr("height", height).style("fill", "none").style("pointer-events", "all")
-        .on("click", (event) => {
-            const [mx, my] = d3.pointer(event, svg.node());
-            points.push([x.invert(mx), y.invert(my)]);
-            drawPoints();
-            updateBestFitShape();
-        });
+    function addPointFromEvent(event) {
+        const [mx, my] = d3.pointer(event, svg.node());
+        points.push([x.invert(mx), y.invert(my)]);
+        drawPoints();
+        updateBestFitShape();
+    }
+    hit.on("click", addPointFromEvent);
 
-    container.querySelectorAll('input[name="shape-type"]').forEach(radio => {
-        radio.addEventListener('change', (event) => {
+    container.querySelectorAll(`input[name="shape-type-${containerId}"]`).forEach(radio => {
+        radio.addEventListener("change", event => {
             fitType = event.target.value;
             updateBestFitShape();
         });
     });
 
-    const pyodide = await getPyodide();
-    const pythonCode = `
-import numpy as np
+    const pyodide = await getPyodide(["numpy"]);
+    await pyodide.runPythonAsync(`
 import json
+import numpy as np
 
 def find_best_fit_line(points_list):
-    if len(points_list) < 2: return None
-    P = np.array(points_list)
-    center = np.mean(P, axis=0)
-    U, S, Vt = np.linalg.svd(P - center)
-    direction_vector = Vt[0]
-    p1 = center - 10 * direction_vector
-    p2 = center + 10 * direction_vector
-    return json.dumps({"p1": p1.tolist(), "p2": p2.tolist()})
+    if len(points_list) < 2:
+        return None
+    P = np.asarray(points_list, dtype=float)
+    center = P.mean(axis=0)
+    _, singular, Vt = np.linalg.svd(P - center, full_matrices=False)
+    direction = Vt[0]
+    normal = np.array([-direction[1], direction[0]])
+    signed = (P - center) @ normal
+    p1 = center - 10.0 * direction
+    p2 = center + 10.0 * direction
+    return json.dumps({
+        "p1": p1.tolist(), "p2": p2.tolist(),
+        "center": center.tolist(), "normal": normal.tolist(),
+        "rms": float(np.sqrt(np.mean(signed**2))),
+        "singular_values": singular.tolist(),
+    })
 
 def find_best_fit_circle(points_list):
-    if len(points_list) < 3: return None
-    points = np.array(points_list)
-    n = len(points)
-    x = points[:, 0]
-    y = points[:, 1]
+    if len(points_list) < 3:
+        return None
+    P = np.asarray(points_list, dtype=float)
+    x = P[:, 0]
+    y = P[:, 1]
+    # Algebraic initialization: x^2+y^2 = 2*cx*x + 2*cy*y + d.
+    A = np.column_stack((2.0*x, 2.0*y, np.ones_like(x)))
+    rhs = x*x + y*y
+    beta, _, rank, _ = np.linalg.lstsq(A, rhs, rcond=None)
+    if rank < 3:
+        return None
+    cx, cy, d = beta
+    r2 = d + cx*cx + cy*cy
+    if not np.isfinite(r2) or r2 <= 0:
+        return None
+    radius = float(np.sqrt(r2))
 
-    # Taubin method for circle fitting
-    x_mean = np.mean(x)
-    y_mean = np.mean(y)
-    x_c = x - x_mean
-    y_c = y - y_mean
+    # Gauss-Newton refinement of sum_i (||p_i-c|| - r)^2.
+    params = np.array([cx, cy, radius], dtype=float)
+    for _ in range(30):
+        dx = x - params[0]
+        dy = y - params[1]
+        dist = np.sqrt(dx*dx + dy*dy)
+        safe = np.maximum(dist, 1e-12)
+        residual = dist - params[2]
+        J = np.column_stack((-dx/safe, -dy/safe, -np.ones_like(dist)))
+        step, _, rank_j, _ = np.linalg.lstsq(J, -residual, rcond=None)
+        if rank_j < 3 or not np.all(np.isfinite(step)):
+            break
+        trial = params + step
+        if trial[2] <= 1e-10:
+            trial[2] = max(params[2] * 0.5, 1e-10)
+        params = trial
+        if np.linalg.norm(step) <= 1e-10 * (1.0 + np.linalg.norm(params)):
+            break
 
-    # Additional parameters
-    z = x_c**2 + y_c**2
-    z_mean = np.mean(z)
-
-    # Covariance matrix
-    Mxx = np.sum(x_c**2) / n
-    Myy = np.sum(y_c**2) / n
-    Mxy = np.sum(x_c * y_c) / n
-    Mxz = np.sum(x_c * z) / n
-    Myz = np.sum(y_c * z) / n
-    Mzz = np.sum(z**2) / n - z_mean**2
-
-    # System of equations
-    M_c = np.array([
-        [Mxx, Mxy, Mxz],
-        [Mxy, Myy, Myz],
-        [Mxz, Myz, Mzz]
-    ])
-
-    b_c = np.array([Mxz, Myz, Mzz])
-
-    # Solve M_c * A = b_c
-    try:
-        A = np.linalg.solve(M_c, b_c)
-    except np.linalg.LinAlgError:
-        return None # Singular matrix
-
-    # Circle parameters
-    a = A[0] / 2
-    b = A[1] / 2
-    R_sq = a**2 + b**2 + A[2]
-
-    if R_sq <= 0: return None
-
-    R = np.sqrt(R_sq)
-    cx = a + x_mean
-    cy = b + y_mean
-
-    return json.dumps({"cx": cx, "cy": cy, "r": R})
-`;
-    await pyodide.runPythonAsync(pythonCode);
-    const find_best_fit_line = pyodide.globals.get('find_best_fit_line');
-    const find_best_fit_circle = pyodide.globals.get('find_best_fit_circle');
+    dx = x - params[0]
+    dy = y - params[1]
+    residual = np.sqrt(dx*dx + dy*dy) - params[2]
+    return json.dumps({
+        "cx": float(params[0]), "cy": float(params[1]), "r": float(params[2]),
+        "rms": float(np.sqrt(np.mean(residual**2))),
+    })
+`);
+    const fitLine = pyodide.globals.get("find_best_fit_line");
+    const fitCircle = pyodide.globals.get("find_best_fit_circle");
 
     function drawPoints() {
         pointsGroup.selectAll("circle").data(points).join("circle")
@@ -150,37 +149,28 @@ def find_best_fit_circle(points_list):
     async function updateBestFitShape() {
         bestFitLine.style("display", "none");
         bestFitCircle.style("display", "none");
-        resultDisplay.textContent = '';
-
-        if (fitType === 'line' && points.length >= 2) {
-            const line_json = await find_best_fit_line(points);
-            if (line_json) {
-                const line = JSON.parse(line_json);
-                bestFitLine
-                    .attr("x1", x(line.p1[0])).attr("y1", y(line.p1[1]))
-                    .attr("x2", x(line.p2[0])).attr("y2", y(line.p2[1]))
-                    .style("display", "block");
-                resultDisplay.textContent = `Best-fit line found.`;
+        resultDisplay.textContent = "";
+        if (fitType === "line" && points.length >= 2) {
+            const raw = await fitLine(points);
+            if (!raw) return;
+            const line = JSON.parse(raw);
+            bestFitLine.attr("x1", x(line.p1[0])).attr("y1", y(line.p1[1]))
+                .attr("x2", x(line.p2[0])).attr("y2", y(line.p2[1])).style("display", "block");
+            resultDisplay.textContent = `Orthogonal-regression RMS distance: ${line.rms.toFixed(3)}`;
+        } else if (fitType === "circle" && points.length >= 3) {
+            const raw = await fitCircle(points);
+            if (!raw) {
+                resultDisplay.textContent = "The current points do not determine a stable circle fit (for example, they may be nearly collinear).";
+                return;
             }
-        } else if (fitType === 'circle' && points.length >= 3) {
-            const circle_json = await find_best_fit_circle(points);
-            if (circle_json) {
-                const circle = JSON.parse(circle_json);
-                bestFitCircle
-                    .attr("cx", x(circle.cx)).attr("cy", y(circle.cy))
-                    .attr("r", circle.r * (width / 10)) // Scale radius correctly
-                    .style("display", "block");
-                resultDisplay.innerHTML = `Center: (${circle.cx.toFixed(2)}, ${circle.cy.toFixed(2)}), Radius: ${circle.r.toFixed(2)}`;
-            }
+            const circle = JSON.parse(raw);
+            bestFitCircle.attr("cx", x(circle.cx)).attr("cy", y(circle.cy))
+                .attr("r", circle.r * width / 10).style("display", "block");
+            resultDisplay.textContent = `Center (${circle.cx.toFixed(2)}, ${circle.cy.toFixed(2)}), radius ${circle.r.toFixed(2)}, radial RMS ${circle.rms.toFixed(3)}`;
         }
     }
 
-    clearBtn.addEventListener("click", () => {
-        points = [];
-        drawPoints();
-        updateBestFitShape();
-    });
-
-    // Initial draw
+    clearBtn.addEventListener("click", () => { points = []; drawPoints(); updateBestFitShape(); });
+    installWidgetAccessibility(container, { keyboardPointerTarget: hit.node(), descriptionId: `bf-instructions-${containerId}` });
     updateBestFitShape();
 }

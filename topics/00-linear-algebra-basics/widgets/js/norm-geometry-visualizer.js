@@ -6,6 +6,7 @@
  * Version: 2.1.0 (Styled & Interactive)
  */
 
+import { createManagedResizeObserver, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initNormGeometryVisualizer(containerId) {
@@ -133,7 +134,12 @@ export function initNormGeometryVisualizer(containerId) {
                     userPoint.x = x.invert(mx);
                     userPoint.y = y.invert(my);
                     update();
-                }));
+                }))
+            .call(keyboardNudge("Movable norm point", (dx, dy) => {
+                userPoint.x = Math.max(-1.5, Math.min(1.5, userPoint.x + dx));
+                userPoint.y = Math.max(-1.5, Math.min(1.5, userPoint.y + dy));
+                update();
+            }, { step: 0.1 }));
     }
 
     function update() {
@@ -180,7 +186,7 @@ export function initNormGeometryVisualizer(containerId) {
         `;
     }
 
-    const resizeObserver = new ResizeObserver(entries => {
+    const resizeObserver = createManagedResizeObserver(entries => {
         if (entries[0].target === plotContainer) { setupChart(); update(); }
     });
     resizeObserver.observe(plotContainer);

@@ -41,6 +41,7 @@ export async function initLogisticRegression(containerId) {
     const likelihoodPlot = container.querySelector("#logreg-likelihood-plot");
 
     let points = [];
+    let animationRun = 0;
 
     // SVG Setup
     const margin = {top: 30, right: 20, bottom: 40, left: 50};
@@ -59,37 +60,61 @@ export async function initLogisticRegression(containerId) {
     svgBoundary.append("g").attr("transform", `translate(0,${height1})`).call(d3.axisBottom(x));
     svgBoundary.append("g").call(d3.axisLeft(y1));
 
-    const pyodide = await getPyodide();
-    await pyodide.loadPackage("scikit-learn");
+    const pyodide = await getPyodide(["numpy"]);
 
     // Python code for training
+    // NumPy implementation so the "Adam" option is actually Adam rather than
+    // a renamed scikit-learn learning-rate schedule.
     const pythonCode = `
-import numpy as np
-from sklearn.linear_model import SGDClassifier
 import json
+import numpy as np
 
-def train_logistic_step(X, y, optimizer, iter):
-    # Use SGDClassifier to train incrementally
-    model = SGDClassifier(loss='log_loss', learning_rate='constant', eta0=0.1, max_iter=1, warm_start=True)
-    if optimizer == 'Adam':
-        model.learning_rate = 'adaptive'
+def _sigmoid(z):
+    z = np.clip(z, -40.0, 40.0)
+    return 1.0 / (1.0 + np.exp(-z))
 
-    likelihoods = []
-    coefs = []
+def _nll(Xb, y, w):
+    p = np.clip(_sigmoid(Xb @ w), 1e-9, 1.0 - 1e-9)
+    return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
 
-    for i in range(iter):
-        model.fit(X, y)
-        p = model.predict_proba(X)
-        # Avoid log(0)
-        p = np.clip(p, 1e-9, 1 - 1e-9)
-        likelihood = -np.mean(y * np.log(p[:,1]) + (1-y) * np.log(p[:,0]))
-        likelihoods.append(likelihood)
-        coefs.append(model.coef_[0].tolist() + [model.intercept_[0]])
+def train_logistic_path(X_list, y_list, optimizer, epochs):
+    X = np.asarray(X_list, dtype=float)
+    y = np.asarray(y_list, dtype=float)
+    if X.ndim != 2 or X.shape[0] < 2 or np.unique(y).size < 2:
+        return json.dumps({"likelihoods": [], "coefs": []})
+    Xb = np.column_stack([X, np.ones(X.shape[0])])
+    w = np.zeros(Xb.shape[1], dtype=float)
+    likelihoods, coefs = [], []
+    rng = np.random.default_rng(20260821)
+
+    if optimizer == "Adam":
+        m = np.zeros_like(w)
+        v = np.zeros_like(w)
+        beta1, beta2, learning_rate, eps = 0.9, 0.999, 0.08, 1e-8
+        for step in range(1, int(epochs) + 1):
+            p = _sigmoid(Xb @ w)
+            grad = Xb.T @ (p - y) / Xb.shape[0]
+            m = beta1 * m + (1.0 - beta1) * grad
+            v = beta2 * v + (1.0 - beta2) * (grad * grad)
+            m_hat = m / (1.0 - beta1 ** step)
+            v_hat = v / (1.0 - beta2 ** step)
+            w -= learning_rate * m_hat / (np.sqrt(v_hat) + eps)
+            likelihoods.append(_nll(Xb, y, w))
+            coefs.append([float(w[0]), float(w[1]), float(w[2])])
+    else:
+        learning_rate = 0.08
+        for _ in range(int(epochs)):
+            for index in rng.permutation(Xb.shape[0]):
+                xi = Xb[index]
+                error = float(_sigmoid(np.array([xi @ w]))[0] - y[index])
+                w -= learning_rate * error * xi
+            likelihoods.append(_nll(Xb, y, w))
+            coefs.append([float(w[0]), float(w[1]), float(w[2])])
 
     return json.dumps({"likelihoods": likelihoods, "coefs": coefs})
 `;
     await pyodide.runPythonAsync(pythonCode);
-    const train_logistic_step = pyodide.globals.get('train_logistic_step');
+    const train_logistic_path = pyodide.globals.get('train_logistic_path');
 
     function drawPoints() {
         svgBoundary.selectAll(".datapoint").data(points).join("circle").attr("class", "datapoint")
@@ -105,7 +130,7 @@ def train_logistic_step(X, y, optimizer, iter):
         const y = points.map(p => p.class);
         const optimizer = optimizerSelect.value;
 
-        const result = await train_logistic_step(X, y, optimizer, 100).then(r => JSON.parse(r));
+        const result = await train_logistic_path(X, y, optimizer, 80).then(r => JSON.parse(r));
         const n_iter = result.likelihoods.length;
 
         const x_like = d3.scaleLinear().domain([0, n_iter]).range([0, width]);
@@ -123,21 +148,28 @@ def train_logistic_step(X, y, optimizer, iter):
         svgLike.append("path").datum(result.coefs).attr("d", d3.line().x(d => coef_x(d[0])).y(d => coef_y(d[1])))
             .attr("fill", "none").attr("stroke", "var(--color-primary)").attr("stroke-width", 1).attr("opacity", 0.5);
 
-        // Animate boundary
+        // Animate the parameter path without allowing stale timers to redraw after reset.
+        const runId = ++animationRun;
         result.coefs.forEach((coef, i) => {
             setTimeout(() => {
+                if (runId !== animationRun) return;
                 const [w1, w2, b] = coef;
-                const y_start = (-b - w1 * -5) / w2;
-                const y_end = (-b - w1 * 5) / w2;
                 svgBoundary.selectAll(".boundary").remove();
-                svgBoundary.append("line").attr("class", "boundary")
-                    .attr("x1", x(-5)).attr("y1", y1(y_start))
-                    .attr("x2", x(5)).attr("y2", y1(y_end))
+                const line = svgBoundary.append("line").attr("class", "boundary")
                     .attr("stroke", "var(--color-danger)").attr("stroke-width", 2);
-            }, i * 20);
+                if (Math.abs(w2) > 1e-8) {
+                    const yStart = (-b + 5 * w1) / w2;
+                    const yEnd = (-b - 5 * w1) / w2;
+                    line.attr("x1", x(-5)).attr("y1", y1(yStart)).attr("x2", x(5)).attr("y2", y1(yEnd));
+                } else if (Math.abs(w1) > 1e-8) {
+                    const xBoundary = -b / w1;
+                    line.attr("x1", x(xBoundary)).attr("y1", y1(-5)).attr("x2", x(xBoundary)).attr("y2", y1(5));
+                } else {
+                    line.remove();
+                }
+            }, i * 12);
         });
-
-        setTimeout(() => trainBtn.disabled = false, result.coefs.length * 20);
+        setTimeout(() => { if (runId === animationRun) trainBtn.disabled = false; }, result.coefs.length * 12);
     }
 
     svgBoundary.append("rect").attr("width", width).attr("height", height1).style("fill", "none").style("pointer-events", "all")
@@ -148,6 +180,8 @@ def train_logistic_step(X, y, optimizer, iter):
         });
 
     resetBtn.addEventListener("click", () => {
+        animationRun += 1;
+        trainBtn.disabled = false;
         points = [];
         svgBoundary.selectAll(".datapoint").remove();
         svgBoundary.selectAll(".boundary").remove();

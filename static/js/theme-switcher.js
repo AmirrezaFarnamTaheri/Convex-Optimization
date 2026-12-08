@@ -160,7 +160,7 @@ class ThemeSwitcher {
             if(btn) btn.classList.remove('active');
         };
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     loadPreferences() {

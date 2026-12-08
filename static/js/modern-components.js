@@ -5,6 +5,7 @@
  */
 
 import * as d3 from "../lib/d3/d3.esm.js";
+import { createManagedResizeObserver, motionDuration } from "./widget-a11y.js";
 
 /**
  * Creates a modern widget container with header
@@ -31,8 +32,19 @@ export function createModernWidget(container, title) {
     };
 }
 
+/** Returns an id that is not already present in the document. */
+function uniqueElementId(prefix) {
+    let id;
+    do {
+        id = prefix + '-' + Math.random().toString(36).slice(2, 11);
+    } while (document.getElementById(id));
+    return id;
+}
+
 /**
- * Creates tabbed interface
+ * Creates tabbed interface with WAI-ARIA tab semantics.
+ * Buttons expose role="tab"/aria-selected with roving tabindex; Left/Right/Home/End
+ * move selection. Panels expose role="tabpanel" and are labelled by their tab.
  * @param {HTMLElement} container - Parent container
  * @param {Array<string>} tabNames - Array of tab names
  * @returns {Array<HTMLElement>} - Array of tab content divs
@@ -43,29 +55,59 @@ export function createTabs(container, tabNames) {
 
     const tabButtons = document.createElement('div');
     tabButtons.className = 'modern-tab-buttons';
+    tabButtons.setAttribute('role', 'tablist');
 
     const tabContents = [];
+    const tabButtonList = [];
+    const tabIdBase = uniqueElementId('modern-tab');
+    const panelIdBase = uniqueElementId('modern-tabpanel');
+
+    const selectTab = (index, moveFocus = false) => {
+        tabButtonList.forEach((button, i) => {
+            const active = i === index;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-selected', active ? 'true' : 'false');
+            button.setAttribute('tabindex', active ? '0' : '-1');
+            tabContents[i].style.display = active ? 'block' : 'none';
+        });
+        if (moveFocus) tabButtonList[index].focus();
+    };
 
     tabNames.forEach((name, index) => {
-        // Create button
         const button = document.createElement('button');
+        button.type = 'button';
         button.className = 'modern-tab-button' + (index === 0 ? ' active' : '');
         button.textContent = name;
-        button.onclick = () => {
-            // Deactivate all
-            tabButtons.querySelectorAll('.modern-tab-button').forEach(b => b.classList.remove('active'));
-            tabContents.forEach(c => c.style.display = 'none');
-            // Activate this one
-            button.classList.add('active');
-            tabContents[index].style.display = 'block';
-        };
+        button.id = `${tabIdBase}-${index}`;
+        button.setAttribute('role', 'tab');
+        button.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+        button.setAttribute('aria-controls', `${panelIdBase}-${index}`);
+        button.setAttribute('tabindex', index === 0 ? '0' : '-1');
+        button.addEventListener('click', () => selectTab(index));
         tabButtons.appendChild(button);
+        tabButtonList.push(button);
 
-        // Create content
         const content = document.createElement('div');
         content.className = 'modern-tab-content';
+        content.id = `${panelIdBase}-${index}`;
+        content.setAttribute('role', 'tabpanel');
+        content.setAttribute('aria-labelledby', `${tabIdBase}-${index}`);
+        content.setAttribute('tabindex', '0');
         content.style.display = index === 0 ? 'block' : 'none';
         tabContents.push(content);
+    });
+
+    tabButtons.addEventListener('keydown', event => {
+        const current = tabButtonList.indexOf(document.activeElement);
+        if (current < 0) return;
+        let next = null;
+        if (event.key === 'ArrowRight') next = (current + 1) % tabButtonList.length;
+        else if (event.key === 'ArrowLeft') next = (current - 1 + tabButtonList.length) % tabButtonList.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabButtonList.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        selectTab(next, true);
     });
 
     tabsContainer.appendChild(tabButtons);
@@ -130,28 +172,69 @@ export function createSlider(parent, label, min, max, step, initial, onChange) {
 }
 
 /**
- * Creates a modern select dropdown
+ * Creates a modern select dropdown.
+ *
+ * The contract is deliberately tolerant: the 3-argument form used by older callers
+ * still works, and `defaultValue`/`onChange` (4th/5th) are optional. The returned
+ * <select> carries a non-enumerable `getValue()` so callers may read the current
+ * selection either through the element or through the helper. An empty label would
+ * leave the control unnamed, so `aria-label` is the fallback accessible name.
+ *
  * @param {HTMLElement} parent - Parent element
- * @param {string} label - Select label
- * @param {Array<{value: string, label: string}>} options - Options array
- * @returns {HTMLSelectElement} - The select element
+ * @param {string} label - Select label (may be empty; aria-label is used instead)
+ * @param {Array<{value: string, label: string}|string>} options - Options array
+ * @param {string|null} [defaultValue] - Initially selected option value
+ * @param {Function|null} [onChange] - Callback receiving (value, select)
+ * @returns {HTMLSelectElement} - The select element, with getValue()
  */
-export function createSelect(parent, label, options) {
+export function createSelect(parent, label, options = [], defaultValue = null, onChange = null) {
     const div = document.createElement('div');
     div.className = 'modern-control-group';
     div.style.marginBottom = '15px';
 
-    const selectId = 'select-' + Math.random().toString(36).substr(2, 9);
+    const selectId = 'select-' + Math.random().toString(36).slice(2, 11);
+    const labelText = typeof label === 'string' ? label.trim() : '';
+    const entries = (Array.isArray(options) ? options : []).map(option => {
+        if (option && typeof option === 'object') {
+            return {
+                value: String(option.value ?? ''),
+                label: String(option.label ?? option.value ?? '')
+            };
+        }
+        return { value: String(option ?? ''), label: String(option ?? '') };
+    });
 
     div.innerHTML = `
-        <label for="${selectId}" class="modern-control-label">${label}</label>
+        ${labelText ? `<label for="${selectId}" class="modern-control-label">${labelText}</label>` : ''}
         <select id="${selectId}" class="modern-select">
-            ${options.map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
+            ${entries.map(opt => `<option value="${String(opt.value).replace(/"/g, '&quot;')}">${opt.label}</option>`).join('')}
         </select>
     `;
 
     parent.appendChild(div);
-    return div.querySelector('select');
+
+    const select = div.querySelector('select');
+    if (!labelText) select.setAttribute('aria-label', 'Select an option');
+
+    if (defaultValue !== null && defaultValue !== undefined) {
+        const wanted = String(defaultValue);
+        if (Array.from(select.options).some(option => option.value === wanted)) {
+            select.value = wanted;
+        }
+    }
+
+    if (typeof onChange === 'function') {
+        select.addEventListener('change', () => onChange(select.value, select));
+    }
+
+    Object.defineProperty(select, 'getValue', {
+        value: () => select.value,
+        enumerable: false,
+        configurable: true,
+        writable: false
+    });
+
+    return select;
 }
 
 /**
@@ -312,8 +395,8 @@ export function addAnimatedContours(g, contourData, xScale, yScale, colorScale) 
                 .y(d => yScale(d.y)))
             .style('opacity', 0)
             .transition()
-            .duration(500)
-            .delay(i * 50)
+            .duration(motionDuration(500))
+            .delay(motionDuration(i * 50))
             .style('opacity', 0.7);
     });
 
@@ -332,7 +415,7 @@ export function animatePathDrawing(path, duration = 1000) {
         .attr('stroke-dasharray', length + ' ' + length)
         .attr('stroke-dashoffset', length)
         .transition()
-        .duration(duration)
+        .duration(motionDuration(duration))
         .ease(d3.easeLinear)
         .attr('stroke-dashoffset', 0);
 }
@@ -344,7 +427,7 @@ export function animatePathDrawing(path, duration = 1000) {
  * @returns {ResizeObserver} - The observer
  */
 export function setupResponsiveResize(container, onResize) {
-    const observer = new ResizeObserver(entries => {
+    const observer = createManagedResizeObserver(entries => {
         if (onResize) {
             const entry = entries[0];
             onResize(entry.contentRect.width, entry.contentRect.height);

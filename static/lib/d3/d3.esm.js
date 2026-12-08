@@ -1,8 +1,77 @@
 /**
- * Bundled by jsDelivr using Rollup v2.79.2 and Terser v5.39.0.
- * Original file: /npm/d3@7.9.0/src/index.js
+ * Local ESM bridge for the vendored D3 v7 UMD bundle.
  *
- * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ * The previous jsDelivr +esm snapshot re-exported /npm/... URLs. Those URLs
+ * resolve against the course's local origin and break every module that imports
+ * this file. This bridge loads the complete local d3.min.js bundle once and
+ * exposes the D3 symbols used by the course widgets as real ESM exports.
  */
-export*from"/npm/d3-array@3.2.4/+esm";export*from"/npm/d3-axis@3.0.0/+esm";export*from"/npm/d3-brush@3.0.0/+esm";export*from"/npm/d3-chord@3.0.1/+esm";export*from"/npm/d3-color@3.1.0/+esm";export*from"/npm/d3-contour@4.0.2/+esm";export*from"/npm/d3-delaunay@6.0.4/+esm";export*from"/npm/d3-dispatch@3.0.1/+esm";export*from"/npm/d3-drag@3.0.0/+esm";export*from"/npm/d3-dsv@3.0.1/+esm";export*from"/npm/d3-ease@3.0.1/+esm";export*from"/npm/d3-fetch@3.0.1/+esm";export*from"/npm/d3-force@3.0.0/+esm";export*from"/npm/d3-format@3.1.0/+esm";export*from"/npm/d3-geo@3.1.1/+esm";export*from"/npm/d3-hierarchy@3.1.2/+esm";export*from"/npm/d3-interpolate@3.0.1/+esm";export*from"/npm/d3-path@3.1.0/+esm";export*from"/npm/d3-polygon@3.0.1/+esm";export*from"/npm/d3-quadtree@3.0.1/+esm";export*from"/npm/d3-random@3.0.1/+esm";export*from"/npm/d3-scale@4.0.2/+esm";export*from"/npm/d3-scale-chromatic@3.1.0/+esm";export*from"/npm/d3-selection@3.0.0/+esm";export*from"/npm/d3-shape@3.2.0/+esm";export*from"/npm/d3-time@3.1.0/+esm";export*from"/npm/d3-time-format@4.1.0/+esm";export*from"/npm/d3-timer@3.0.1/+esm";export*from"/npm/d3-transition@3.0.1/+esm";export*from"/npm/d3-zoom@3.0.0/+esm";export default null;
-//# sourceMappingURL=/sm/08a8c6d5cc53ef23b5908f2fd46158eb786df8eb5eee8058d6c4589e7855a9cc.map
+const d3BundleUrl = new URL('./d3.min.js', import.meta.url).href;
+
+async function ensureD3() {
+  if (globalThis.d3) return globalThis.d3;
+  if (typeof document === 'undefined') {
+    throw new Error('D3 browser runtime requires a document.');
+  }
+
+  const marker = 'data-convex-d3-runtime';
+  let script = document.querySelector(`script[${marker}]`);
+  if (!script) {
+    script = document.createElement('script');
+    script.src = d3BundleUrl;
+    script.async = false;
+    script.setAttribute(marker, '');
+    document.head.appendChild(script);
+  }
+
+  if (!globalThis.d3) {
+    await new Promise((resolve, reject) => {
+      if (globalThis.d3) {
+        resolve();
+        return;
+      }
+      script.addEventListener('load', resolve, { once: true });
+      script.addEventListener('error', () => reject(new Error(`Failed to load local D3 bundle: ${d3BundleUrl}`)), { once: true });
+    });
+  }
+
+  if (!globalThis.d3) {
+    throw new Error('Local D3 bundle loaded without exposing globalThis.d3.');
+  }
+  return globalThis.d3;
+}
+
+const d3 = await ensureD3();
+
+export const area = d3.area;
+export const axisBottom = d3.axisBottom;
+export const axisLeft = d3.axisLeft;
+export const contours = d3.contours;
+export const curveLinearClosed = d3.curveLinearClosed;
+export const drag = d3.drag;
+export const easeLinear = d3.easeLinear;
+export const extent = d3.extent;
+export const geoIdentity = d3.geoIdentity;
+export const geoPath = d3.geoPath;
+export const geoTransform = d3.geoTransform;
+export const group = d3.group;
+export const interpolateCividis = d3.interpolateCividis;
+export const interpolateRdBu = d3.interpolateRdBu;
+export const line = d3.line;
+export const max = d3.max;
+export const mean = d3.mean;
+export const pointer = d3.pointer;
+export const polygonCentroid = d3.polygonCentroid;
+export const polygonContains = d3.polygonContains;
+export const polygonHull = d3.polygonHull;
+export const range = d3.range;
+export const scaleBand = d3.scaleBand;
+export const scaleDiverging = d3.scaleDiverging;
+export const scaleLinear = d3.scaleLinear;
+export const scaleLog = d3.scaleLog;
+export const scaleSequential = d3.scaleSequential;
+export const select = d3.select;
+export const shuffle = d3.shuffle;
+export const sum = d3.sum;
+export const version = d3.version;
+export default d3;

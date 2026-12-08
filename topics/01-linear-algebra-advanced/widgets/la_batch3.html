@@ -28,9 +28,16 @@
     canvas { width:100%; height:100%; display:block; background: radial-gradient(1200px 700px at 60% 40%, #0f1620 0%, #0b0f14 55%, #070a0e 100%); }
     .small { font-size:11px; color:#9fb0c2; }
     .divider { margin: 10px 0; height:1px; background:#17212b; }
+    .btn { font-family: inherit; }
+    @media (max-width: 780px) {
+      .wrap { grid-template-columns: 1fr; height: auto; }
+      .panel { border-right: none; border-bottom: 1px solid #17212b; }
+      #cv { height: 55vh; }
+    }
   </style>
 </head>
 <body>
+<main id="widget-main">
 <div class="wrap">
   <div class="panel">
     <h1>Linear Algebra Animations — Batch 3</h1>
@@ -41,50 +48,50 @@
 
     <h2>Mode</h2>
     <div class="seg">
-      <div id="mEig3" class="btn active">3D Eigen Ellipsoid</div>
-      <div id="mSVD3" class="btn">3D SVD Sphere</div>
-      <div id="mSchur" class="btn">Schur Feasibility</div>
-      <div id="mCond" class="btn">Conditioning</div>
+      <button type="button" id="mEig3" class="btn active" aria-pressed="true">3D Eigen Ellipsoid</button>
+      <button type="button" id="mSVD3" class="btn" aria-pressed="false">3D SVD Sphere</button>
+      <button type="button" id="mSchur" class="btn" aria-pressed="false">Schur Feasibility</button>
+      <button type="button" id="mCond" class="btn" aria-pressed="false">Conditioning</button>
     </div>
 
     <h2>Playback</h2>
     <div class="seg">
-      <div id="btnPlay" class="btn active">Play</div>
-      <div id="btnStep" class="btn">Step</div>
-      <div id="btnReset" class="btn">Reset</div>
+      <button type="button" id="btnPlay" class="btn active" aria-pressed="true">Pause</button>
+      <button type="button" id="btnStep" class="btn">Step</button>
+      <button type="button" id="btnReset" class="btn">Reset</button>
     </div>
     <div class="row">
-      <label>Speed</label>
+      <label for="speed">Speed</label>
       <input id="speed" type="range" min="0" max="100" value="45"/>
     </div>
 
     <div class="divider"></div>
 
     <h2>3D Rotations</h2>
-    <div class="small">3D modes use Euler angles for a rotation matrix \(R\) or \(U,V\).</div>
-    <div class="row"><label>yaw</label><input id="yaw" type="range" min="-3.14" max="3.14" step="0.01" value="0.6"/><input id="yawN" type="number" step="0.01" value="0.6"/></div>
-    <div class="row"><label>pitch</label><input id="pitch" type="range" min="-3.14" max="3.14" step="0.01" value="0.7"/><input id="pitchN" type="number" step="0.01" value="0.7"/></div>
-    <div class="row"><label>roll</label><input id="roll" type="range" min="-3.14" max="3.14" step="0.01" value="0.0"/><input id="rollN" type="number" step="0.01" value="0.0"/></div>
+    <div class="small">3D modes use Euler angles for a rotation matrix <span class="mono">R</span> or <span class="mono">U, V</span>.</div>
+    <div class="row"><label for="yaw">yaw</label><input id="yaw" type="range" min="-3.14" max="3.14" step="0.01" value="0.6"/><input id="yawN" type="number" aria-label="yaw exact value" step="0.01" value="0.6"/></div>
+    <div class="row"><label for="pitch">pitch</label><input id="pitch" type="range" min="-3.14" max="3.14" step="0.01" value="0.7"/><input id="pitchN" type="number" aria-label="pitch exact value" step="0.01" value="0.7"/></div>
+    <div class="row"><label for="roll">roll</label><input id="roll" type="range" min="-3.14" max="3.14" step="0.01" value="0.0"/><input id="rollN" type="number" aria-label="roll exact value" step="0.01" value="0.0"/></div>
 
     <div id="eigVals">
       <div class="divider"></div>
       <h2>Eigenvalues (3D eigen mode)</h2>
-      <div class="row"><label>λ1</label><input id="l1" type="range" min="0.05" max="3" step="0.01" value="2.2"/><input id="l1N" type="number" step="0.01" value="2.2"/></div>
-      <div class="row"><label>λ2</label><input id="l2" type="range" min="0.05" max="3" step="0.01" value="1.1"/><input id="l2N" type="number" step="0.01" value="1.1"/></div>
-      <div class="row"><label>λ3</label><input id="l3" type="range" min="0.05" max="3" step="0.01" value="0.4"/><input id="l3N" type="number" step="0.01" value="0.4"/></div>
+      <div class="row"><label for="l1">λ1</label><input id="l1" type="range" min="0.05" max="3" step="0.01" value="2.2"/><input id="l1N" type="number" aria-label="λ1 exact value" step="0.01" value="2.2"/></div>
+      <div class="row"><label for="l2">λ2</label><input id="l2" type="range" min="0.05" max="3" step="0.01" value="1.1"/><input id="l2N" type="number" aria-label="λ2 exact value" step="0.01" value="1.1"/></div>
+      <div class="row"><label for="l3">λ3</label><input id="l3" type="range" min="0.05" max="3" step="0.01" value="0.4"/><input id="l3N" type="number" aria-label="λ3 exact value" step="0.01" value="0.4"/></div>
     </div>
 
     <div id="svdVals" style="display:none;">
       <div class="divider"></div>
       <h2>Singular values (3D SVD mode)</h2>
-      <div class="row"><label>σ1</label><input id="s1" type="range" min="0.05" max="3" step="0.01" value="2.0"/><input id="s1N" type="number" step="0.01" value="2.0"/></div>
-      <div class="row"><label>σ2</label><input id="s2" type="range" min="0.05" max="3" step="0.01" value="1.0"/><input id="s2N" type="number" step="0.01" value="1.0"/></div>
-      <div class="row"><label>σ3</label><input id="s3" type="range" min="0.05" max="3" step="0.01" value="0.5"/><input id="s3N" type="number" step="0.01" value="0.5"/></div>
+      <div class="row"><label for="s1">σ1</label><input id="s1" type="range" min="0.05" max="3" step="0.01" value="2.0"/><input id="s1N" type="number" aria-label="σ1 exact value" step="0.01" value="2.0"/></div>
+      <div class="row"><label for="s2">σ2</label><input id="s2" type="range" min="0.05" max="3" step="0.01" value="1.0"/><input id="s2N" type="number" aria-label="σ2 exact value" step="0.01" value="1.0"/></div>
+      <div class="row"><label for="s3">σ3</label><input id="s3" type="range" min="0.05" max="3" step="0.01" value="0.5"/><input id="s3N" type="number" aria-label="σ3 exact value" step="0.01" value="0.5"/></div>
 
       <div class="small">Also set a second rotation (V) via offset angles:</div>
-      <div class="row"><label>yaw(V)</label><input id="yawv" type="range" min="-3.14" max="3.14" step="0.01" value="-0.4"/><input id="yawvN" type="number" step="0.01" value="-0.4"/></div>
-      <div class="row"><label>pitch(V)</label><input id="pitchv" type="range" min="-3.14" max="3.14" step="0.01" value="0.5"/><input id="pitchvN" type="number" step="0.01" value="0.5"/></div>
-      <div class="row"><label>roll(V)</label><input id="rollv" type="range" min="-3.14" max="3.14" step="0.01" value="0.2"/><input id="rollvN" type="number" step="0.01" value="0.2"/></div>
+      <div class="row"><label for="yawv">yaw(V)</label><input id="yawv" type="range" min="-3.14" max="3.14" step="0.01" value="-0.4"/><input id="yawvN" type="number" aria-label="yaw of V, exact value" step="0.01" value="-0.4"/></div>
+      <div class="row"><label for="pitchv">pitch(V)</label><input id="pitchv" type="range" min="-3.14" max="3.14" step="0.01" value="0.5"/><input id="pitchvN" type="number" aria-label="pitch of V, exact value" step="0.01" value="0.5"/></div>
+      <div class="row"><label for="rollv">roll(V)</label><input id="rollv" type="range" min="-3.14" max="3.14" step="0.01" value="0.2"/><input id="rollvN" type="number" aria-label="roll of V, exact value" step="0.01" value="0.2"/></div>
     </div>
 
     <div id="schurVals" style="display:none;">
@@ -94,12 +101,12 @@
         Consider M(t) = [[A, b],[bᵀ, t]] with A SPD (2×2) and b∈R².
         PSD iff t - bᵀ A^{-1} b ≥ 0. Slider is t.
       </div>
-      <div class="row"><label>A11</label><input id="a11" type="range" min="0.2" max="3" step="0.01" value="1.3"/><input id="a11N" type="number" step="0.01" value="1.3"/></div>
-      <div class="row"><label>A12</label><input id="a12" type="range" min="-1.5" max="1.5" step="0.01" value="0.4"/><input id="a12N" type="number" step="0.01" value="0.4"/></div>
-      <div class="row"><label>A22</label><input id="a22" type="range" min="0.2" max="3" step="0.01" value="1.6"/><input id="a22N" type="number" step="0.01" value="1.6"/></div>
-      <div class="row"><label>b1</label><input id="b1" type="range" min="-2" max="2" step="0.01" value="0.8"/><input id="b1N" type="number" step="0.01" value="0.8"/></div>
-      <div class="row"><label>b2</label><input id="b2" type="range" min="-2" max="2" step="0.01" value="-0.6"/><input id="b2N" type="number" step="0.01" value="-0.6"/></div>
-      <div class="row"><label>t</label><input id="tt" type="range" min="-1" max="5" step="0.01" value="1.0"/><input id="ttN" type="number" step="0.01" value="1.0"/></div>
+      <div class="row"><label for="a11">A11</label><input id="a11" type="range" min="0.2" max="3" step="0.01" value="1.3"/><input id="a11N" type="number" aria-label="A11 exact value" step="0.01" value="1.3"/></div>
+      <div class="row"><label for="a12">A12</label><input id="a12" type="range" min="-1.5" max="1.5" step="0.01" value="0.4"/><input id="a12N" type="number" aria-label="A12 exact value" step="0.01" value="0.4"/></div>
+      <div class="row"><label for="a22">A22</label><input id="a22" type="range" min="0.2" max="3" step="0.01" value="1.6"/><input id="a22N" type="number" aria-label="A22 exact value" step="0.01" value="1.6"/></div>
+      <div class="row"><label for="b1">b1</label><input id="b1" type="range" min="-2" max="2" step="0.01" value="0.8"/><input id="b1N" type="number" aria-label="b1 exact value" step="0.01" value="0.8"/></div>
+      <div class="row"><label for="b2">b2</label><input id="b2" type="range" min="-2" max="2" step="0.01" value="-0.6"/><input id="b2N" type="number" aria-label="b2 exact value" step="0.01" value="-0.6"/></div>
+      <div class="row"><label for="tt">t</label><input id="tt" type="range" min="-1" max="5" step="0.01" value="1.0"/><input id="ttN" type="number" aria-label="t exact value" step="0.01" value="1.0"/></div>
     </div>
 
     <div id="condVals" style="display:none;">
@@ -109,15 +116,15 @@
         We build A = U diag(σ1,σ2) Vᵀ in 2D and solve x* = argmin ||Ax-b||.
         Then perturb b slightly and show how x* moves.
       </div>
-      <div class="row"><label>σ1</label><input id="cs1" type="range" min="0.2" max="3" step="0.01" value="2.2"/><input id="cs1N" type="number" step="0.01" value="2.2"/></div>
-      <div class="row"><label>σ2</label><input id="cs2" type="range" min="0.02" max="3" step="0.01" value="0.25"/><input id="cs2N" type="number" step="0.01" value="0.25"/></div>
-      <div class="row"><label>θ(U)</label><input id="thu" type="range" min="-3.14" max="3.14" step="0.01" value="0.7"/><input id="thuN" type="number" step="0.01" value="0.7"/></div>
-      <div class="row"><label>θ(V)</label><input id="thv" type="range" min="-3.14" max="3.14" step="0.01" value="-0.4"/><input id="thvN" type="number" step="0.01" value="-0.4"/></div>
-      <div class="row"><label>noise</label><input id="noise" type="range" min="0" max="1" step="0.01" value="0.25"/><input id="noiseN" type="number" step="0.01" value="0.25"/></div>
+      <div class="row"><label for="cs1">σ1</label><input id="cs1" type="range" min="0.2" max="3" step="0.01" value="2.2"/><input id="cs1N" type="number" aria-label="σ1 exact value" step="0.01" value="2.2"/></div>
+      <div class="row"><label for="cs2">σ2</label><input id="cs2" type="range" min="0.02" max="3" step="0.01" value="0.25"/><input id="cs2N" type="number" aria-label="σ2 exact value" step="0.01" value="0.25"/></div>
+      <div class="row"><label for="thu">θ(U)</label><input id="thu" type="range" min="-3.14" max="3.14" step="0.01" value="0.7"/><input id="thuN" type="number" aria-label="θ(U) exact value" step="0.01" value="0.7"/></div>
+      <div class="row"><label for="thv">θ(V)</label><input id="thv" type="range" min="-3.14" max="3.14" step="0.01" value="-0.4"/><input id="thvN" type="number" aria-label="θ(V) exact value" step="0.01" value="-0.4"/></div>
+      <div class="row"><label for="noise">noise</label><input id="noise" type="range" min="0" max="1" step="0.01" value="0.25"/><input id="noiseN" type="number" aria-label="noise amplitude exact value" step="0.01" value="0.25"/></div>
     </div>
 
     <h2>Readout</h2>
-    <div id="readout" class="note mono"></div>
+    <div id="readout" class="note mono" role="status" aria-live="polite"></div>
 
     <div class="divider"></div>
     <div class="small">
@@ -133,8 +140,10 @@
     <canvas id="cv"></canvas>
   </div>
 </div>
+</main>
 
-<script>
+<script type="module">
+import { createManagedResizeObserver, installWidgetAccessibility, scheduleFrame } from "../../../static/js/widget-a11y.js";
 /* ============================
    Utilities
    ============================ */
@@ -243,8 +252,9 @@ function resize(){
   canvas.height = Math.floor(canvas.clientHeight * dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-window.addEventListener('resize', resize);
 resize();
+const resizeObserver = createManagedResizeObserver(() => resize());
+resizeObserver.observe(canvas);
 function clear(){
   ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
 }
@@ -469,24 +479,16 @@ function updateReadout(){
       `σ1=${fmt(s1)} σ2=${fmt(s2)} σ3=${fmt(s3)}\n`+
       `Animation stages: apply Vᵀ → Σ → U to a sphere.`;
   } else if(mode==="schur"){
-    const a11=parseFloat(dom.a11.value), a12=parseFloat(dom.a12.value), a22=parseFloat(dom.a22.value);
-    const b1=parseFloat(dom.b1.value), b2=parseFloat(dom.b2.value), t=parseFloat(dom.tt.value);
-    // b^T A^{-1} b for 2x2
-    const det = a11*a22 - a12*a12;
-    let thresh = NaN;
-    if(det > 1e-10){
-      const inv = [
-        a22/det, -a12/det,
-        -a12/det, a11/det
-      ];
-      thresh = b1*(inv[0]*b1 + inv[1]*b2) + b2*(inv[2]*b1 + inv[3]*b2);
-    }
+    const s = schurStatus();
     dom.readout.textContent =
       `Schur Feasibility\n`+
-      `M(t) = [[A,b],[bᵀ,t]] with A=[[${fmt(a11)},${fmt(a12)}],[${fmt(a12)},${fmt(a22)}]], b=(${fmt(b1)},${fmt(b2)})\n`+
-      `Schur: M(t) ⪰ 0  ⇔  A ⪰ 0 and  t - bᵀA^{-1}b ≥ 0\n`+
-      `threshold t* = bᵀA^{-1}b ≈ ${fmt(thresh)}\n`+
-      `current t=${fmt(t)}  ⇒  margin m=t-t* ≈ ${fmt(t-thresh)}`;
+      `M(t) = [[A,b],[bᵀ,t]] with A=[[${fmt(s.a11)},${fmt(s.a12)}],[${fmt(s.a12)},${fmt(s.a22)}]], b=(${fmt(s.b1)},${fmt(s.b2)})\n`+
+      `If A ≻ 0 (a11>0 and det A>0):  M(t) ⪰ 0  ⇔  t - bᵀA⁻¹b ≥ 0\n`+
+      (s.aPosDef
+        ? `threshold t* = bᵀA⁻¹b ≈ ${fmt(s.thresh)}\n`+
+          `current t=${fmt(s.t)}  ⇒  margin m=t-t* ≈ ${fmt(s.margin)}`
+        : `det A ≈ ${fmt(s.det)}: A is not positive definite, so this threshold test does not apply`) +
+      `\nStatus: ${s.verdict}`;
   } else {
     const s1=parseFloat(dom.cs1.value), s2=parseFloat(dom.cs2.value);
     const k = s1/Math.max(1e-12, s2);
@@ -504,6 +506,8 @@ function setMode(m){
   dom.mSVD3.classList.toggle('active', m==="svd3");
   dom.mSchur.classList.toggle('active', m==="schur");
   dom.mCond.classList.toggle('active', m==="cond");
+  [["mEig3","eig3"],["mSVD3","svd3"],["mSchur","schur"],["mCond","cond"]]
+    .forEach(([key,value])=>dom[key].setAttribute('aria-pressed', String(m===value)));
 
   dom.eigVals.style.display = (m==="eig3") ? "block" : "none";
   dom.svdVals.style.display = (m==="svd3") ? "block" : "none";
@@ -512,6 +516,7 @@ function setMode(m){
 
   phase=0;
   updateReadout();
+  drawScene(0);
 }
 dom.mEig3.onclick=()=>setMode("eig3");
 dom.mSVD3.onclick=()=>setMode("svd3");
@@ -521,10 +526,12 @@ dom.mCond.onclick=()=>setMode("cond");
 dom.btnPlay.onclick=()=>{
   playing=!playing;
   dom.btnPlay.classList.toggle('active', playing);
-  dom.btnPlay.textContent = playing ? "Play" : "Paused";
+  dom.btnPlay.setAttribute('aria-pressed', String(playing));
+  dom.btnPlay.textContent = playing ? "Pause" : "Play";
+  drawScene(0);
 };
-dom.btnStep.onclick=()=>{ stepOnce=true; };
-dom.btnReset.onclick=()=>{ phase=0; };
+dom.btnStep.onclick=()=>{ stepOnce=true; drawScene(0); };
+dom.btnReset.onclick=()=>{ phase=0; drawScene(0); };
 
 [
   ["yaw","yawN"],["pitch","pitchN"],["roll","rollN"],
@@ -538,6 +545,7 @@ dom.btnReset.onclick=()=>{ phase=0; };
 });
 
 updateReadout();
+drawScene(0);
 
 /* ============================
    Drawing: 3D modes
@@ -679,13 +687,29 @@ function drawSVD3(t){
 /* ============================
    Drawing: Schur feasibility
    ============================ */
-function inv2x2(a11,a12,a22){
-  const det=a11*a22-a12*a12;
-  if(det<=1e-10) return null;
-  return [
-    a22/det, -a12/det,
-    -a12/det, a11/det
-  ];
+/* Status of M(t) = [[A, b],[bᵀ, t]] for symmetric A = [[a11,a12],[a12,a22]].
+   The scalar threshold form  M(t) ⪰ 0 ⇔ t ≥ bᵀA⁻¹b  is valid only when A ≻ 0,
+   i.e. a11 > 0 and det A > 0. Outside that regime the widget must say that the
+   criterion is inapplicable instead of applying it without its hypothesis. */
+function schurStatus(){
+  const a11=parseFloat(dom.a11.value), a12=parseFloat(dom.a12.value), a22=parseFloat(dom.a22.value);
+  const b1=parseFloat(dom.b1.value), b2=parseFloat(dom.b2.value), t=parseFloat(dom.tt.value);
+  const det = a11*a22 - a12*a12;
+  const aPosDef = (a11 > 1e-10) && (det > 1e-10);
+  const aNotPSD = (a11 < -1e-10) || (det < -1e-10);
+  let thresh = NaN, margin = NaN, psd = null; // psd === null ⇒ criterion inapplicable
+  if (aPosDef){
+    const inv = [ a22/det, -a12/det, -a12/det, a11/det ];
+    thresh = b1*(inv[0]*b1 + inv[1]*b2) + b2*(inv[2]*b1 + inv[3]*b2);
+    margin = t - thresh;
+    psd = margin >= -1e-12;
+  } else if (aNotPSD){
+    // M ⪰ 0 would force the leading block A ⪰ 0, and A already fails that test.
+    psd = false;
+  }
+  const verdict = (psd === null) ? "criterion inapplicable (A is only semidefinite)"
+                : (psd ? "M(t) ⪰ 0" : "M(t) not PSD");
+  return { a11, a12, a22, b1, b2, t, det, aPosDef, thresh, margin, psd, verdict };
 }
 
 function drawSchur(tAnim){
@@ -693,24 +717,14 @@ function drawSchur(tAnim){
   const view = makeView(0.52*w, 0.55*h, Math.min(w,h)*0.23);
   drawGrid(view); drawAxes(view);
 
-  const a11=parseFloat(dom.a11.value), a12=parseFloat(dom.a12.value), a22=parseFloat(dom.a22.value);
-  const b1=parseFloat(dom.b1.value), b2=parseFloat(dom.b2.value), tt=parseFloat(dom.tt.value);
-
-  const invA = inv2x2(a11,a12,a22);
-  let thresh=NaN;
-  let okA=false;
-  if(invA){
-    okA=true;
-    thresh = b1*(invA[0]*b1 + invA[1]*b2) + b2*(invA[2]*b1 + invA[3]*b2);
-  }
-  const margin = tt - thresh;
-  const psd = okA && margin >= -1e-12;
+  const s = schurStatus();
+  const tt = s.t;
 
   // Visual: plot threshold line in a 1D gauge on the canvas, plus a simple contour of q(x,z) = [x;z]^T M [x;z]
   // Here M is 3x3, but we can't plot 3D; we show a slice with z fixed and see quadratic form in x.
   // We'll instead show a “minimal t needed” gauge and a moving dot.
 
-  // gauge bar
+  // gauge bar over the slider range t ∈ [-1, 5]
   const gx0=18, gy=h-70, gw=w-36, gh=10;
   ctx.save();
   ctx.globalAlpha=0.8;
@@ -719,47 +733,46 @@ function drawSchur(tAnim){
   ctx.lineWidth=1;
   ctx.beginPath(); ctx.roundRect(gx0,gy,gw,gh,6); ctx.fill(); ctx.stroke();
 
-  // map t range [-1,5] to bar
   const tmin=-1, tmax=5;
-  const xThresh = gx0 + gw*(clamp((thresh-tmin)/(tmax-tmin),0,1));
   const xT = gx0 + gw*(clamp((tt-tmin)/(tmax-tmin),0,1));
 
-  // threshold marker
-  ctx.globalAlpha=0.9;
-  ctx.strokeStyle="#ffd166";
-  ctx.beginPath(); ctx.moveTo(xThresh,gy-8); ctx.lineTo(xThresh,gy+gh+8); ctx.stroke();
+  // The threshold marker exists only when the Schur criterion applies (A ≻ 0).
+  if(s.aPosDef){
+    const xThresh = gx0 + gw*(clamp((s.thresh-tmin)/(tmax-tmin),0,1));
+    ctx.globalAlpha=0.9;
+    ctx.strokeStyle="#ffd166";
+    ctx.beginPath(); ctx.moveTo(xThresh,gy-8); ctx.lineTo(xThresh,gy+gh+8); ctx.stroke();
+  }
 
   // t marker
-  ctx.strokeStyle= psd ? "#06d6a0" : "#ff6b6b";
+  ctx.strokeStyle = (s.psd === null) ? "#9fb0c2" : (s.psd ? "#06d6a0" : "#ff6b6b");
   ctx.beginPath(); ctx.moveTo(xT,gy-12); ctx.lineTo(xT,gy+gh+12); ctx.stroke();
 
   // labels
   ctx.fillStyle="#d8e1ea";
   ctx.font="12px ui-monospace, Menlo, Consolas, monospace";
-  ctx.fillText(`t*=${fmt(thresh)} (threshold)`, gx0, gy-18);
-  ctx.fillText(`t=${fmt(tt)}  margin=${fmt(margin)}  => ${psd?"PSD":"not PSD"}`, gx0, gy+gh+28);
+  ctx.fillText(s.aPosDef ? `t*=${fmt(s.thresh)} (threshold)` : "threshold undefined: A is not positive definite", gx0, gy-18);
+  ctx.fillText(`t=${fmt(tt)}  ${s.aPosDef ? `margin=${fmt(s.margin)}  ` : ""}=> ${s.verdict}`, gx0, gy+gh+28);
   ctx.restore();
 
   drawText([
-    "Schur feasibility: M(t) = [[A,b],[bᵀ,t]] ⪰ 0  ⇔  A ⪰ 0 and t ≥ bᵀA^{-1}b",
-    `A=[[${fmt(a11)},${fmt(a12)}],[${fmt(a12)},${fmt(a22)}]]  b=(${fmt(b1)},${fmt(b2)})`
+    "Schur feasibility: only for A ≻ 0 does M(t) = [[A,b],[bᵀ,t]] ⪰ 0 ⇔ t ≥ bᵀA⁻¹b",
+    `A=[[${fmt(s.a11)},${fmt(s.a12)}],[${fmt(s.a12)},${fmt(s.a22)}]]  b=(${fmt(s.b1)},${fmt(s.b2)})  det A≈${fmt(s.det)}`
   ]);
 
-  // Draw A-ellipse (x^T A x = 1) and b direction, as intuition.
-  if(okA){
-    // ellipse points for x^T A x = 1: param via unit circle mapped by A^{-1/2} (hard without eig), so approximate:
-    // sample angles and solve for radius r such that (r u)^T A (r u)=1 => r = 1/sqrt(u^T A u)
+  // Draw the A-ellipse xᵀ A x = 1 and the b vector as intuition (needs A ≻ 0).
+  if(s.aPosDef){
     const pts=[];
     for(let i=0;i<240;i++){
       const th=(i/240)*2*Math.PI;
       const u=[Math.cos(th), Math.sin(th)];
-      const uAu = a11*u[0]*u[0] + 2*a12*u[0]*u[1] + a22*u[1]*u[1];
+      const uAu = s.a11*u[0]*u[0] + 2*s.a12*u[0]*u[1] + s.a22*u[1]*u[1];
       const r = (uAu>EPS) ? 1/Math.sqrt(uAu) : 0;
       pts.push(scale2(u, r));
     }
     drawPolyline2(view, pts, "#6aa2d8", 0.6, 2.2, true);
-    drawArrow2(view, [0,0], [b1,b2], "#ffd166", 0.75, 2.3);
-    drawPoint2(view, [b1,b2], "#ffd166", 4.2, 0.9);
+    drawArrow2(view, [0,0], [s.b1,s.b2], "#ffd166", 0.75, 2.3);
+    drawPoint2(view, [s.b1,s.b2], "#ffd166", 4.2, 0.9);
   }
 }
 
@@ -846,11 +859,7 @@ function drawConditioning(t){
 /* ============================
    Main loop
    ============================ */
-let last = performance.now();
-function tick(now){
-  const dt = Math.min(0.05, (now-last)/1000);
-  last = now;
-
+function drawScene(dt){
   const sp = parseFloat(dom.speed.value)/100;
   const omega = 0.08 + 0.92*sp;
 
@@ -865,10 +874,15 @@ function tick(now){
   else if(mode==="svd3") drawSVD3(phase);
   else if(mode==="schur") { clear(); drawSchur(phase); }
   else { clear(); drawConditioning(phase); }
-
-  requestAnimationFrame(tick);
 }
-requestAnimationFrame(tick);
+
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+  drawScene(dt);
+  scheduleFrame(tick);
+}
 
 // init
 try {
@@ -876,6 +890,10 @@ try {
   const m = p.get('mode');
   if(m) setMode(m);
 } catch(e){}
+
+installWidgetAccessibility(document.getElementById('widget-main'));
+drawScene(0);
+scheduleFrame(tick);
 </script>
 </body>
 </html>

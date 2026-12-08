@@ -1,691 +1,478 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>04. Convex Sets: Cones and Separation — Convex Optimization</title>
-  <link rel="stylesheet" href="../../static/css/convex-unified.css" />
-  <script src="../../static/lib/katex/katex.min.js"></script>
-  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
-  <script src="../../static/lib/feather/feather.min.js"></script>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<title>04. Convex Sets: Cones and Separation — Convex Optimization</title>
+<link href="../../static/css/convex-unified.css" rel="stylesheet">
+<script src="../../static/lib/katex/katex.min.js"></script>
+<script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+<link href="../../static/lib/katex/katex.min.css" rel="stylesheet">
+<script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
-  <a href="#main" class="skip-link">Skip to content</a>
-  <header class="site-header sticky" role="banner">
-    <div class="container header-inner">
-      <div class="brand">
-        <a href="../../index.html">Convex Optimization</a>
-      </div>
-      <nav class="nav" role="navigation" aria-label="Lecture Navigation">
-        <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
-        <a href="../03-convex-sets-geometry/index.html"><i data-feather="arrow-left"></i> Previous</a>
-        <a href="../05-convex-functions-basics/index.html">Next <i data-feather="arrow-right"></i></a>
-      </nav>
-    </div>
-  </header>
-
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
-    <header class="lecture-header section-card">
-      <h1>04. Convex Sets: Cones and Separation</h1>
-      <div class="lecture-meta">
-        <span>Date: 2025-11-11</span>
-        <span>Duration: 90 min</span>
-        <span>Tags: cones, separation, duality, inequalities</span>
-      </div>
-      <div class="lecture-summary">
-        <p>This lecture introduces the two geometric ideas that power much of modern convex optimization: (1) separation/support by hyperplanes and (2) convex cones and the generalized inequalities they induce. Separation theorems explain why convex problems admit certificates of optimality (duality), while cones provide the unified language behind SOCPs and SDPs.</p>
-        <p><strong>Prerequisites:</strong> <a href="../03-convex-sets-geometry/index.html">Lecture 03</a> (convex sets and operations) and <a href="../00-linear-algebra-basics/index.html">Lecture 00</a> (inner products, orthogonality).</p>
-        <p><strong>Forward Connections:</strong> Conic formulations (<a href="../08-convex-problems-conic/index.html">Lecture 08</a>) are built from cones, and duality/KKT theory (<a href="../09-duality/index.html">Lecture 09</a>) is built from separation.</p>
-      </div>
-    </header>
-
-    <section class="section-card">
-      <h2><i data-feather="target"></i> Learning Objectives</h2>
-      <p>After this lecture, you will be able to:</p>
-      <ul>
-        <li><b>Use separation correctly:</b> State and apply separating and supporting hyperplane theorems, including when strict separation is possible.</li>
-        <li><b>Connect projection to separation:</b> Use the nearest-point (projection) characterization to derive a separating hyperplane.</li>
-        <li><b>Work with cones:</b> Recognize proper cones, define generalized inequalities, and compute/interpret dual cones.</li>
-        <li><b>See conic optimization coming:</b> Recognize how SOCP/SDP constraints are just “membership in a cone.”</li>
-      </ul>
-    </section>
-
-    <!-- TRIFECTA NARRATIVE -->
-    <section class="section-card">
-      <h2><i data-feather="map"></i> The Arc from Sets to Functions</h2>
-
-      <div class="insight">
-        <h4>Where We Are in the Convexity Trifecta</h4>
-        <p>In <a href="../03-convex-sets-geometry/index.html">Lecture 03</a>, we answered: <b>"WHAT are convex sets?"</b> We saw convex sets as geometric objects (polyhedra, ellipsoids, cones) and studied their properties (separating hyperplanes, projections).</p>
-
-        <p>This lecture (Lecture 04) asks: <b>"What OPERATIONS preserve convexity?"</b> Specifically, we introduce <b>cones</b>—sets with special algebraic structure that enable <b>generalized inequalities</b> and <b>duality theory</b>.</p>
-
-        <p>Next, <a href="../05-convex-functions-basics/index.html">Lecture 05</a> will ask: <b>"What FUNCTIONS have convex epigraphs?"</b> There, we'll shift from geometry (sets) to analysis (functions), verifying convexity via gradients and Hessians.</p>
-      </div>
-
-      <h3>Why Cones Matter for Optimization</h3>
-      <p>Cones are not just geometric curiosities—they're <b>fundamental to three pillars</b> of convex optimization:</p>
-
-      <ol>
-        <li><b>Generalized Inequalities:</b> Just as $\mathbb{R}_+$ (nonnegative reals) defines the inequality $x \ge 0$, any proper cone $K$ defines a partial ordering $x \succeq_K y$ if $x - y \in K$. Examples:
-          <ul style="margin-top: 0.5rem;">
-            <li>$K = \mathbb{R}^n_+$ (nonnegative orthant) → componentwise inequality $x \ge y$</li>
-            <li>$K = \mathcal{S}^n_+$ (PSD cone) → matrix inequality $X \succeq Y$ (positive semidefinite ordering)</li>
-            <li>$K = \mathcal{Q}$ (second-order cone) → $\|x\|_2 \le t$ constraints in SOCP</li>
-          </ul>
-          These generalized inequalities are the constraints in <b>conic programs</b> (<a href="../08-convex-problems-conic/index.html">Lecture 08</a>).
-        </li>
-
-        <li><b>Duality Theory:</b> Every cone $K$ has a <b>dual cone</b> $K^* = \{y : x^\top y \ge 0 \ \forall x \in K\}$. The dual cone is the geometric foundation for:
-          <ul style="margin-top: 0.5rem;">
-            <li><b>Lagrange multipliers:</b> The dual variables in Lagrangian duality (<a href="../09-duality/index.html">Lecture 09</a>) live in the dual cone</li>
-            <li><b>Strong duality theorems:</b> Conditions for primal and dual problems to have the same optimal value</li>
-            <li><b>Separation theorems:</b> Dual cones provide the separating hyperplanes (from Lecture 03)</li>
-          </ul>
-        </li>
-
-        <li><b>Conic Optimization (SOCP, SDP):</b> Modern optimization solvers work with conic programs. A conic program is:
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header sticky" role="banner">
+<div class="container header-inner">
+<div class="brand">
+<a href="../../index.html">Convex Optimization</a>
+</div>
+<nav aria-label="Lecture Navigation" class="nav" role="navigation">
+<a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
+<a href="../03-convex-sets-geometry/index.html"><i data-feather="arrow-left"></i> Previous</a>
+<a href="../05-convex-functions-basics/index.html">Next <i data-feather="arrow-right"></i></a>
+</nav>
+</div>
+</header>
+<div class="lecture-container"><aside class="sidebar"><div id="toc-container"><p class="toc-title" id="toc-heading"><i data-feather="list"></i> Table of Contents</p><nav id="toc" aria-labelledby="toc-heading"></nav></div></aside><main class="lecture-content" id="main" role="main">
+<header class="lecture-header section-card">
+<h1>04. Convex Sets: Cones and Separation</h1>
+<div class="lecture-meta">
+<span>Date: 2025-11-11</span>
+<span>Duration: 90 min</span>
+<span>Tags: cones, separation, duality, inequalities</span>
+</div>
+<div class="lecture-summary">
+<p>This lecture introduces the two geometric ideas that power much of modern convex optimization: (1) separation/support by hyperplanes and (2) convex cones and the generalized inequalities they induce. Separation theorems explain why convex problems admit certificates of optimality (duality), while cones provide the unified language behind SOCPs and SDPs.</p>
+<p><strong>Prerequisites:</strong> <a href="../03-convex-sets-geometry/index.html">Lecture 03</a> (convex sets and operations) and <a href="../00-linear-algebra-basics/index.html">Lecture 00</a> (inner products, orthogonality).</p>
+<p><strong>Forward Connections:</strong> Conic formulations (<a href="../08-convex-problems-conic/index.html">Lecture 08</a>) are built from cones, and duality/KKT theory (<a href="../09-duality/index.html">Lecture 09</a>) is built from separation.</p>
+</div>
+</header>
+<section class="section-card">
+<h2><i data-feather="target"></i> Learning Objectives</h2>
+<p>After this lecture, you will be able to:</p>
+<ul>
+<li><b>Use separation correctly:</b> State and apply separating and supporting hyperplane theorems, including when strict separation is possible.</li>
+<li><b>Connect projection to separation:</b> Use the nearest-point (projection) characterization to derive a separating hyperplane.</li>
+<li><b>Work with cones:</b> Recognize proper cones, define generalized inequalities, and compute/interpret dual cones.</li>
+<li><b>See conic optimization coming:</b> Recognize how SOCP/SDP constraints are just “membership in a cone.”</li>
+</ul>
+</section>
+<!-- SCOPE OF THIS LECTURE -->
+<section class="section-card">
+<h2><i data-feather="map"></i> Where This Lecture Sits</h2>
+<p><a href="../03-convex-sets-geometry/index.html">Lecture 03</a> studied convex <i>sets</i>: polyhedra, ellipsoids, cones, projections. This lecture adds the algebraic structure that makes those sets usable — <b>cones</b>, the <b>generalized inequalities</b> they induce, and <b>separation</b> by hyperplanes — and it is where the geometric language of duality is set up. <a href="../05-convex-functions-basics/index.html">Lecture 05</a> then moves from sets to <i>functions</i>, while <a href="../08-convex-problems-conic/index.html">Lecture 08</a> and <a href="../09-duality/index.html">Lecture 09</a> turn the cones and the separations of this lecture into conic programs and dual problems.</p>
+<p>Two ideas carry the lecture: a cone $K$ supplies a partial order ($x \preceq_K y$ exactly when $y - x \in K$), and a separating hyperplane supplies the certificate that a point is optimal or that a system of inequalities has no solution. Everything else here is machinery for those two.</p>
+<p><b>A word on the order of things.</b> The summary above promises separation first, because separation is what the rest of the course consumes. The sections below instead build the cone and dual-cone algebra first (§1–§2), so §2 uses the Bipolar Theorem — proved by separation — before §3 states the separation theorems in general form. The dependency is flagged where it is used, and nothing in §2 needs more than separating a closed convex set from a point outside it; <a href="#section-3">§3.1</a> is the canonical statement, with the hypotheses spelled out.</p>
+<h3>Why Cones Matter for Optimization</h3>
+<p>Three uses recur later in the course.</p>
+<ol>
+<li><b>Generalized inequalities.</b> Just as $\mathbb{R}_+$ defines $x \ge 0$, any proper cone $K$ defines $x \succeq_K y$ by $x - y \in K$: $\mathbb{R}^n_+$ gives the componentwise order, $\mathbb{S}^n_+$ the matrix inequality $X \succeq Y$, and the second-order cone $\mathcal{Q}$ writes $\|x\|_2 \le t$. These generalized inequalities are the constraints of conic programs (<a href="../08-convex-problems-conic/index.html">Lecture 08</a>).</li>
+<li><b>Duality.</b> Every cone $K$ has a <b>dual cone</b> $K^* = \{y : x^\top y \ge 0 \ \forall x \in K\}$, and the dual variables of a conic program live in $K^*$. That cone membership is the generalized non-negativity behind Lagrange duality and strong duality theorems (<a href="../09-duality/index.html">Lecture 09</a>).</li>
+<li><b>Conic programming.</b> Solvers work with conic programs,
           $$
           \begin{aligned}
-          \text{minimize} \quad & c^\top x \\
-          \text{subject to} \quad & Ax + b \in K \\
-          & Fx = g
+          \text{minimize} \quad &amp; c^\top x \\
+          \text{subject to} \quad &amp; Ax + b \in K \\
+          &amp; Fx = g,
           \end{aligned}
           $$
-          where $K$ is a cone. Choosing different cones gives different problem classes:
-          <ul style="margin-top: 0.5rem;">
-            <li>$K = \mathbb{R}^n_+$ → Linear Programming (LP)</li>
-            <li>$K = \mathcal{Q}$ (second-order cone) → Second-Order Cone Programming (SOCP)</li>
-            <li>$K = \mathcal{S}^n_+$ (PSD cone) → Semidefinite Programming (SDP)</li>
-          </ul>
-          You'll see these in <a href="../08-convex-problems-conic/index.html">Lecture 08</a>.
-        </li>
-      </ol>
-
-      <div class="insight">
-        <h4>The Convexity Trifecta Roadmap</h4>
-        <p><b>Lecture 03 (Sets):</b> Geometric foundations — what convex sets look like, separation theorems, projections.</p>
-        <p><b>Lecture 04 (Cones):</b> Algebraic structure — operations that preserve convexity, dual cones, generalized inequalities.</p>
-        <p><b>Lecture 05 (Functions):</b> Analytical tools — gradients, Hessians, composition rules, verifying convexity via calculus.</p>
-        <p><b>Lectures 07-09 (Problems):</b> Putting it all together — standard forms (LP, QP, GP), conic forms (SOCP, SDP), and duality.</p>
-        <p><b>The Thread:</b> Every convex function $f$ defines a convex set (its epigraph epi $f$). Every convex optimization problem can be viewed as minimizing over a convex set. <b>Cones</b> are the bridge between these perspectives—they enable both geometric (separation) and algebraic (duality) reasoning.</p>
-      </div>
-    </section>
-
-    <article>
-      <section class="section-card" id="section-1">
-        <h2>1. Cones and Generalized Inequalities</h2>
-
-        <h3>1.1 Cones and Convex Cones</h3>
-
-        <p>A set $K \subseteq \mathbb{R}^n$ is a <a href="javascript:void(0)" class="definition-link">cone</a> if it is closed under non-negative scaling:</p>
+          and choosing the cone chooses the problem class: $K = \mathbb{R}^n_+$ gives an LP, $K = \mathcal{Q}$ an SOCP, $K = \mathbb{S}^n_+$ an SDP.</li>
+</ol>
+</section>
+<article>
+<section class="section-card" id="section-1">
+<h2>1. Cones and Generalized Inequalities</h2>
+<h3>1.1 Cones and Convex Cones</h3>
+<p>A set $K \subseteq \mathbb{R}^n$ is a <a class="definition-link" href="javascript:void(0)">cone</a> if it is closed under non-negative scaling:</p>
         $$ x \in K, \ \alpha \ge 0 \implies \alpha x \in K $$
         <p><b>Note:</b> A cone can be wildly non-convex (e.g., a union of two lines). Optimization requires convexity.</p>
-
-        <p>A <a href="javascript:void(0)" class="definition-link">convex cone</a> is a cone that is also a convex set. Equivalently, it is closed under non-negative linear combinations (conic combinations):</p>
+<p>A <a class="definition-link" href="javascript:void(0)">convex cone</a> is a cone that is also a convex set. Equivalently, it is closed under non-negative linear combinations (conic combinations):</p>
         $$ x, y \in K, \ \alpha, \beta \ge 0 \implies \alpha x + \beta y \in K $$
         <p><b>Why this definition is equivalent:</b>
-        <br>($\Rightarrow$) If $K$ is a convex cone, scaling gives $\alpha x, \beta y \in K$. Convexity gives $\frac{1}{2}(\alpha x + \beta y) \in K$. Scaling by 2 gives $\alpha x + \beta y \in K$.
+<br>($\Rightarrow$) If $K$ is a convex cone, scaling gives $\alpha x, \beta y \in K$. Convexity gives $\frac{1}{2}(\alpha x + \beta y) \in K$. Scaling by 2 gives $\alpha x + \beta y \in K$.
         <br>($\Leftarrow$) Setting $\beta=0$ gives the cone property. Setting $\alpha=\theta, \beta=1-\theta$ gives convexity.</p>
-
-        <h4>The Big Three Cones</h4>
-        <p>Most practical convex problems (LP, SOCP, SDP) are built from just three canonical cones. These are the "atoms" of modern optimization.</p>
-
-        <p>The <b>Nonnegative Orthant</b> $\mathbb{R}^n_+$ consists of vectors with non-negative entries ($x_i \ge 0$). This cone encodes standard linear inequalities: $Ax \le b$ is equivalent to $b - Ax \in \mathbb{R}^m_+$. It is the simplest cone, forming the basis of Linear Programming.</p>
-
-        <p>The <b>Second-Order Cone (SOC)</b>, denoted $\mathcal{Q}^{n+1}$, is the set of points $(x, t) \in \mathbb{R}^n \times \mathbb{R}$ such that $\|x\|_2 \le t$. Geometrically, this is the "ice cream cone" shape. It is the epigraph of the Euclidean norm function. This cone models Euclidean distance constraints and is central to robust optimization and quadratically constrained problems.</p>
-
-        <p>The <b>Positive Semidefinite (PSD) Cone</b> $\mathbb{S}^n_+$ consists of all symmetric matrices $X$ such that $z^\top X z \ge 0$ for all vectors $z$. This cone generalizes the non-negative orthant to matrices. It encodes constraints on eigenvalues, ellipses, and covariances. Warning: PSD is <i>not</i> elementwise non-negativity; it is a statement about the spectrum of the matrix.</p>
-
-        <div class="theorem-box">
-          <h4>Unified View: The Conic Program Template</h4>
-          <p>LP, SOCP, and SDP are all instances of the same problem:
+<h4>The Big Three Cones</h4>
+<p>Most practical convex problems (LP, SOCP, SDP) are built from just three canonical cones. These are the "atoms" of modern optimization.</p>
+<p>The <b>Nonnegative Orthant</b> $\mathbb{R}^n_+$ consists of vectors with non-negative entries ($x_i \ge 0$). This cone encodes standard linear inequalities: $Ax \le b$ is equivalent to $b - Ax \in \mathbb{R}^m_+$. It is the simplest cone, forming the basis of Linear Programming.</p>
+<p>The <b>Second-Order Cone (SOC)</b>, denoted $\mathcal{Q}^{n+1}$, is the set of points $(x, t) \in \mathbb{R}^n \times \mathbb{R}$ such that $\|x\|_2 \le t$. Geometrically it is a circular cone with its apex at the origin, and it is the epigraph of the Euclidean norm. This cone models Euclidean distance constraints and is central to robust optimization and quadratically constrained problems.</p>
+<p>The <b>Positive Semidefinite (PSD) Cone</b> $\mathbb{S}^n_+$ consists of all symmetric matrices $X$ such that $z^\top X z \ge 0$ for all vectors $z$. This cone generalizes the non-negative orthant to matrices. It encodes constraints on eigenvalues, ellipses, and covariances. Warning: PSD is <i>not</i> elementwise non-negativity; it is a statement about the spectrum of the matrix.</p>
+<div class="theorem-box">
+<h4>Unified View: The Conic Program Template</h4>
+<p>LP, SOCP, and SDP are all instances of the same problem:
           $$ \min c^\top x \quad \text{s.t.} \quad Ax = b, \quad x \in K $$
           where $K$ is a product of these "Big Three" cones. Solvers like Mosek/SCS/ECOS are designed to handle exactly this structure efficiently.</p>
-        </div>
-
-        <div class="insight">
-          <h4>Rotation: Connecting SOC and RSOC</h4>
-          <p>The Rotated SOC is just a linear transformation of the standard SOC.
-          Let $u = (y+z)/2$ and $v = (y-z)/2$. Then $y = u+v, z = u-v$.
-          The inequality $\|x\|^2 \le yz$ becomes $\|x\|^2 \le u^2 - v^2$, or $\|x\|^2 + v^2 \le u^2$.
-          This is exactly $\|(x, v)\|_2 \le u$, which is the standard SOC in coordinates $(x, v, u)$.
-          <br>This cone is fundamental for modeling quadratic constraints like $x^\top x \le yz$ (geometric mean bounds).</p>
-        </div>
-
-        <div class="row" style="display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap;">
-             <figure style="text-align: center; flex: 1; min-width: 280px;">
-               <img src="assets/second-order-cone.png"
-                    alt="3D visualization of the second-order cone (ice cream cone)"
-                    style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-               <figcaption><i>Figure 5:</i> The Second-Order Cone in $\mathbb{R}^3$ (ice-cream cone) is defined by $\|x\|_2 \le t$.</figcaption>
-             </figure>
-             <figure style="text-align: center; flex: 1; min-width: 280px;">
-               <img src="assets/hyperbolic-cone.png"
-                    alt="3D visualization of a hyperbolic cone"
-                    style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-               <figcaption><i>Figure 6:</i> A Hyperbolic Cone. Cones are not limited to straight lines; they can have curved boundaries as long as they are closed under scaling.</figcaption>
-             </figure>
-        </div>
-
-        <h3>1.2 Proper Cones</h3>
-
-        <p>A <b>proper cone</b> is a convex cone $K$ that is <b>closed</b>, <b>pointed</b>, and <b>solid</b>. These properties ensure that the cone behaves geometrically like the non-negative rays we are used to.</p>
-
-        <p><b>Closedness</b> ensures the set contains its boundary, which is necessary for defining limits and optimal solutions. <b>Pointedness</b> ($K \cap -K = \{0\}$) ensures the cone contains no full lines; geometrically, it is "sharp." This prevents order cycles: if $x \preceq y$ and $y \preceq x$, we must have $x=y$. <b>Solidness</b> ($\text{int}(K) \neq \emptyset$) means the cone is full-dimensional, allowing us to define strict inequalities via the interior.</p>
-
-        <div class="interpretation-box">
-          <p><b>Decision/economic view:</b> Think of $K$ as the set of "acceptable improvements" (e.g., more output, less cost, lower risk). Then $\mathbf{x} \preceq_K \mathbf{y}$ means "$\mathbf{y}$ dominates $\mathbf{x}$ up to an improvement in $K$." Properness ensures this dominance relation is non-degenerate and supports optimization and "Pareto" style comparisons.</p>
-        </div>
-
-        <figure style="text-align: center; margin: 24px 0;">
-             <img src="assets/cone-zoo.png"
-                  alt="Examples of proper and improper cones"
-                  style="max-width: 800px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-             <figcaption><i>Figure 7:</i> The "Cone Zoo". Left: A proper cone (closed, pointed, solid). Center: A wedge (not pointed, contains a line). Right: A flat slice (not solid, empty interior).</figcaption>
-        </figure>
-
-        <h3>1.3 Generalized Inequalities</h3>
-
-        <p>A proper cone $K$ defines a partial ordering $\preceq_K$ on $\mathbb{R}^n$:</p>
+</div>
+<p><b>Rotated cones.</b> The rotated second-order cone is a linear image of the standard one. Let $u = (y+z)/2$ and $v = (y-z)/2$, so $y = u+v$ and $z = u-v$; then $\|x\|^2 \le yz$ becomes $\|x\|^2 \le u^2 - v^2$, i.e. $\|(x, v)\|_2 \le u$, which is the standard SOC in the coordinates $(x, v, u)$. Modeling quadratic constraints of the form $x^\top x \le yz$ (geometric-mean bounds) is exactly an application of this change of variables.</p>
+<div class="row" style="display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap;">
+<figure style="text-align: center; flex: 1; min-width: 280px;">
+<img alt="3D visualization of the second-order cone (ice cream cone)" src="../../static/assets/generated/second-order-cone.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 5:</i> The Second-Order Cone in $\mathbb{R}^3$ (ice-cream cone) is defined by $\|x\|_2 \le t$.</figcaption>
+</figure>
+<figure style="text-align: center; flex: 1; min-width: 280px;">
+<img alt="3D visualization of a hyperbolic cone" src="../../static/assets/generated/hyperbolic-cone.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 6:</i> A Hyperbolic Cone. Cones are not limited to straight lines; they can have curved boundaries as long as they are closed under scaling.</figcaption>
+</figure>
+</div>
+<h3>1.2 Proper Cones</h3>
+<p>A <b>proper cone</b> is a convex cone $K$ that is <b>closed</b>, <b>pointed</b>, and <b>solid</b>. These properties ensure that the cone behaves geometrically like the non-negative rays we are used to.</p>
+<p><b>Closedness</b> ensures the set contains its boundary, which is necessary for defining limits and optimal solutions. <b>Pointedness</b> ($K \cap -K = \{0\}$) ensures the cone contains no full lines; geometrically, it is "sharp." This prevents order cycles: if $x \preceq y$ and $y \preceq x$, we must have $x=y$. <b>Solidness</b> ($\text{int}(K) \neq \emptyset$) means the cone is full-dimensional, allowing us to define strict inequalities via the interior.</p>
+<p><b>Decision view.</b> Read $K$ as the set of "acceptable improvements" (more output, less cost, lower risk). Then $\mathbf{x} \preceq_K \mathbf{y}$ says that $\mathbf{y}$ dominates $\mathbf{x}$ up to an improvement in $K$, and properness keeps that dominance non-degenerate, which is what makes Pareto comparisons meaningful.</p>
+<figure style="text-align: center; margin: 24px 0;">
+<img alt="Examples of proper and improper cones" src="../../static/assets/generated/cone-zoo.svg" style="max-width: 800px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 7:</i> The "Cone Zoo". Left: A proper cone (closed, pointed, solid). Center: A wedge (not pointed, contains a line). Right: A flat slice (not solid, empty interior).</figcaption>
+</figure>
+<h3>1.3 Generalized Inequalities</h3>
+<p>A proper cone $K$ defines a partial ordering $\preceq_K$ on $\mathbb{R}^n$:</p>
         $$
         \mathbf{x} \preceq_K \mathbf{y} \iff \mathbf{y} - \mathbf{x} \in K
         $$
-        <div class="insight">
-          <h4>Breakdown: What does $x \preceq_K y$ mean?</h4>
-          <p>This generalizes the scalar concept "$y \ge x$" (or $y-x \ge 0$).
-          <br>Instead of requiring $y-x$ to be a non-negative number, we require the vector difference $y-x$ to land inside the "acceptable" set $K$.
-          <br><b>Example (PSD Cone):</b> $A \preceq B$ means $B - A$ is a positive semidefinite matrix. It does <i>not</i> mean every entry of $B$ is larger than $A$. It means the "energy" $z^\top B z \ge z^\top A z$ for all directions $z$.
-          </p>
-        </div>
-        <p>Strict inequality is defined using the interior of the cone: $x \prec_K y \iff y - x \in \text{int}(K)$. This generalized inequality inherits all the standard properties of scalar inequality: it is reflexive ($x \preceq x$), antisymmetric ($x \preceq y \land y \preceq x \implies x=y$), and transitive ($x \preceq y \land y \preceq z \implies x \preceq z$). It is also preserved under addition and non-negative scaling.</p>
-
-        <h4>Vector Optimization (Pareto Optimality)</h4>
-        <p>This partial order allows us to define optimization for vector-valued functions, leading to the fundamental concept of <b>Pareto optimality</b> in multi-objective optimization.</p>
-
-        <div class="theorem-box">
-          <h4>Definition: Pareto Optimal Point</h4>
-          <p>Given a vector-valued objective $f: \mathbb{R}^n \to \mathbb{R}^m$ and feasible set $\mathcal{X}$, a point $\mathbf{x}^* \in \mathcal{X}$ is <b>Pareto optimal</b> (or <b>efficient</b>) with respect to cone $K$ if there is no feasible $\mathbf{y} \in \mathcal{X}$ such that:
+<p><b>Reading $\mathbf{x} \preceq_K \mathbf{y}$.</b> This generalizes the scalar statement $y - x \ge 0$: instead of asking a difference to be a non-negative number, we ask the vector difference $y - x$ to land in the "acceptable" cone $K$. In the PSD cone, $A \preceq B$ means $B - A$ is positive semidefinite, which is <i>not</i> an entrywise comparison: it says the energy $z^\top B z$ is at least $z^\top A z$ in every direction $z$.</p>
+<p>Strict inequality is defined using the interior of the cone: $x \prec_K y \iff y - x \in \text{int}(K)$. Note that $\prec_K$ is <i>not</i> reflexive, so the properties quoted below belong to the non-strict relation $\preceq_K$, which inherits the standard behaviour of scalar inequality: it is reflexive ($x \preceq_K x$), antisymmetric ($x \preceq_K y$ and $y \preceq_K x$ imply $x=y$, using pointedness of $K$), and transitive ($x \preceq_K y$ and $y \preceq_K z$ imply $x \preceq_K z$). It is also preserved under addition and non-negative scaling.</p>
+<h4>Vector Optimization (Pareto Optimality)</h4>
+<p>This partial order allows us to define optimization for vector-valued functions, leading to the fundamental concept of <b>Pareto optimality</b> in multi-objective optimization.</p>
+<div class="theorem-box">
+<h4>Definition: Pareto Optimal Point</h4>
+<p>Given a vector-valued objective $f: \mathbb{R}^n \to \mathbb{R}^m$ and feasible set $\mathcal{X}$, a point $\mathbf{x}^* \in \mathcal{X}$ is <b>Pareto optimal</b> (or <b>efficient</b>) with respect to cone $K$ if there is no feasible $\mathbf{y} \in \mathcal{X}$ such that:
           $$ f(\mathbf{y}) \preceq_K f(\mathbf{x}^*) \quad \text{and} \quad f(\mathbf{y}) \neq f(\mathbf{x}^*) $$
           <b>Intuition:</b> You cannot improve any objective component (in the $K$ sense) without degrading at least one other component. The point is "undominated."
           </p>
-        </div>
-
-        <div class="example-box">
-          <h4>Example 4.1: Portfolio Optimization (Risk vs. Return)</h4>
-          <p>Consider minimizing $f(x) = (\text{risk}(x), -\text{return}(x))$ where $x$ is a portfolio allocation.
-          <br>Using $K = \mathbb{R}^2_+$ (component-wise ordering):
-          <ul>
-            <li>Point $A$: Risk 5%, Return 3% (Low risk, low return)</li>
-            <li>Point $B$: Risk 20%, Return 12% (High risk, high return)</li>
-            <li>Point $C$: Risk 10%, Return 8% (Medium risk, medium return)</li>
-          </ul>
-          Is $C$ Pareto optimal? Yes, if there is no portfolio $D$ with Risk $\le 10\%$ AND Return $\ge 8\%$ (with at least one strict inequality).
-          <br>If $C$ is Pareto optimal, you face a trade-off: to reduce risk below 10% (move towards $A$), you <i>must</i> accept a return lower than 8%. To get a return higher than 8% (move towards $B$), you <i>must</i> accept risk higher than 10%.
-          <br><b>The Pareto frontier</b> is the set of all such "unbeatable" points.</p>
-        </div>
-
-        <div class="insight">
-          <h4>Dominated vs. Pareto Optimal Points</h4>
-          <p>A point $\mathbf{x}$ is <b>dominated</b> if there exists $\mathbf{y}$ with $f(\mathbf{y}) \preceq_K f(\mathbf{x})$ and $f(\mathbf{y}) \neq f(\mathbf{x})$. Dominated points are strictly worse—they can be improved in all objectives simultaneously (or at least some, without degrading others).
-          <br><b>Pareto optimal points are precisely the non-dominated points.</b>
-          <br>In practice, when objectives conflict (reduce cost vs. increase quality), the decision-maker must choose a point on the Pareto frontier based on preferences or trade-off weights.</p>
-        </div>
-
-        <p><b>Connection to Standard Optimization:</b> For $K = \mathbb{R}^n_+$ (component-wise ordering), this recovers standard multi-objective optimization. Scalarization (forming $\sum w_i f_i(x)$ with $w \ge 0$) produces Pareto optimal points by varying weights.</p>
-
-        <div class="row" style="display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap;">
-             <figure style="text-align: center; flex: 1; min-width: 280px;">
-               <img src="assets/generalized-inequality-cone.png"
-                    alt="Visualizing generalized inequality"
-                    style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-               <figcaption><i>Figure 8:</i> Visualizing $\mathbf{x} \preceq_K \mathbf{y}$. The point $\mathbf{x}$ must lie in the "shadow" of $\mathbf{y}$ cast by the cone $-K$.</figcaption>
-             </figure>
-             <figure style="text-align: center; flex: 1; min-width: 280px;">
-               <img src="assets/matrix-inequality-cone.png"
-                    alt="Matrix inequality ordering"
-                    style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-               <figcaption><i>Figure 9:</i> Partial ordering in the PSD cone. $A \preceq B$ means $B-A$ is in the PSD cone.</figcaption>
-             </figure>
-        </div>
-
-        <div class="insight">
-             <h4>Minimum vs. Minimal</h4>
-             <p>Because the ordering is partial, we distinguish between a <b>minimum</b> element (smaller than everyone, e.g., the origin in $\mathbb{R}^n_+$) and a <b>minimal</b> element (nothing is smaller than it, but it might not compare to everyone).</p>
-             <figure style="text-align: center; margin: 24px 0;">
-                  <img src="assets/minimum-vs-minimal.png"
-                       alt="Minimum vs minimal elements"
-                       style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-                  <figcaption><i>Figure 10:</i> Left: Minimum element (unique). Right: Minimal elements (red boundary). In vector optimization (Pareto optimality), we seek minimal elements.</figcaption>
-             </figure>
-        </div>
-      </section>
-
-      <section class="section-card" id="section-2">
-        <h2>2. Dual Cones and Duality</h2>
-
-        <h3>2.1 The Dual Cone</h3>
-
-        <p>The <a href="javascript:void(0)" class="definition-link">dual cone</a> of a cone $K$ is the set of all vectors making a non-obtuse angle with every vector in $K$:</p>
+</div>
+<div class="example-box">
+<h4>Example 4.1: Two-Asset Portfolios (Risk vs. Return)</h4>
+<p>An investor allocates one unit of capital between a bond and an equity fund, $x = (\theta, 1-\theta)$ with $\theta \in [0,1]$, and is judged on $f(x) = (\text{risk}(x), -\text{return}(x))$ ordered by $K = \mathbb{R}^2_+$, so that $f(y) \preceq_K f(x)$ means "no more risk and no less return". The bond has (standard deviation, expected return) equal to $(5\%, 3\%)$ and the fund $(20\%, 12\%)$; assuming the two move together, the attainable set is the segment</p>
+<p>$$ \mathcal{A} = \{(\sigma(\theta), \rho(\theta)) : \theta \in [0,1]\}, \qquad \sigma(\theta) = 0.05\theta + 0.20(1-\theta), \quad \rho(\theta) = 0.03\theta + 0.12(1-\theta). $$</p>
+<p>Eliminating $\theta$ gives the frontier line $\sigma = \tfrac{5}{3}\rho$ for $\rho \in [3\%, 12\%]$: one extra point of return costs $\tfrac{5}{3}$ points of risk, and no other (risk, return) pair is attainable.</p>
+<p><b>Verdict.</b> The equal-weight portfolio $\theta = \tfrac12$ has $(\sigma, \rho) = (12.5\%, 7.5\%)$ and is Pareto optimal: any $\theta &lt; \tfrac12$ raises the return only by pushing risk above $12.5\%$, and any $\theta &gt; \tfrac12$ lowers the risk only by pulling the return below $7.5\%$. Since the frontier is a straight segment, every $\theta \in [0,1]$ is Pareto optimal. The obvious "medium" candidate — $10\%$ risk with $8\%$ return — is <b>not attainable</b>: on the frontier $10\%$ risk buys only $6\%$ return. Scalarizing with $w &gt; 0$ minimizes $w_1\sigma - w_2\rho$, which along the frontier equals $\rho(\tfrac{5}{3}w_1 - w_2)$: the minimizer is the bond when $\tfrac{5}{3}w_1 &gt; w_2$, the fund when $\tfrac{5}{3}w_1 &lt; w_2$, and the whole segment only when $\tfrac{5}{3}w_1 = w_2$. A fixed positive weight vector therefore reaches an interior Pareto point only if it is aligned with the frontier slope: the weights encode the trade-off, they do not remove it.</p>
+</div>
+<p><b>Dominated vs. Pareto optimal.</b> A point $\mathbf{x}$ is <b>dominated</b> if some feasible $\mathbf{y}$ has $f(\mathbf{y}) \preceq_K f(\mathbf{x})$ with $f(\mathbf{y}) \neq f(\mathbf{x})$, i.e. it is no better in any objective and strictly better in at least one; the Pareto optimal points are exactly the non-dominated ones. When objectives genuinely conflict, no ordering decides between the undominated points, and a decision-maker has to choose along the frontier by preference or by weights.</p>
+<p><b>Connection to Standard Optimization:</b> For $K = \mathbb{R}^n_+$ (component-wise ordering), this recovers standard multi-objective optimization. Scalarization (forming $\sum w_i f_i(x)$ with <b>$w &gt; 0$</b>) produces Pareto optimal points as the weights vary. The strictness matters: weights with $w_i \ge 0$ and some $w_i = 0$ certify only <i>weakly</i> efficient points, and the converse statement — every Pareto point is optimal for some weights — needs convexity of the attainable set as well (compare P8.11).</p>
+<div class="row" style="display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap;">
+<figure style="text-align: center; flex: 1; min-width: 280px;">
+<img alt="Visualizing generalized inequality" src="../../static/assets/generated/generalized-inequality-cone.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 8:</i> Visualizing $\mathbf{x} \preceq_K \mathbf{y}$. The point $\mathbf{x}$ must lie in the "shadow" of $\mathbf{y}$ cast by the cone $-K$.</figcaption>
+</figure>
+<figure style="text-align: center; flex: 1; min-width: 280px;">
+<img alt="Matrix inequality ordering" src="../../static/assets/generated/matrix-inequality-cone.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 9:</i> Partial ordering in the PSD cone. $A \preceq B$ means $B-A$ is in the PSD cone.</figcaption>
+</figure>
+</div>
+<p><b>Minimum vs. minimal.</b> Because the ordering is partial, a <b>minimum</b> element (smaller than every other point, such as the origin in $\mathbb{R}^n_+$) has to be distinguished from a <b>minimal</b> element (no point is smaller than it, although it need not compare with every point). Vector optimization asks for minimal elements; that is what Pareto optimality names.</p>
+<figure style="text-align: center; margin: 24px 0;">
+<img alt="Minimum vs minimal elements" src="../../static/assets/generated/minimum-vs-minimal.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 10:</i> Left: Minimum element (unique). Right: Minimal elements (red boundary). In vector optimization (Pareto optimality), we seek minimal elements.</figcaption>
+</figure>
+</section>
+<section class="section-card" id="section-2">
+<h2>2. Dual Cones and Duality</h2>
+<h3>2.1 The Dual Cone</h3>
+<p>The <a class="definition-link" href="javascript:void(0)">dual cone</a> of a cone $K$ is the set of all vectors making a non-obtuse angle with every vector in $K$:</p>
         $$
         K^* = \{y \in \mathbb{R}^n \mid y^\top x \ge 0 \ \forall x \in K\}
         $$
 
         <div class="example-box">
-          <h4>Example 4.2: 2D Wedges</h4>
-          <p>Consider a cone $K$ in $\mathbb{R}^2$ spanned by two vectors $v_1 = (1, 0)$ and $v_2 = (1, 1)$. This is a $45^\circ$ wedge.
+<h4>Example 4.2: 2D Wedges</h4>
+<p>Consider a cone $K$ in $\mathbb{R}^2$ spanned by two vectors $v_1 = (1, 0)$ and $v_2 = (1, 1)$. This is a $45^\circ$ wedge.
           <br>The dual cone $K^*$ consists of all $y$ such that $y^\top v_1 \ge 0$ and $y^\top v_2 \ge 0$.
           <br>$\bullet$ $y^\top (1, 0) \ge 0 \implies y_1 \ge 0$.
           <br>$\bullet$ $y^\top (1, 1) \ge 0 \implies y_1 + y_2 \ge 0$.
           <br>This dual wedge is spanned by $(0, 1)$ (normal to $v_1$) and $(1, -1)$ (normal to $v_2$). Notice the angular relationship: if $K$ is "thin", $K^*$ is "fat".
           </p>
-        </div>
-
-        <div class="insight">
-          <h4>Why Dual Cones Matter</h4>
-          <p>The dual cone is the geometric equivalent of <b>non-negative Lagrange multipliers</b>.
-          <br>In linear programming ($x \ge 0$), the dual variables must be non-negative ($y \ge 0$).
-          <br>In conic programming ($x \in K$), the dual variables must live in the dual cone ($y \in K^*$).
-          <br>This generalized non-negativity is what allows us to define valid lower bounds in duality theory.</p>
-        </div>
-
-        <p><b>Geometric Intuition (Non-Negative Normals):</b> If $K$ is the set of "allowable directions," $K^*$ is the set of "allowable gradients" that don't decrease the objective as you move along $K$. It generalizes the concept of the non-negative orthant. If $K$ is a "sharp" cone (pointed), $K^*$ is a "wide" cone (solid). If $K$ is a subspace (flat), $K^*$ is its orthogonal complement (normal).</p>
-        <p>The dual cone $K^*$ is always a closed convex cone, regardless of whether $K$ is convex or closed.</p>
-
-        <div class="theorem-box">
-          <h4>Theorem (Bipolar Theorem)</h4>
-          <p>If $K$ is a convex cone, then its second dual (bipolar) is its closure:</p>
+</div>
+<p>Why keep the dual cone around? It is the geometric form of <b>non-negative Lagrange multipliers</b>: where an LP constraint $x \ge 0$ forces dual variables $y \ge 0$, a conic constraint $x \in K$ forces $y \in K^*$, and that generalized non-negativity is what makes a dual lower bound valid (<a href="../09-duality/index.html">Lecture 09</a>). Read $K$ as the set of "allowable directions" — more output, less cost, lower risk. Then $K^*$ is the set of "allowable gradients", equivalently of price vectors that assign non-negative value to every improvement: $\mathbf{y} \in K^*$ exactly when the halfspace $\{\mathbf{x} : \mathbf{y}^\top \mathbf{x} \ge 0\}$ contains the whole cone, so in 2D the dual of a wedge is the wedge of normals that still make an acute angle with every direction of $K$. The consequence duality uses is that a dual weight turns vector dominance into a scalar inequality: $\mathbf{x} \preceq_K \mathbf{y}$ implies $\mathbf{w}^\top \mathbf{x} \le \mathbf{w}^\top \mathbf{y}$ for every $\mathbf{w} \in K^*$.</p>
+<p>The size heuristics are conditional rather than automatic: if $K$ is closed and pointed then $K^*$ is solid, if $\mathrm{int}\,K \ne \emptyset$ then $K^*$ is pointed (P4.7), and if $K$ is a subspace then $K^* = K^\perp$ (P4.1).</p>
+<p>The dual cone $K^*$ is always a closed convex cone, regardless of whether $K$ is convex or closed.</p>
+<div class="theorem-box">
+<h4>Theorem (Bipolar Theorem)</h4>
+<p>If $K$ is a convex cone, then its second dual (bipolar) is its closure:</p>
           $$ K^{**} = \mathrm{cl}(K) $$
           <p>Consequently, if $K$ is a <b>closed convex cone</b>, then $K^{**} = K$. This is the "reflexive" property of cones, analogous to $(V^\perp)^\perp = V$ for subspaces. For the proof involving the separating hyperplane theorem, see <a href="#section-appendix">Appendix A.1</a>.</p>
-        </div>
-
-        <div class="insight">
-          <h4>The Dual Cone Construction Kit</h4>
-          <p>How do you find the dual of a complex cone? Use these calculus rules (valid for closed convex cones):</p>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Operation</th>
-                <th>Primal Cone $K$</th>
-                <th>Dual Cone $K^*$</th>
-                <th>Intuition</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>Intersection</b></td>
-                <td>$K_1 \cap K_2$</td>
-                <td>$K_1^* + K_2^*$</td>
-                <td>Dual of AND is OR (Minkowski sum).</td>
-              </tr>
-              <tr>
-                <td><b>Sum</b></td>
-                <td>$K_1 + K_2$</td>
-                <td>$K_1^* \cap K_2^*$</td>
-                <td>Dual of OR is AND.</td>
-              </tr>
-              <tr>
-                <td><b>Linear Map</b></td>
-                <td>$A(K) = \{Ax \mid x \in K\}$</td>
-                <td>$(A^\top)^{-1}(K^*) = \{y \mid A^\top y \in K^*\}$</td>
-                <td>Linear maps act as inverse transpose on duals.</td>
-              </tr>
-              <tr>
-                <td><b>Inverse Map</b></td>
-                <td>$A^{-1}(K) = \{x \mid Ax \in K\}$</td>
-                <td>$A^\top (K^*) = \{A^\top y \mid y \in K^*\}$</td>
-                <td>(assuming $A$ has full range).</td>
-              </tr>
-              <tr>
-                <td><b>Product</b></td>
-                <td>$K_1 \times K_2$</td>
-                <td>$K_1^* \times K_2^*$</td>
-                <td>Component-wise duality.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-      <h4>The Polar Cone</h4>
-      <p>The <a href="javascript:void(0)" class="definition-link">polar cone</a> is the negative of the dual cone:</p>
-      $$ K^\circ = -K^* = \{\mathbf{y} \in \mathbb{R}^n \mid \mathbf{y}^\top \mathbf{x} \le 0 \ \forall \mathbf{x} \in K\} $$
-      <p>It contains all vectors making an obtuse angle with $K$. It is related to the normal cone at the origin: $K^\circ = N_K(0)$ for a convex cone $K$.</p>
-
-      <h4>Geometric Normal Cones</h4>
-      <p>For a general closed convex set $C$ and a point $\mathbf{x} \in C$, the <b>normal cone</b> $N_C(\mathbf{x})$ is the set of outward directions:</p>
-      $$ N_C(\mathbf{x}) = \{\mathbf{g} \in \mathbb{R}^n \mid \mathbf{g}^\top(\mathbf{y} - \mathbf{x}) \le 0 \ \forall \mathbf{y} \in C\} $$
-      <p>This generalizes the gradient of constraints. If $C$ is defined by smooth inequalities $f_i(\mathbf{x}) \le 0$, the normal cone is the cone generated by the gradients of the active constraints.</p>
-
-        <div class="theorem-box">
-          <h4>Subgradients via Epigraphs</h4>
-          <p>This normal cone geometry is exactly where subgradients come from.
-          <br>Let $f: \mathbb{R}^n \to \mathbb{R}$ be convex. A vector $g$ is a <b>subgradient</b> at $x_0$ if $(g, -1)$ is a normal to the epigraph of $f$ at $(x_0, f(x_0))$.
-          $$ (g, -1)^\top (x - x_0, t - f(x_0)) \le 0 \quad \forall (x, t) \in \mathrm{epi}(f) $$
-          Expanding this gives $g^\top (x-x_0) - (t - f(x_0)) \le 0 \implies t \ge f(x_0) + g^\top (x-x_0)$.
-          Since $t \ge f(x)$, we recover the subgradient inequality $f(x) \ge f(x_0) + g^\top(x-x_0)$.</p>
-        </div>
-
-        <div class="intuition-box">
-          <p><b>Geometric test:</b> A vector $\mathbf{y}$ is in $K^*$ if it can serve as an "outward normal" at the origin: the halfspace $\{\mathbf{x} \mid \mathbf{y}^\top \mathbf{x} \ge 0\}$ contains the cone $K$. In 2D, if $K$ is a wedge, then $K^*$ is the wedge of normals that still form an acute angle with every direction in $K$.</p>
-        </div>
-
-        <div class="interpretation-box">
-          <p><b>Prices/supporting weights:</b> If $K$ represents "nonnegative" directions (improvements), then $K^*$ is the set of linear functionals that assign <i>nonnegative value</i> to every improvement: $\mathbf{y}^\top \mathbf{x} \ge 0$ for all $\mathbf{x}\in K$. A key consequence used later in duality is: if $\mathbf{x} \preceq_K \mathbf{y}$ then $\mathbf{w}^\top \mathbf{x} \le \mathbf{w}^\top \mathbf{y}$ for every $\mathbf{w} \in K^*$ (dual cone weights turn vector dominance into scalar inequalities).</p>
-        </div>
-
-        <figure style="text-align: center; margin: 24px 0;">
-             <img src="assets/dual-cone-geometry.png"
-                  alt="Geometry of primal and dual cones"
-                  style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-             <figcaption><i>Figure 11:</i> The dual cone $K^*$ (red) consists of vectors that make an angle $\le 90^\circ$ with every vector in $K$ (blue).</figcaption>
-        </figure>
-
-        <div class="theorem-box">
-            <h4>Important Dualities</h4>
-            <ul>
-                <li>$\mathbb{R}^n_+$ is <b>self-dual</b>: $(\mathbb{R}^n_+)^* = \mathbb{R}^n_+$</li>
-                <li>$\mathbb{S}^n_+$ is <b>self-dual</b>: $(\mathbb{S}^n_+)^* = \mathbb{S}^n_+$ (under trace inner product). This property is crucial for the symmetry of primal and dual <b>Semidefinite Programs</b> (<a href="../09-duality/index.html">Lecture 09</a>).</li>
-                <li>$\mathcal{Q}^{n+1}$ is <b>self-dual</b>: $(\mathcal{Q}^{n+1})^* = \mathcal{Q}^{n+1}$</li>
-                <li>$(L_p \text{ norm cone})^* = L_q \text{ norm cone}$ where $1/p + 1/q = 1$.</li>
-            </ul>
-        </div>
-        
-        <div class="insight">
-          <h4>Why the PSD Cone is the "King of Cones"</h4>
-          <p>The Positive Semidefinite (PSD) cone $\mathbb{S}^n_+$ is a universe in itself.
-          <ul>
-            <li>It contains the non-negative orthant (diagonal matrices).</li>
-            <li>It contains the second-order cone (via Schur complement).</li>
-            <li>It allows us to model eigenvalues, singular values, and polynomials.</li>
-          </ul>
-          Its self-duality ($\mathrm{tr}(XY) \ge 0 \iff X, Y \succeq 0$) is the reason why SDPs have such symmetric primal-dual theories. Understanding the geometry of $\mathbb{S}^n_+$ is the key to advanced optimization.</p>
-        </div>
-
-        <p>The self-duality of the SOC is proven by using Cauchy-Schwarz to show the cone is contained in its dual, and constructing specific test vectors to show the reverse inclusion. See <a href="#section-appendix">Appendix A.3</a>.</p>
-
-        <p>For the PSD cone, self-duality is proven using the Cholesky factorization and rank-1 test matrices. See <a href="#section-appendix">Appendix A.4</a>.</p>
-
-        <div class="row" style="display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap;">
-             <figure style="text-align: center; flex: 1; min-width: 280px;">
-               <img src="assets/self-dual-cones.png"
-                    alt="The three major self-dual cones"
-                    style="max-width: 800px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-               <figcaption><i>Figure 12:</i> The Big Three self-dual cones: Nonnegative Orthant, Second-Order Cone, and PSD Cone.</figcaption>
-             </figure>
-             <figure style="text-align: center; flex: 1; min-width: 280px;">
-               <img src="assets/dual-norm-cones.png"
-                    alt="Dual relationship between L1 and L-infinity cones"
-                    style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-               <figcaption><i>Figure 13:</i> Duality of Norm Cones: The dual of the $L_1$ cone is the $L_\infty$ cone.</figcaption>
-             </figure>
-        </div>
-
-        <h3>2.2 Dual Norms: The Shadow Ruler</h3>
-        <p>A specific and crucial application of duality is the concept of a <b>dual norm</b>. Just as dual cones define allowable gradients, dual norms define the "worst-case" alignment of a vector with the unit ball.</p>
-
-        <p>For any norm $\|\cdot\|$ on $\mathbb{R}^n$, its dual norm $\|\cdot\|_*$ is defined by:</p>
+<p><b>Where this is proved.</b> The argument separates $x$ from $\mathrm{cl}(K)$ by a strict separating hyperplane, which is the subject of <a href="#section-3">§3</a>; read the two sections in either order, but note that §2 needs nothing beyond that one separation, while <a href="#section-3">§3.1</a> states the general theorems with the hypotheses they actually require.</p>
+</div>
+<div class="insight">
+<h4>The Dual Cone Construction Kit</h4>
+<p>How do you find the dual of a complex cone? Use these calculus rules (valid for closed convex cones):</p>
+<table class="data-table">
+<thead>
+<tr>
+<th>Operation</th>
+<th>Primal Cone $K$</th>
+<th>Dual Cone $K^*$</th>
+<th>Intuition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><b>Intersection</b></td>
+<td>$K_1 \cap K_2$</td>
+<td>$\mathrm{cl}(K_1^* + K_2^*)$</td>
+<td>Dual of AND is OR: a Minkowski sum, followed by closure (see P4.11 and &sect;2.3(a)).</td>
+</tr>
+<tr>
+<td><b>Sum</b></td>
+<td>$K_1 + K_2$</td>
+<td>$K_1^* \cap K_2^*$</td>
+<td>Dual of OR is AND.</td>
+</tr>
+<tr>
+<td><b>Linear Map</b></td>
+<td>$A(K) = \{Ax \mid x \in K\}$</td>
+<td>$(A^\top)^{-1}(K^*) = \{y \mid A^\top y \in K^*\}$</td>
+<td>Linear maps act as inverse transpose on duals.</td>
+</tr>
+<tr>
+<td><b>Inverse Map</b></td>
+<td>$A^{-1}(K) = \{x \mid Ax \in K\}$</td>
+<td>$A^\top (K^*) = \{A^\top y \mid y \in K^*\}$</td>
+<td>(assuming $A$ has full range).</td>
+</tr>
+<tr>
+<td><b>Product</b></td>
+<td>$K_1 \times K_2$</td>
+<td>$K_1^* \times K_2^*$</td>
+<td>Component-wise duality.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4>Polar Cones and Normal Cones</h4>
+<p>The <a class="definition-link" href="javascript:void(0)">polar cone</a> is the negative of the dual cone,
+      $$ K^\circ = -K^* = \{\mathbf{y} \in \mathbb{R}^n \mid \mathbf{y}^\top \mathbf{x} \le 0 \ \forall \mathbf{x} \in K\}, $$
+      the vectors making an obtuse angle with every direction in $K$. For a general closed convex set $C$ and a point $\mathbf{x} \in C$, the <b>normal cone</b> is
+      $$ N_C(\mathbf{x}) = \{\mathbf{g} \in \mathbb{R}^n \mid \mathbf{g}^\top(\mathbf{y} - \mathbf{x}) \le 0 \ \forall \mathbf{y} \in C\}, $$
+      the outward directions blocked by the boundary; when $C$ is cut out by smooth inequalities $f_i \le 0$ it is the cone generated by the gradients of the active constraints. The polar cone is the special case $K^\circ = N_K(0)$, and both are the dual-cone reading of §2.1 with the sign flipped.</p>
+<p><b>Forward pointer (Lecture 05).</b> The normal cone is also where <b>subgradients</b> come from. For a convex $f: \mathbb{R}^n \to \mathbb{R}$, a vector $g$ is a subgradient at $x_0$ exactly when $(g, -1)$ is normal to the epigraph at $(x_0, f(x_0))$:
+      $$ (g, -1)^\top (x - x_0, t - f(x_0)) \le 0 \quad \forall (x, t) \in \mathrm{epi}(f). $$
+      Expanding gives $g^\top (x-x_0) - (t - f(x_0)) \le 0$, i.e. $t \ge f(x_0) + g^\top(x-x_0)$, and because $t \ge f(x)$ on the epigraph the tightest statement is the subgradient inequality $f(x) \ge f(x_0) + g^\top(x-x_0)$. We only record the link: <a href="../05-convex-functions-basics/index.html">Lecture 05</a> defines and uses subgradients, and nothing in this lecture depends on them.</p>
+<figure style="text-align: center; margin: 24px 0;">
+<img alt="Geometry of primal and dual cones" src="../../static/assets/generated/dual-cone-geometry.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 11:</i> The dual cone $K^*$ (red) consists of vectors that make an angle $\le 90^\circ$ with every vector in $K$ (blue).</figcaption>
+</figure>
+<div class="theorem-box">
+<h4>Important Dualities</h4>
+<ul>
+<li>$\mathbb{R}^n_+$ is <b>self-dual</b>: $(\mathbb{R}^n_+)^* = \mathbb{R}^n_+$</li>
+<li>$\mathbb{S}^n_+$ is <b>self-dual</b>: $(\mathbb{S}^n_+)^* = \mathbb{S}^n_+$ (under trace inner product). This self-duality is what gives primal and dual <b>Semidefinite Programs</b> matching PSD-cone structure (<a href="../09-duality/index.html">Lecture 09</a>).</li>
+<li>$\mathcal{Q}^{n+1}$ is <b>self-dual</b>: $(\mathcal{Q}^{n+1})^* = \mathcal{Q}^{n+1}$</li>
+<li>$(L_p \text{ norm cone})^* = L_q \text{ norm cone}$ where $1/p + 1/q = 1$.</li>
+</ul>
+</div>
+<p><b>Why the PSD cone appears throughout conic optimization.</b> The positive-semidefinite cone $\mathbb{S}^n_+$ contains the nonnegative orthant as its diagonal slice, and it represents second-order-cone constraints through Schur complements, so eigenvalue bounds, matrix norms and many polynomial certificates are all PSD-representable. Its self-duality means
+$$Y\in\mathbb S_+^n \iff \operatorname{tr}(XY)\ge0\quad\text{for every }X\in\mathbb S_+^n,$$
+not that a single nonnegative trace product forces both factors to be PSD. This dual characterization is one reason primal and dual semidefinite programs have closely matched cone structure.</p>
+<p>The self-duality of the SOC is proven by using Cauchy-Schwarz to show the cone is contained in its dual, and constructing specific test vectors to show the reverse inclusion. See <a href="#section-appendix">Appendix A.3</a>.</p>
+<p>For the PSD cone, self-duality is proven using the Cholesky factorization and rank-1 test matrices. See <a href="#section-appendix">Appendix A.4</a>.</p>
+<div class="row" style="display: flex; gap: 20px; justify-content: center; margin: 24px 0; flex-wrap: wrap;">
+<figure style="text-align: center; flex: 1; min-width: 280px;">
+<img alt="The three major self-dual cones" src="../../static/assets/generated/self-dual-cones.svg" style="max-width: 800px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 12:</i> The Big Three self-dual cones: Nonnegative Orthant, Second-Order Cone, and PSD Cone.</figcaption>
+</figure>
+<figure style="text-align: center; flex: 1; min-width: 280px;">
+<img alt="Dual relationship between L1 and L-infinity cones" src="../../static/assets/generated/dual-norm-cones.svg" style="max-width: 600px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 13:</i> Duality of Norm Cones: The dual of the $L_1$ cone is the $L_\infty$ cone.</figcaption>
+</figure>
+</div>
+<h3>2.2 Dual Norms: The Shadow Ruler</h3>
+<p>A direct application of cone/functional duality is the <b>dual norm</b>. Just as dual cones define allowable gradients, dual norms define the "worst-case" alignment of a vector with the unit ball.</p>
+<p>For any norm $\|\cdot\|$ on $\mathbb{R}^n$, its dual norm $\|\cdot\|_*$ is defined by:</p>
         $$ \|u\|_* = \sup_{\|x\| \le 1} u^\top x $$
         <p>This is exactly the support function of the primal unit ball evaluated at $u$.</p>
-
-        <div class="proof-box">
-          <h4>Proof: The Dual Norm is a Norm</h4>
-          <div class="proof-step">
-            <strong>1. Definiteness:</strong> $\|u\|_* \ge u^\top 0 = 0$. If $\|u\|_*=0$, then $u^\top x=0$ for all $\|x\|\le 1$. By scaling, $u^\top y=0$ for all $y$, so $u=0$.
+<div class="proof-box">
+<h4>Proof: The Dual Norm is a Norm</h4>
+<div class="proof-step">
+<strong>1. Definiteness:</strong> $\|u\|_* \ge u^\top 0 = 0$. If $\|u\|_*=0$, then $u^\top x=0$ for all $\|x\|\le 1$. By scaling, $u^\top y=0$ for all $y$, so $u=0$.
           </div>
-          <div class="proof-step">
-            <strong>2. Homogeneity:</strong> $\|\alpha u\|_* = \sup_{x \in B} (\alpha u)^\top x$. If $\alpha \ge 0$, $\alpha \sup u^\top x = \alpha \|u\|_*$. If $\alpha < 0$, let $\alpha = -|\alpha|$. $\sup (-|\alpha|u)^\top x = |\alpha| \sup u^\top (-x)$. Since the unit ball is symmetric, $\{-x : x \in B\} = B$, so this equals $|\alpha| \|u\|_*$.
+<div class="proof-step">
+<strong>2. Homogeneity:</strong> $\|\alpha u\|_* = \sup_{x \in B} (\alpha u)^\top x$. If $\alpha \ge 0$, $\alpha \sup u^\top x = \alpha \|u\|_*$. If $\alpha &lt; 0$, let $\alpha = -|\alpha|$. $\sup (-|\alpha|u)^\top x = |\alpha| \sup u^\top (-x)$. Since the unit ball is symmetric, $\{-x : x \in B\} = B$, so this equals $|\alpha| \|u\|_*$.
           </div>
-          <div class="proof-step">
-            <strong>3. Triangle Inequality:</strong> $\|u+v\|_* = \sup_{x \in B} (u+v)^\top x \le \sup_{x \in B} u^\top x + \sup_{x \in B} v^\top x = \|u\|_* + \|v\|_*$.
+<div class="proof-step">
+<strong>3. Triangle Inequality:</strong> $\|u+v\|_* = \sup_{x \in B} (u+v)^\top x \le \sup_{x \in B} u^\top x + \sup_{x \in B} v^\top x = \|u\|_* + \|v\|_*$.
           </div>
-        </div>
-
-        <div class="theorem-box">
-          <h4>Properties of Dual Norms</h4>
-          <ol>
-            <li><b>Generalized Hölder Inequality:</b> For any $u, x$:
+</div>
+<div class="theorem-box">
+<h4>Properties of Dual Norms</h4>
+<ol>
+<li><b>Generalized Hölder Inequality:</b> For any $u, x$:
               $$ u^\top x \le \|u\|_* \|x\| $$
               <i>Proof:</i> If $x \neq 0$, let $z = x/\|x\|$. Then $\|z\|=1$. By definition, $u^\top z \le \|u\|_*$. Multiplying by $\|x\|$ gives $u^\top x \le \|u\|_* \|x\|$.
             </li>
-            <li><b>Dual Ball is Polar:</b> The unit ball of the dual norm is the polar of the primal unit ball:
+<li><b>Dual Ball is Polar:</b> The unit ball of the dual norm is the polar of the primal unit ball:
               $$ \{u : \|u\|_* \le 1\} = \{x : \|x\| \le 1\}^\circ $$
             </li>
-            <li><b>Dual of Dual:</b> The dual of the dual norm is the primal norm: $(\|\cdot\|_* )_* = \|\cdot\|$.</li>
-          </ol>
-        </div>
-
-        <h4>Calculated Dual Pairs (with explicit maximizers)</h4>
-        <ul>
-          <li><b>$\ell_2$ is self-dual:</b> $\|\cdot\|_{2,*} = \|\cdot\|_2$.
+<li><b>Dual of Dual:</b> The dual of the dual norm is the primal norm: $(\|\cdot\|_* )_* = \|\cdot\|$.</li>
+</ol>
+</div>
+<h4>Calculated Dual Pairs (with explicit maximizers)</h4>
+<ul>
+<li><b>$\ell_2$ is self-dual:</b> $\|\cdot\|_{2,*} = \|\cdot\|_2$.
             <br><i>Maximizer:</i> For $u \neq 0$, choose $x = u/\|u\|_2$. Then $u^\top x = \|u\|_2$.
           </li>
-          <li><b>$\ell_1$ dual is $\ell_\infty$:</b> $\|\cdot\|_{1,*} = \|\cdot\|_\infty$.
+<li><b>$\ell_1$ dual is $\ell_\infty$:</b> $\|\cdot\|_{1,*} = \|\cdot\|_\infty$.
             <br><i>Maximizer:</i> To maximize $u^\top x$ subject to $\sum |x_i| \le 1$, we put all weight on the index $k$ where $|u_k|$ is maximal. Choose $x = \text{sign}(u_k) e_k$. Then $u^\top x = |u_k| = \|u\|_\infty$.
           </li>
-          <li><b>$\ell_\infty$ dual is $\ell_1$:</b> $\|\cdot\|_{\infty,*} = \|\cdot\|_1$.
+<li><b>$\ell_\infty$ dual is $\ell_1$:</b> $\|\cdot\|_{\infty,*} = \|\cdot\|_1$.
             <br><i>Maximizer:</i> To maximize $u^\top x$ subject to $|x_i| \le 1$, we set $x_i = \text{sign}(u_i)$ for all $i$. Then $u^\top x = \sum u_i \text{sign}(u_i) = \sum |u_i| = \|u\|_1$.
           </li>
-        </ul>
-
-        <h3>2.3 Cone Operations</h3>
-        <p>Just as with convex sets, we can construct new cones from existing ones. This is particularly useful for modeling complex constraints in conic programming. Below we detail the primary operations and, crucially, how to compute their duals.</p>
-
-        <h4>(a) Intersection</h4>
-        <p>The intersection of any collection of cones is a cone. If the cones are convex, the intersection is a convex cone.</p>
+</ul>
+<h3>2.3 Cone Operations</h3>
+<p>Just as with convex sets, we can construct new cones from existing ones. This is particularly useful for modeling complex constraints in conic programming. Below we detail the primary operations and, crucially, how to compute their duals.</p>
+<h4>(a) Intersection</h4>
+<p>The intersection of any collection of cones is a cone. If the cones are convex, the intersection is a convex cone.</p>
         $$ K = \bigcap_{i \in I} K_i $$
         <p><b>Dual Property:</b> For closed convex cones, the dual of the intersection involves the Minkowski sum of the duals. However, this sum is not always closed, so we must take the closure:</p>
         $$ \left(\bigcap_{i} K_i\right)^* = \mathrm{cl}\left(\sum_{i} K_i^*\right) $$
-        <div class="intuition-box">
-          <h4>Why the closure?</h4>
-          <p>Consider two "ice cream" cones in $\mathbb{R}^3$ that intersect only at a line. Their duals are also ice cream cones. The sum of these two dual cones might effectively cover an open half-space plus some boundary, but miss a specific ray on the boundary. The closure operation ensures that the resulting set is mathematically closed (contains all its limit points), which is required for it to be a valid dual cone.</p>
-        </div>
-
-        <h4>(b) Cartesian Product (Direct Sum)</h4>
-        <p>The Cartesian product of cones $K_1 \subseteq \mathbb{R}^n$ and $K_2 \subseteq \mathbb{R}^m$ is a cone in the product space $\mathbb{R}^{n+m}$:</p>
+<p><b>Why the closure?</b> Consider two second-order cones in $\mathbb{R}^3$ that meet only in a line. Their duals are second-order cones too, and the sum of those two duals can cover an open half-space plus part of its boundary while still missing one ray of that boundary. The missing ray is a limit point, so the sum is not closed and cannot itself be a dual cone; taking the closure restores it.</p>
+<h4>(b) Cartesian Product (Direct Sum)</h4>
+<p>The Cartesian product of cones $K_1 \subseteq \mathbb{R}^n$ and $K_2 \subseteq \mathbb{R}^m$ is a cone in the product space $\mathbb{R}^{n+m}$:</p>
         $$ K = K_1 \times K_2 = \{(\mathbf{x}, \mathbf{y}) \mid \mathbf{x} \in K_1, \mathbf{y} \in K_2\} $$
         <p>This is the standard way to build complex problems from simple blocks. For example, a Semidefinite Program (SDP) might require variable $\mathbf{x}$ to be non-negative ($\mathbf{x} \in \mathbb{R}^n_+$) AND a matrix $S$ to be PSD ($S \in \mathbb{S}^k_+$). The solver treats this as a single variable $(\mathbf{x}, \mathrm{vec}(S))$ living in the product cone $\mathbb{R}^n_+ \times \mathbb{S}^k_+$.</p>
-        <p><b>Dual Property:</b> The dual of a product is simply the product of the duals:</p>
+<p><b>Dual Property:</b> The dual of a product is simply the product of the duals:</p>
         $$ (K_1 \times K_2)^* = K_1^* \times K_2^* $$
-        <p>This simplificity is why block-diagonal structure is so computationally efficient.</p>
-
-        <h4>(c) Minkowski Sum</h4>
-        <p>The Minkowski sum of two convex cones is defined as:</p>
+        <p>This simplicity is why block-diagonal structure is so computationally efficient.</p>
+<h4>(c) Minkowski Sum</h4>
+<p>The Minkowski sum of two convex cones is defined as:</p>
         $$ K_1 + K_2 = \{x + y \mid x \in K_1, y \in K_2\} $$
         <p><b>Dual Property:</b> The dual of the sum is the <b>intersection</b> of the duals:</p>
         $$ (K_1 + K_2)^* = K_1^* \cap K_2^* $$
         <p><b>Note:</b> Even if $K_1$ and $K_2$ are closed, their sum $K_1 + K_2$ might not be closed. This is a subtle topological issue that often necessitates "constraint qualifications" in duality theory. See <a href="#section-appendix">Appendix A.2</a> for the proof.</p>
-
-        <h4>(d) Linear Maps</h4>
-        <p>Let $A \in \mathbb{R}^{m \times n}$ be a linear map.</p>
-        <ul>
-            <li><b>Image of a Cone:</b> If $K \subseteq \mathbb{R}^n$ is a cone, its image $A(K) = \{Ax \mid x \in K\}$ is a cone in $\mathbb{R}^m$.
+<h4>(d) Linear Maps</h4>
+<p>Let $A \in \mathbb{R}^{m \times n}$ be a linear map.</p>
+<ul>
+<li><b>Image of a Cone:</b> If $K \subseteq \mathbb{R}^n$ is a cone, its image $A(K) = \{Ax \mid x \in K\}$ is a cone in $\mathbb{R}^m$.
             <br><b>Dual:</b> $(A(K))^* = (A^*)^{-1}(K^*) = \{y \mid A^\top y \in K^*\}$. (The preimage of the dual under the adjoint).</li>
-
-            <li><b>Inverse Image (Preimage):</b> If $K \subseteq \mathbb{R}^m$ is a cone, its preimage $A^{-1}(K) = \{x \in \mathbb{R}^n \mid Ax \in K\}$ is a cone in $\mathbb{R}^n$.
+<li><b>Inverse Image (Preimage):</b> If $K \subseteq \mathbb{R}^m$ is a cone, its preimage $A^{-1}(K) = \{x \in \mathbb{R}^n \mid Ax \in K\}$ is a cone in $\mathbb{R}^n$.
             <br>This operation creates <b>Linear Matrix Inequalities (LMIs)</b>. For example, if $K = \mathbb{S}^k_+$, then $A^{-1}(K)$ is the set of $x$ such that the matrix combination $\sum x_i A_i$ is PSD.</li>
-        </ul>
-
-        <div class="theorem-box">
-          <h4>Deep Dive: Dual of the Preimage (The Adjoint Rule)</h4>
-          <p>For the preimage cone $C = \{x \mid Ax \in K\}$, what is its dual $C^*$?
+</ul>
+<div class="theorem-box">
+<h4>Dual of the Preimage (The Adjoint Rule)</h4>
+<p>For the preimage cone $C = \{x \mid Ax \in K\}$, what is its dual $C^*$?
           <br>Ideally, we want:
           $$ (A^{-1}(K))^* = A^\top K^* = \{A^\top y \mid y \in K^*\} $$
           However, similar to intersection, the set $A^\top K^*$ (image of a closed cone) is not necessarily closed. The rigorous statement requires closure:</p>
           $$ (A^{-1}(K))^* = \mathrm{cl}(A^\top K^*) $$
-          <p><b>Constraint Qualifications:</b> If a condition like Slater's condition holds (e.g., there exists $x$ such that $Ax \in \mathrm{int}(K)$), then the closure is unnecessary, and we get the clean formula $(A^{-1}(K))^* = A^\top K^*$. This is equivalent to strong duality holding.</p>
-        </div>
-
-      </section>
-
-          <section class="section-card" id="section-3">
-      <h2>3. Separation and Supporting Hyperplanes</h2>
-      <p>These theorems form the geometric backbone of duality theory. They formalize the intuition that convex sets can be "separated" from points outside them and "supported" by planes at their boundaries.</p>
-
-      <h3>3.1 The Separating Hyperplane Theorem (Recap & Strict Separation)</h3>
-
-      <div class="insight">
-        <h4>Geometric Duality vs. Lagrangian Duality</h4>
-        <p>The "dual cone" $K^*$ is <b>GEOMETRIC duality</b>—sets related by inner products. This is distinct from (but related to!) the <b>LAGRANGIAN duality</b> you'll see in <a href="../09-duality/index.html">Lecture 09</a>, where primal/dual are optimization problems.
+          <p><b>Constraint qualification:</b> If the range of $A$ meets $\operatorname{int}K$ (for example, there exists $x$ with $Ax\in\operatorname{int}K$), standard finite-dimensional closedness results let us drop the closure and write $(A^{-1}(K))^*=A^\top K^*$. This is the same kind of regularity that later supports clean conic-duality statements, but it should not be read as a universal equivalence with strong duality for every optimization model.</p>
+</div>
+</section>
+<section class="section-card" id="section-3">
+<h2>3. Separation and Supporting Hyperplanes</h2>
+<p>These theorems form the geometric backbone of duality theory. They formalize the intuition that convex sets can be "separated" from points outside them and "supported" by planes at their boundaries.</p>
+<h3>3.1 Separation Theorems (Relative Interiors, Proper and Strict)</h3>
+<p><b>Geometric duality vs. Lagrangian duality.</b> The dual cone $K^*$ is <b>geometric</b> duality — sets related by inner products. It is not the <b>Lagrangian</b> duality of <a href="../09-duality/index.html">Lecture 09</a>, where primal and dual are optimization problems; the link is that the separation theorems of §3 (geometry) are what make strong duality theorems (optimization) work, so every Lagrange multiplier is a separating hyperplane in disguise.
         <br>The connection: <b>separation theorems</b> (geometric) underlie <b>strong duality theorems</b> (optimization). Every time you use a Lagrange multiplier, you are implicitly finding a separating hyperplane.</p>
-      </div>
-
-      <p>As introduced in <a href="../03-convex-sets-geometry/index.html">Lecture 03</a>, any two disjoint convex sets can be separated by a hyperplane. In this lecture, we deepen this result by focusing on <b>strict separation</b>, which is the engine behind strong duality.</p>
-
-      <div class="theorem-box">
-        <h4>Theorem (Strict Separation)</h4>
-        <p>Let $C, D \subseteq \mathbb{R}^n$ be disjoint convex sets. If $C$ is <b>closed</b> and $D$ is <b>compact</b> (closed and bounded), then there exists a hyperplane that <b>strictly separates</b> them. Specifically, there exist $a \in \mathbb{R}^n \setminus \{0\}$ and $b \in \mathbb{R}$ such that:</p>
+<p>As introduced in <a href="../03-convex-sets-geometry/index.html">Lecture 03</a>, separation is what turns convex geometry into certificates of optimality. The hypotheses decide which conclusion you get, so this lecture states them explicitly. The right hypothesis for sets that are not full-dimensional is the <b>relative interior</b> $\mathrm{ri}\,C$: the interior of $C$ relative to its affine hull $\mathrm{aff}(C)$. A segment in the plane, or a face of a polyhedron, has empty interior in $\mathbb{R}^n$ but a perfectly good relative interior, so $\mathrm{ri}$ is the notion that makes separation theorems work for flat sets.</p>
+<div class="theorem-box">
+<h4>Theorem (Proper Separation)</h4>
+<p>Let $C, D \subseteq \mathbb{R}^n$ be non-empty convex sets with $\mathrm{ri}\,C \cap \mathrm{ri}\,D = \emptyset$. Then there exist $a \in \mathbb{R}^n \setminus \{0\}$ and $b \in \mathbb{R}$ such that</p>
+        $$ a^\top x \le b \le a^\top y \quad \text{for all } x \in C,\ y \in D, $$
+        <p>and the separation is <b>proper</b>: the two sets are not both contained in the hyperplane $\{z \mid a^\top z = b\}$. The sets $C$ and $D$ themselves may intersect — only their relative interiors must be disjoint. This is the form used in §3.2 below, where the objective level set and the feasible set meet at the optimal point $x^\star$. It follows from the projection argument applied to $C - D$ at the origin, since $\mathrm{ri}(C - D) = \mathrm{ri}\,C - \mathrm{ri}\,D$ does not contain $0$; the strict form below is proved in <a href="#section-appendix">Appendix A.5</a>.</p>
+</div>
+<div class="theorem-box">
+<h4>Theorem (Strict Separation)</h4>
+<p>Let $C, D \subseteq \mathbb{R}^n$ be non-empty <b>convex</b> sets with $C \cap D = \emptyset$. If $C$ is <b>closed</b> and $D$ is <b>compact</b> (closed and bounded), then there exists a hyperplane that <b>strictly separates</b> them. Specifically, there exist $a \in \mathbb{R}^n \setminus \{0\}$ and $b \in \mathbb{R}$ such that:</p>
         $$
-        \sup_{x \in C} a^\top x < b < \inf_{y \in D} a^\top y
+        \sup_{x \in C} a^\top x &lt; b &lt; \inf_{y \in D} a^\top y
         $$
         <p>This means there is a "gap" of positive width between the sets. The constructive proof relies on projecting the origin onto the Minkowski difference $S = C - D$. See <a href="#section-appendix">Appendix A.5</a>.</p>
-      </div>
-
-      <h3>3.2 Supporting Hyperplanes (The Skeleton)</h3>
-      <p>This is the deep geometric backbone of optimization.</p>
-      <div class="theorem-box">
-        <h4>Supporting Hyperplane Theorem</h4>
-        <p>A hyperplane $H = \{x \mid a^\top x = \alpha\}$ <b>supports</b> a set $C$ at a point $x_0 \in \partial C$ if:
-        <ol>
-            <li>$x_0$ lies on the hyperplane ($a^\top x_0 = \alpha$).</li>
-            <li>The entire set $C$ lies in one of the halfspaces defined by $H$ (e.g., $a^\top x \le \alpha$ for all $x \in C$).</li>
-        </ol>
-        <b>Key Fact:</b> If $C$ is convex, then <i>every</i> point on its boundary has at least one supporting hyperplane.</p>
-      </div>
-
-      <p><b>Optimality Connection:</b> In optimization, we usually minimize $f_0(x)$ over a convex set $\mathcal{F}$.
-      <br>At the optimal point $x^\star$, the level set $\{x \mid f_0(x) \le p^\star\}$ and the feasible set $\mathcal{F}$ touch but do not overlap (their interiors are disjoint).
-      <br>Thus, there exists a <b>separating hyperplane</b> between them. This hyperplane supports both sets at $x^\star$.
-      <br><b>Internalize:</b> Optimality = Existence of a hyperplane that supports the feasible set <i>and</i> the objective epigraph. For the proof of the supporting hyperplane theorem via limits, see <a href="#section-appendix">Appendix A.6</a>.</p>
-
-      <div class="example-box">
-        <h4>Example 4.3: Supporting Hyperplanes of the Unit Ball</h4>
-        <p>Consider $C = \{x \mid \|x\|_2 \le 1\}$ (unit ball). For any $x_0$ with $\|x_0\|_2 = 1$, the supporting hyperplane is:
+        <p><b>Why the hypotheses cannot be dropped:</b> disjointness alone does not give a strict separation, nor even a positive gap. The closed convex sets $C = \{(x_1, x_2) \mid x_1 &gt; 0,\ x_1 x_2 \ge 1\}$ and $D = \{x_2 \le 0\}$ are disjoint, yet the only separating hyperplane is $x_2 = 0$ and its gap is zero: $\sup_{y \in D} y_2 = 0 = \inf_{x \in C} x_2$, with the infimum approached only as $x_1 \to \infty$. Compactness of one set is what rules this out.</p>
+</div>
+<div class="widget-container" style="margin: 24px 0;">
+<h4 style="margin-top: 0;">Interactive Demo: Separating Hyperplanes</h4>
+<p>This widget demonstrates the separating hyperplane theorem in 2D. Add points to the two sets, compute their convex hulls, and read the separating line and the size of the gap; when the hulls meet, the widget reports that no separation is possible.</p>
+<div id="widget-separating-hyperplane" style="width: 100%; height: 600px; position: relative; max-width: 900px; margin: 0 auto; border-radius: 8px;"></div>
+</div>
+<h3>3.2 Supporting Hyperplanes (The Skeleton)</h3>
+<p>This is the deep geometric backbone of optimization.</p>
+<div class="theorem-box">
+<h4>Supporting Hyperplane Theorem</h4>
+<p>A hyperplane $H = \{x \mid a^\top x = \alpha\}$ <b>supports</b> a set $C$ at a point $x_0 \in \partial C$ if:
+        </p><ol>
+<li>$x_0$ lies on the hyperplane ($a^\top x_0 = \alpha$).</li>
+<li>The entire set $C$ lies in one of the halfspaces defined by $H$ (e.g., $a^\top x \le \alpha$ for all $x \in C$).</li>
+</ol>
+<b>Key Fact:</b> If $C$ is convex, then <i>every</i> point on its boundary has at least one supporting hyperplane.
+</div>
+<p><b>Optimality Connection:</b> In optimization, we usually minimize $f_0(x)$ over a convex set $\mathcal{F}$.
+      <br>At the optimal point $x^\star$, the sublevel set $C = \{x \mid f_0(x) \le p^\star\}$ and the feasible set $\mathcal{F}$ both contain $x^\star$, so the sets themselves are <i>not</i> disjoint and the form that applies is the proper-separation theorem of §3.1: its hypothesis is $\mathrm{ri}\,C \cap \mathrm{ri}\,\mathcal{F} = \emptyset$, which is the situation where no feasible point satisfies $f_0(x) &lt; p^\star$ and the two sets do not share a full-dimensional piece.
+      <br>Proper separation gives $a \neq 0$ together with $a^\top x \le a^\top y$ for $x \in \mathcal{F}$, $y \in C$ across the two sets; because both sets contain $x^\star$, the separating hyperplane must pass through $x^\star$, where it <b>supports</b> each set from opposite sides.
+      <br><b>Internalize:</b> Optimality = Existence of a hyperplane through $x^\star$ that supports the feasible set <i>and</i> the objective sublevel set. For the proof of the supporting hyperplane theorem via limits, see <a href="#section-appendix">Appendix A.6</a>.</p>
+<div class="example-box">
+<h4>Example 4.3: Supporting Hyperplanes of the Unit Ball</h4>
+<p>Consider $C = \{x \mid \|x\|_2 \le 1\}$ (unit ball). For any $x_0$ with $\|x_0\|_2 = 1$, the supporting hyperplane is:
         $$ \{x \mid x_0^\top x = 1\} $$
         <b>Normal vector:</b> $a = x_0$. This hyperplane is perpendicular to the radius at $x_0$ and tangent to the sphere.
         <br><b>Verification:</b> For any $x \in C$, by Cauchy-Schwarz: $x_0^\top x \le \|x_0\|_2 \|x\|_2 \le 1 \cdot 1 = 1$.
         </p>
-      </div>
-
-      <figure style="text-align: center; margin: 24px 0;">
-        <img src="assets/supporting-hyperplane-tangent.png"
-             alt="Illustration of the Supporting Hyperplane Theorem"
-             style="max-width: 700px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-        <figcaption><i>Figure 14:</i> A supporting hyperplane "kisses" the convex set at the boundary without cutting through it. The normal vector points outward.</figcaption>
-      </figure>
-
-      <h3>3.3 Constraints as Geometry (Normal Cones)</h3>
-      <p>This phase explains <i>why</i> Lagrange multipliers exist. In geometric terms, inequality constraints $f_i(x) \le 0$ carve out curved regions (sublevel sets), while equality constraints $h_j(x) = 0$ restrict the domain to manifolds or surfaces. The <b>active constraints</b>—those where equality holds—define the specific boundary where the optimal solution resides.</p>
-
-      <p><b>Normal Cone Definition:</b> For a convex set $C$ and a point $\mathbf{x} \in C$, the <b>normal cone</b> $N_C(\mathbf{x})$ describes the "outward" directions that are blocked by the boundary.
+</div>
+<figure style="text-align: center; margin: 24px 0;">
+<img alt="Illustration of the Supporting Hyperplane Theorem" src="../../static/assets/generated/supporting-hyperplane-tangent.svg" style="max-width: 700px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+<figcaption><i>Figure 14:</i> A supporting hyperplane "kisses" the convex set at the boundary without cutting through it. The normal vector points outward.</figcaption>
+</figure>
+<h3>3.3 Constraints as Geometry (Normal Cones)</h3>
+<p>This phase explains <i>why</i> Lagrange multipliers exist. In geometric terms, inequality constraints $f_i(x) \le 0$ carve out curved regions (sublevel sets), while equality constraints $h_j(x) = 0$ restrict the domain to manifolds or surfaces. The <b>active constraints</b>—those where equality holds—define the specific boundary where the optimal solution resides.</p>
+<p><b>Normal Cone Definition:</b> For a convex set $C$ and a point $\mathbf{x} \in C$, the <b>normal cone</b> $N_C(\mathbf{x})$ describes the "outward" directions that are blocked by the boundary.
       $$ N_C(\mathbf{x}) = \{\mathbf{g} \in \mathbb{R}^n \mid \mathbf{g}^\top (\mathbf{y} - \mathbf{x}) \le 0 \text{ for all } \mathbf{y} \in C\} $$
       <b>Key Geometric Fact:</b> At the optimum $x^\star$, the negative gradient of the objective $-\nabla f_0(x^\star)$ points "into the wall". Formally, $-\nabla f_0(x^\star) \in N_C(x^\star)$.
       <br>This "pressure" against the boundary is what <b>dual variables</b> (Lagrange multipliers) measure.</p>
-
-      <div class="insight">
-        <h4>Linear Optimization Viewpoint: Support = Optimality</h4>
-        <p>A point $x_0 \in C$ maximizes the linear function $f(x) = c^\top x$ over $C$ <b>if and only if</b> $c$ is a supporting normal at $x_0$.
+<p><b>Support = optimality.</b> A point $x_0 \in C$ maximizes the linear function $c^\top x$ over $C$ <b>if and only if</b> $c$ is a supporting normal at $x_0$:
         $$ x_0 \in \arg\max_{x \in C} c^\top x \iff c \in N_C(x_0) $$
-        <p><i>Proof:</i> $c \in N_C(x_0) \iff c^\top(x-x_0) \le 0 \ \forall x \iff c^\top x \le c^\top x_0 \ \forall x$.
+        </p><p><i>Proof:</i> $c \in N_C(x_0) \iff c^\top(x-x_0) \le 0 \ \forall x \iff c^\top x \le c^\top x_0 \ \forall x$.
         <br>This is why <b>dual variables</b> (Lagrange multipliers) are geometric normals. They are the certificates that "push back" against the gradient of the objective function to keep it from improving further.</p>
-      </div>
-
-      <h3>3.4 Theorems of the Alternative (Farkas' Lemma)</h3>
-      <p>Farkas' Lemma is the algebraic certificate of infeasibility for linear inequalities, derived directly from the Separating Hyperplane Theorem.</p>
-
-      <div class="theorem-box">
-        <h4>Farkas' Lemma</h4>
-        <p>For $A \in \mathbb{R}^{m \times n}$ and $b \in \mathbb{R}^m$, exactly one of the following systems has a solution:</p>
-        <ol>
-          <li><b>Primal:</b> $Ax = b, \ x \ge 0$ (b is in the conic hull of columns of A)</li>
-          <li><b>Dual (Alternative):</b> $A^\top y \ge 0, \ b^\top y < 0$ (separating hyperplane exists)</li>
-        </ol>
-      </div>
-
-      <div class="intuition-box">
-        <p><b>Geometric Meaning:</b> Farkas' Lemma is the "Separating Hyperplane Theorem for Cones."
-        <br>Option 1 says $b$ is <i>inside</i> the cone generated by the columns of $A$.
-        <br>Option 2 says there is a hyperplane (defined by normal $y$) that separates $b$ from the cone. The condition $A^\top y \ge 0$ means the hyperplane keeps the entire cone on one side (making acute angles with all generators), while $b^\top y < 0$ means $b$ is on the other side (making an obtuse angle).</p>
-      </div>
-    </section>
-
-    <section class="section-card" id="section-4">
-        <h2>4. Summary & Cheat Sheet</h2>
-
-        <div class="recap-box" style="margin-bottom: 24px;">
-          <h3 style="margin-top: 0; font-size: 1.1em;">Key Takeaways</h3>
-          <ul style="margin: 0 0 0 20px;">
-            <li><b>Separation:</b> Convex sets can be separated from disjoint convex sets by a hyperplane.</li>
-            <li><b>Projection viewpoint:</b> Projecting onto a closed convex set produces a normal direction that defines a separating/supporting hyperplane.</li>
-            <li><b>Cones:</b> A cone is closed under nonnegative scaling; a proper cone induces a generalized inequality.</li>
-            <li><b>Dual cones:</b> $K^*$ encodes the set of non-negative linear functionals on $K$.</li>
-          </ul>
-        </div>
-
-        <h3>Separation Theorems Cheat Sheet</h3>
-        <ul>
-          <li><b>Separating Hyperplane:</b> Any two disjoint convex sets can be separated ($a^\top x \le b \le a^\top y$).</li>
-          <li><b>Strict Separation:</b> Requires disjoint, closed, and one set compact.</li>
-          <li><b>Supporting Hyperplane:</b> At every boundary point, there exists a hyperplane containing the set on one side.</li>
-          <li><b>Farkas Lemma:</b> The fundamental theorem of the alternative, derived from separation.</li>
-        </ul>
-
-        <h3>Cones and Duality Cheat Sheet</h3>
-        <ul>
-          <li><b>Proper Cone:</b> Convex, Closed, Pointed, Solid. Induces a partial order $\preceq_K$.</li>
-          <li><b>Dual Cone ($K^*$):</b> $\{y \mid y^\top x \ge 0 \ \forall x \in K\}$.</li>
-          <li><b>Self-Dual Cones:</b> $\mathbb{R}^n_+$, $\mathcal{Q}^{n+1}$ (SOC), $\mathbb{S}^n_+$ (PSD).</li>
-          <li><b>Dual Operations:</b> $(K_1 + K_2)^* = K_1^* \cap K_2^*$ (for closed convex cones).</li>
-        </ul>
-
-        <div class="interpretation-box">
-          <p style="margin: 0;"><b>Forward look:</b> In <a href="../08-convex-problems-conic/index.html">Lecture 08</a> you will see constraints written as “$(x,t)\in K$,” where $K$ is a cone like the SOC or PSD cone. In <a href="../09-duality/index.html">Lecture 09</a> you will see separation reappear as dual variables and optimality certificates.</p>
-        </div>
-      </section>
-
-    <section class="section-card" id="section-5">
-      <h2><i data-feather="edit-3"></i> 5. Exercises</h2>
-
+<h3>3.4 Theorems of the Alternative (Farkas' Lemma)</h3>
+<p>Farkas' Lemma is the algebraic certificate of infeasibility for linear inequalities, derived directly from the Separating Hyperplane Theorem.</p>
+<div class="theorem-box">
+<h4>Farkas' Lemma</h4>
+<p>For $A \in \mathbb{R}^{m \times n}$ and $b \in \mathbb{R}^m$, exactly one of the following systems has a solution:</p>
+<ol>
+<li><b>Primal:</b> $Ax = b, \ x \ge 0$ (b is in the conic hull of columns of A)</li>
+<li><b>Dual (Alternative):</b> $A^\top y \ge 0, \ b^\top y &lt; 0$ (separating hyperplane exists)</li>
+</ol>
+</div>
+<p><b>Geometric meaning.</b> Farkas' Lemma is the separating hyperplane theorem for cones. Option 1 says $b$ is <i>inside</i> the cone generated by the columns of $A$. Option 2 says some hyperplane, with normal $y$, separates $b$ from that cone: $A^\top y \ge 0$ keeps the whole cone on one side, since $y$ makes an acute angle with every generator, while $b^\top y &lt; 0$ puts $b$ on the other side.</p>
+</section>
+<section class="section-card" id="section-4">
+<h2>4. Summary &amp; Cheat Sheet</h2>
+<details class="recap-box collapsible-recap" style="margin-bottom: 24px;"><summary>Review</summary>
+<h3 style="margin-top: 0; font-size: 1.1em;">Key Takeaways</h3>
+<ul style="margin: 0 0 0 20px;">
+<li><b>Separation:</b> A convex set and a point outside it, or two convex sets with disjoint relative interiors, can be separated by a hyperplane; strict separation needs closedness plus compactness.</li>
+<li><b>Projection viewpoint:</b> Projecting onto a closed convex set produces a normal direction that defines a separating/supporting hyperplane.</li>
+<li><b>Cones:</b> A cone is closed under nonnegative scaling; a proper cone induces a generalized inequality.</li>
+<li><b>Dual cones:</b> $K^*$ encodes the set of non-negative linear functionals on $K$.</li>
+</ul>
+</details>
+<h3>Separation Theorems Cheat Sheet</h3>
+<ul>
+<li><b>Separating Hyperplane (proper form):</b> Non-empty convex $C, D$ with $\mathrm{ri}\,C \cap \mathrm{ri}\,D = \emptyset$ admit $a \neq 0$ and $b$ with $a^\top x \le b \le a^\top y$ for $x \in C$, $y \in D$, and the two sets are not both contained in the hyperplane.</li>
+<li><b>Strict Separation:</b> Needs $C, D$ non-empty, convex and disjoint, with $C$ closed and $D$ compact; then $\sup_{C} a^\top x &lt; b &lt; \inf_{D} a^\top y$.</li>
+<li><b>Supporting Hyperplane:</b> At every boundary point, there exists a hyperplane containing the set on one side.</li>
+<li><b>Farkas Lemma:</b> The fundamental theorem of the alternative, derived from separation.</li>
+</ul>
+<h3>Cones and Duality Cheat Sheet</h3>
+<ul>
+<li><b>Proper Cone:</b> Convex, Closed, Pointed, Solid. Induces a partial order $\preceq_K$.</li>
+<li><b>Dual Cone ($K^*$):</b> $\{y \mid y^\top x \ge 0 \ \forall x \in K\}$.</li>
+<li><b>Self-Dual Cones:</b> $\mathbb{R}^n_+$, $\mathcal{Q}^{n+1}$ (SOC), $\mathbb{S}^n_+$ (PSD).</li>
+<li><b>Dual Operations:</b> $(K_1 + K_2)^* = K_1^* \cap K_2^*$ (for closed convex cones).</li>
+</ul>
+<p><b>Forward look.</b> In <a href="../08-convex-problems-conic/index.html">Lecture 08</a> you will see constraints written as “$(x,t)\in K$,” where $K$ is a cone like the SOC or PSD cone. In <a href="../09-duality/index.html">Lecture 09</a> you will see separation reappear as dual variables and optimality certificates.</p>
+</section>
+<section class="section-card" id="section-5">
+<h2><i data-feather="edit-3"></i> 5. Exercises</h2>
 <div class="problem">
-  <h3>P4.1 — Dual of a Subspace</h3>
-  <p>Let $V \subseteq \mathbb{R}^n$ be a linear subspace. Prove that its dual cone is the orthogonal complement $V^\perp$.</p>
-
-      <div class="recap-box">
-        <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-        <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-            <li><b>Subspace Duality:</b> For a subspace, $y^\top x \ge 0$ implies $y^\top x = 0$ because both $x$ and $-x$ are in $V$.</li>
-            <li><b>Geometric Intuition:</b> A subspace is a "flat" cone. If you widen a cone until it becomes a plane, its dual cone narrows until it becomes the normal line (orthogonal complement).</li>
-        </ul>
-      </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-              <strong>($\subseteq$):</strong> If $y \in V^\perp$, then $y^\top x = 0 \ge 0$ for all $x \in V$. So $y \in V^*$.
+<h3 id="exercise-p4-1">P4.1 — Dual of a Subspace</h3>
+<p>Let $V \subseteq \mathbb{R}^n$ be a linear subspace. Prove that its dual cone is the orthogonal complement $V^\perp$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Test the dual-cone inequality against both $x$ and $-x$, since a subspace contains the negation of each of its elements.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>($\subseteq$):</strong> If $y \in V^\perp$, then $y^\top x = 0 \ge 0$ for all $x \in V$. So $y \in V^*$.
     </div>
-    <div class="proof-step">
-              <strong>($\supseteq$):</strong> Suppose $y \in V^*$, so $y^\top x \ge 0$ for all $x \in V$. Since $V$ is a subspace, $-x \in V$. Thus $y^\top (-x) \ge 0 \implies y^\top x \le 0$.
+<div class="proof-step">
+<strong>($\supseteq$):</strong> Suppose $y \in V^*$, so $y^\top x \ge 0$ for all $x \in V$. Since $V$ is a subspace, $-x \in V$. Thus $y^\top (-x) \ge 0 \implies y^\top x \le 0$.
               Combining $\ge 0$ and $\le 0$ gives $y^\top x = 0$. Thus $y \in V^\perp$.
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.2 — Self-Duality of Second-Order Cone</h3>
-  <p>Prove that the second-order cone $\mathcal{Q} = \{(x, t) \in \mathbb{R}^{n+1} \mid \|x\|_2 \le t\}$ is self-dual: $\mathcal{Q}^* = \mathcal{Q}$.</p>
-
-      <div class="recap-box">
-        <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-        <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-            <li><b>Cauchy-Schwarz:</b> The inequality $u^\top v \ge -\|u\|\|v\|$ is central to proving this inclusion.</li>
-        </ul>
-      </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <p>Let $u=(x,t)$ and $v=(y,s)$.</p>
-    <div class="proof-step">
-      <strong>($\subseteq$):</strong> Let $v \in \mathcal{Q}$. For any $u \in \mathcal{Q}$, we have $\|x\| \le t$ and $\|y\| \le s$.
+<h3 id="exercise-p4-2">P4.2 — Self-Duality of Second-Order Cone</h3>
+<p>Prove that the second-order cone $\mathcal{Q} = \{(x, t) \in \mathbb{R}^{n+1} \mid \|x\|_2 \le t\}$ is self-dual: $\mathcal{Q}^* = \mathcal{Q}$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Prove the two inclusions separately; for the reverse one, exhibit a test vector in the cone that isolates $s - \|\mathbf{y}\|$.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<p>Let $u=(x,t)$ and $v=(y,s)$.</p>
+<div class="proof-step">
+<strong>($\subseteq$):</strong> Let $v \in \mathcal{Q}$. For any $u \in \mathcal{Q}$, we have $\|x\| \le t$ and $\|y\| \le s$.
       We want to show $u^\top v \ge 0$.
       The standard Cauchy-Schwarz inequality states $|x^\top y| \le \|x\|\|y\|$, which implies $x^\top y \ge -|x^\top y| \ge -\|x\|\|y\|$.
       Thus:
@@ -695,8 +482,8 @@
       $$ -\|x\|\|y\| + ts \ge -\|x\|\|y\| + \|x\|\|y\| = 0 $$
       Thus $u^\top v \ge 0$ for all $u \in \mathcal{Q}$, so $v \in \mathcal{Q}^*$.
     </div>
-    <div class="proof-step">
-      <strong>($\supseteq$):</strong> Let $\mathbf{v} = (\mathbf{y},s) \in \mathcal{Q}^*$. We must show $\mathbf{v} \in \mathcal{Q}$, i.e., $s \ge \|\mathbf{y}\|$.
+<div class="proof-step">
+<strong>($\supseteq$):</strong> Let $\mathbf{v} = (\mathbf{y},s) \in \mathcal{Q}^*$. We must show $\mathbf{v} \in \mathcal{Q}$, i.e., $s \ge \|\mathbf{y}\|$.
       <br>First, test with the vector $\mathbf{u}=(0,1)$. Since $\|0\| \le 1$, $\mathbf{u} \in \mathcal{Q}$.
       The dual condition implies $\mathbf{u}^\top \mathbf{v} = 0^\top \mathbf{y} + 1 \cdot s = s \ge 0$. So $s$ must be non-negative.
       <br>Now, consider the vector $\mathbf{y}$.
@@ -707,343 +494,274 @@
       $$ -\frac{\mathbf{y}}{\|\mathbf{y}\|}^\top \mathbf{y} + 1 \cdot s \ge 0 \implies -\frac{\|\mathbf{y}\|^2}{\|\mathbf{y}\|} + s \ge 0 \implies -\|\mathbf{y}\| + s \ge 0 \implies s \ge \|\mathbf{y}\| $$
       Thus $v \in \mathcal{Q}$.
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.3 — Dual Cone Identities</h3>
-  <p>For closed convex cones $K_1, K_2$, prove $(K_1 + K_2)^* = K_1^* \cap K_2^*$.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Duality of Operations:</b> Dual of sum is intersection.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <strong>($\subseteq$):</strong>
+<h3 id="exercise-p4-3">P4.3 — Dual Cone Identities</h3>
+<p>For closed convex cones $K_1, K_2$, prove $(K_1 + K_2)^* = K_1^* \cap K_2^*$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Unpack $z \in K_1 + K_2$ as $x_1 + x_2$ with each summand in its own cone, then set one summand to zero.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>($\subseteq$):</strong>
       $y \in (K_1 + K_2)^*$ iff $y^\top (x_1+x_2) \ge 0$ for all $x_1 \in K_1, x_2 \in K_2$.
       Choosing $x_2=0$, $y^\top x_1 \ge 0 \implies y \in K_1^*$.
       Choosing $x_1=0$, $y^\top x_2 \ge 0 \implies y \in K_2^*$.
       Thus $y \in K_1^* \cap K_2^*$.
     </div>
-    <div class="proof-step">
-      <strong>($\supseteq$):</strong>
+<div class="proof-step">
+<strong>($\supseteq$):</strong>
       Let $y \in K_1^* \cap K_2^*$. For any element $z \in K_1 + K_2$, we can write $z = x_1 + x_2$ with $x_1 \in K_1, x_2 \in K_2$.
       Then $y^\top z = y^\top x_1 + y^\top x_2$.
       Since $y \in K_1^*$, $y^\top x_1 \ge 0$. Since $y \in K_2^*$, $y^\top x_2 \ge 0$.
       Therefore $y^\top z \ge 0$ for all $z \in K_1 + K_2$, so $y \in (K_1 + K_2)^*$.
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.4 — Generalized Inequality Properties</h3>
-  <p>Let $K$ be a proper cone. Prove $\preceq_K$ is antisymmetric: $x \preceq_K y \land y \preceq_K x \implies x=y$.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Pointedness:</b> $K \cap -K = \{0\}$ is the key property ensuring antisymmetry.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
+<h3 id="exercise-p4-4">P4.4 — Generalized Inequality Properties</h3>
+<p>Let $K$ be a proper cone. Prove $\preceq_K$ is antisymmetric: $x \preceq_K y \land y \preceq_K x \implies x=y$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Translate both orderings into membership statements for $y-x$ and $x-y$, then invoke the pointedness condition on $K$.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
       $x \preceq_K y \implies y-x \in K$.
       $y \preceq_K x \implies x-y \in K \implies -(y-x) \in K$.
       So $y-x \in K \cap -K$. Since $K$ is proper (pointed), $K \cap -K = \{0\}$.
       Thus $y-x=0 \implies x=y$.
     </div>
-  </div>
 </div>
-
-<div class="problem">
-  <h3>P4.5 — Norm Cone (Epigraph of Norm)</h3>
-  <p>Show that the set $C = \{(x,t) \mid \|x\| \le t\}$ is a convex cone.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Epigraphs of Convex Functions:</b> The set is the epigraph of the convex function $f(x)=\|x\|$.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <b>Cone:</b> If $\|x\| \le t$, then $\|\alpha x\| = \alpha \|x\| \le \alpha t$. So $\alpha(x,t) \in C$ for $\alpha \ge 0$.
-    </div>
-    <div class="proof-step">
-      <b>Convex:</b> If $(x,t), (y,s) \in C$, then $\|x+y\| \le \|x\|+\|y\| \le t+s$. So $(x+y, t+s) \in C$.
-    </div>
-  </div>
 </div>
-
-
 <div class="problem">
-  <h3>P4.6 — Cones in $\mathbb{R}^2$</h3>
-  <p>Describe all closed convex cones in $\mathbb{R}^2$.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Geometric Intuition:</b> In 2D, a cone is simply a "wedge" radiating from the origin.</li>
-        <li><b>Dual Angle Relation:</b> If a cone has angular width $\alpha$, its dual cone has angular width $\pi - \alpha$. If the cone is "sharp" ($\alpha < \pi/2$), the dual is "blunt".</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
+<h3 id="exercise-p4-5">P4.5 — Norm Cone (Epigraph of Norm)</h3>
+<p>Show that the set $C = \{(x,t) \mid \|x\| \le t\}$ is a convex cone.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Verify the two cone properties in order: scaling by $\alpha \ge 0$, then closure under sums via the triangle inequality.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<b>Cone:</b> If $\|x\| \le t$, then $\|\alpha x\| = \alpha \|x\| \le \alpha t$. So $\alpha(x,t) \in C$ for $\alpha \ge 0$.
+    </div>
+<div class="proof-step">
+<b>Addition:</b> If $(x,t), (y,s) \in C$, then $\|x+y\| \le \|x\|+\|y\| \le t+s$, so $(x+y,t+s)\in C$. Combined with nonnegative scaling, this gives convexity because $\theta u+(1-\theta)v$ is a sum of two nonnegative scalings for every $\theta\in[0,1]$.
+    </div>
+</div>
+</div>
+<div class="problem">
+<h3 id="exercise-p4-6">P4.6 — Cones in $\mathbb{R}^2$</h3>
+<p>Describe all closed convex cones in $\mathbb{R}^2$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Sort the possibilities by the dimension of the span and by whether the set contains a line, and sketch one example of each case.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
       Any closed convex cone $K \subset \mathbb{R}^2$ must fall into one of these categories:
       <ul>
-        <li><b>Zero Dimensional:</b> The origin $\{0\}$. (Dual is $\mathbb{R}^2$).</li>
-        <li><b>One Dimensional:</b> A single ray $\{t v \mid t \ge 0\}$. (Dual is a halfspace).</li>
-        <li><b>Two Dimensional (Proper):</b> A "wedge" defined by two rays. Analytically, $K = \{x \mid a_1^\top x \ge 0, a_2^\top x \ge 0\}$. The angle between the bounding rays is less than $\pi$.</li>
-        <li><b>Two Dimensional (Improper):</b> A half-plane (angle $\pi$) or the entire plane $\mathbb{R}^2$ (angle $2\pi$).</li>
-      </ul>
-    </div>
-  </div>
+<li><b>Zero dimensional:</b> the origin $\{0\}$.</li>
+<li><b>One-dimensional pointed cone:</b> a ray $\{tv:t\ge0\}$.</li>
+<li><b>One-dimensional subspace:</b> a full line $\{tv:t\in\mathbb R\}$; this cone is convex and closed but not pointed.</li>
+<li><b>Two-dimensional pointed cone:</b> a closed wedge generated by two non-collinear rays whose opening angle is strictly less than $\pi$.</li>
+<li><b>Two-dimensional non-pointed cone:</b> a closed half-plane through the origin, or the entire plane $\mathbb R^2$.</li>
+</ul>
 </div>
-
+</div>
+</div>
 <div class="problem">
-  <h3>P4.7 — Properties of Dual Cones</h3>
-  <p>Prove that if $\mathrm{int}(K) \neq \emptyset$, then $K^*$ is pointed.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Geometric Duality:</b> There is a duality between "solidness" and "pointedness". A fat cone (solid) forces its dual to be sharp (pointed). A flat cone (subspace) allows its dual to be wide (subspace).</li>
-        <li><b>Lineality Space:</b> The set $K \cap -K$ is the lineality space. Pointed means the lineality space is $\{0\}$.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <strong>Step 1: Characterize the Lineality Space.</strong>
+<h3 id="exercise-p4-7">P4.7 — Properties of Dual Cones</h3>
+<p>Prove that if $\mathrm{int}(K) \neq \emptyset$, then $K^*$ is pointed.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Assume $y$ and $-y$ both lie in $K^*$, so $y$ annihilates all of $K$, and use solidness to find $n$ linearly independent vectors of $K$.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>Step 1: Characterize the Lineality Space.</strong>
       $K^*$ is pointed if $K^* \cap -K^* = \{0\}$.
       Let $y \in K^* \cap -K^*$. This means $y^\top x \ge 0$ AND $(-y)^\top x \ge 0$ for all $x \in K$.
       Thus $y^\top x = 0$ for all $x \in K$.
     </div>
-    <div class="proof-step">
-      <strong>Step 2: Use Solidness.</strong>
+<div class="proof-step">
+<strong>Step 2: Use Solidness.</strong>
       Since $\mathrm{int}(K) \neq \emptyset$, the cone $K$ contains a basis of $\mathbb{R}^n$. Specifically, there exist $n$ linearly independent vectors $b_1, \dots, b_n \in K$.
     </div>
-    <div class="proof-step">
-      <strong>Step 3: Orthogonality Argument.</strong>
+<div class="proof-step">
+<strong>Step 3: Orthogonality Argument.</strong>
       We know $y^\top b_i = 0$ for all $i=1\dots n$.
       Since the $b_i$ span $\mathbb{R}^n$, the only vector orthogonal to all of them is the zero vector.
       Therefore $y = 0$. This proves $K^*$ contains no lines, so it is pointed.
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.8 — Dual Cone of Generated Cone</h3>
-  <p>Let $K = \{Ax \mid x \ge 0\}$. Show $K^* = \{y \mid A^\top y \ge 0\}$.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Farkas Lemma Connection:</b> This result is the geometric heart of Farkas' Lemma. $\mathbf{y}$ is in the dual cone if it makes a non-negative angle with <i>all</i> vectors in $K$.</li>
-        <li><b>Generators:</b> Since every vector in $K$ is a non-negative sum of the columns of $A$, checking non-negativity on the columns is sufficient.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <strong>Step 1: Definition.</strong>
+<h3 id="exercise-p4-8">P4.8 — Dual Cone of Generated Cone</h3>
+<p>Let $K = \{Ax \mid x \ge 0\}$. Show $K^* = \{y \mid A^\top y \ge 0\}$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Rewrite $y^\top (Ax)$ as $(A^\top y)^\top x$, then read the condition "$\ge 0$ for all $x \ge 0$" as a self-duality statement about the orthant.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>Step 1: Definition.</strong>
       $y \in K^* \iff y^\top z \ge 0$ for all $z \in K$.
       Any $z \in K$ can be written as $z = Ax$ for some $x \ge 0$.
     </div>
-    <div class="proof-step">
-      <strong>Step 2: Adjoint Property.</strong>
+<div class="proof-step">
+<strong>Step 2: Adjoint Property.</strong>
       The condition becomes: $y^\top (Ax) \ge 0$ for all $x \ge 0$.
       Using the transpose: $(A^\top y)^\top x \ge 0$ for all $x \ge 0$.
     </div>
-    <div class="proof-step">
-      <strong>Step 3: Self-Duality of Positive Orthant.</strong>
+<div class="proof-step">
+<strong>Step 3: Self-Duality of Positive Orthant.</strong>
       Let $w = A^\top y$. The condition is $w^\top x \ge 0$ for all $x \in \mathbb{R}^n_+$.
       This is exactly the definition of the dual cone of $\mathbb{R}^n_+$. Since the orthant is self-dual, this means $w \in \mathbb{R}^n_+$, i.e., $w \ge 0$.
       Thus $A^\top y \ge 0$.
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.9 — The Monotone Nonnegative Cone</h3>
-  <p>Find the dual of $K = \{x \in \mathbb{R}^n \mid x_1 \ge x_2 \ge \dots \ge 0\}$.</p>
-
-  <div class="recap-box">
-    <h4>Recap</h4>
-    <p>The dual of the cone of monotonic sequences is the cone of sequences with non-negative partial sums. This duality is often used in isotonic regression.</p>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      Using summation by parts (Abel's lemma), the condition $\sum x_i y_i \ge 0$ for all monotone $x$ requires the partial sums of $y$ to be non-negative.
-      $K^* = \{y \mid \sum_{i=1}^k y_i \ge 0, k=1\dots n\}$.
+<h3 id="exercise-p4-9">P4.9 — The Monotone Nonnegative Cone</h3>
+<p>Find the dual of $K = \{x \in \mathbb{R}^n \mid x_1 \ge x_2 \ge \dots \ge 0\}$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write $x$ in terms of the increments $d_k = x_k - x_{k+1}$, then exchange the order of summation in $y^\top x$.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+      Introduce nonnegative increments $d_k=x_k-x_{k+1}$ for $k=1,\ldots,n-1$ and $d_n=x_n$, with $x_{n+1}=0$. Then $d_k\ge0$ and
+      $$x_i=\sum_{k=i}^n d_k.$$
+      Therefore
+      $$y^\top x=\sum_{i=1}^n y_i\sum_{k=i}^n d_k
+      =\sum_{k=1}^n d_k\left(\sum_{i=1}^k y_i\right).$$
     </div>
-  </div>
-</div>
-
-<div class="problem">
-  <h3>P4.10 — The Lexicographic Cone</h3>
-  <p>Let $K_{lex} = \{0\} \cup \{x \mid \text{first nonzero of } x > 0\}$. Find $K_{lex}^*$.</p>
-
-  <div class="recap-box">
-    <h4>Recap</h4>
-    <p>The lexicographic cone is not closed (it misses the boundary where the first coordinate is zero but the second is positive). Its dual is extremely thin (a single ray), illustrating that $K^{**} \neq K$ for non-closed cones.</p>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
     <div class="proof-step">
-      The cone is "almost" a halfspace but includes boundaries delicately.
-      Any vector $\mathbf{y}$ with a non-zero component at index $k > 1$ can form a negative dot product with some $\mathbf{x} \in K_{lex}$ (by dominating the first component with a large value at $k$).
-      Thus $\mathbf{y}$ must be zero everywhere except index 1. $y_1$ must be non-negative.
+      Since the increments $d_k$ can be chosen independently in $\mathbb R_+$, this inner product is nonnegative for every $x\in K$ if and only if every prefix sum is nonnegative. Hence
+      $$K^*=\left\{y\in\mathbb R^n:\sum_{i=1}^k y_i\ge0\quad(k=1,\ldots,n)\right\}.$$
+      Necessity can also be read off by choosing $d_k&gt;0$ for one index and all other increments zero.
+    </div>
+</div>
+</div>
+<div class="problem">
+<h3 id="exercise-p4-10">P4.10 — The Lexicographic Cone</h3>
+<p>Let $K_{lex} = \{0\} \cup \{x \mid \text{first nonzero of } x &gt; 0\}$. Find $K_{lex}^*$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Take $y$ with a nonzero entry beyond the first coordinate and build $x \in K_{lex}$ that makes $y^\top x$ negative.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+      The cone is convex but <b>not closed</b>: the points $x_m = (1/m, -1, 0, \dots, 0)$ lie in $K_{lex}$ because their first nonzero entry is $1/m &gt; 0$, yet $x_m \to (0, -1, 0, \dots, 0) \notin K_{lex}$. So the Bipolar Theorem applies to $\mathrm{cl}(K_{lex})$, not to $K_{lex}$ itself, and the dual has to be computed directly.
+      <br>Let $\mathbf{y} \in K_{lex}^*$. The points $x = (1, z)$ with $z \in \mathbb{R}^{n-1}$ arbitrary all satisfy $x_1 = 1 &gt; 0$, hence lie in $K_{lex}$, so $y_1 + y_2 z_2 + \dots + y_n z_n \ge 0$ for every $z$. Letting $z_j \to \pm\infty$ forces $y_2 = \dots = y_n = 0$.
+      <br>With $\mathbf{y} = y_1 e_1$, the condition becomes $y_1 x_1 \ge 0$ for all $x_1 &gt; 0$, which is exactly $y_1 \ge 0$.
       $K_{lex}^* = \{ \alpha e_1 \mid \alpha \ge 0 \}$ (The ray along the first axis).
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.11 — Dual of Intersection</h3>
-  <p>Let $K_1, K_2$ be closed convex cones. Prove that $(K_1 \cap K_2)^* = \mathrm{cl}(K_1^* + K_2^*)$.</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Duality Symmetry:</b> Since $K^{**} = K$ for closed convex cones, properties of the primal operations map to dual operations. Intersection in primal corresponds to sum in dual (with closure).</li>
-        <li><b>Closure is Crucial:</b> The sum of two closed cones is not always closed. The closure operation is necessary for the equality to hold.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <strong>Step 1: Use P4.4.</strong> From Problem 4.4, we know that for closed convex cones $A, B$, $(A + B)^* = A^* \cap B^*$.
+<h3 id="exercise-p4-11">P4.11 — Dual of Intersection</h3>
+<p>Let $K_1, K_2$ be closed convex cones. Prove that $(K_1 \cap K_2)^* = \mathrm{cl}(K_1^* + K_2^*)$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Start from the dual-of-a-sum identity of P4.3, apply it to $K_1^*$ and $K_2^*$, and track where a closure has to appear.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>Step 1: Use P4.3.</strong> From Problem 4.3, we know that for closed convex cones $A, B$, $(A + B)^* = A^* \cap B^*$.
     </div>
-    <div class="proof-step">
-      <strong>Step 2: Apply to Duals.</strong> Let $A = K_1^*$ and $B = K_2^*$. Then $(K_1^* + K_2^*)^* = K_1^{**} \cap K_2^{**}$.
+<div class="proof-step">
+<strong>Step 2: Apply to Duals.</strong> Let $A = K_1^*$ and $B = K_2^*$. Then $(K_1^* + K_2^*)^* = K_1^{**} \cap K_2^{**}$.
     </div>
-    <div class="proof-step">
-      <strong>Step 3: Biconjugate.</strong> Since $K_i$ are closed convex cones, the Bipolar Theorem guarantees $K_i^{**} = K_i$.
+<div class="proof-step">
+<strong>Step 3: Biconjugate.</strong> Since $K_i$ are closed convex cones, the Bipolar Theorem guarantees $K_i^{**} = K_i$.
       Substituting this into the intersection formula, we get $(K_1^* + K_2^*)^* = K_1 \cap K_2$.
       (Note: If $K_i$ were not closed, $K_i^{**}$ would be the closure of $K_i$).
     </div>
-    <div class="proof-step">
-      <strong>Step 4: Take Dual again.</strong> Taking the dual of both sides: $(K_1^* + K_2^*)^{**} = (K_1 \cap K_2)^*$.
+<div class="proof-step">
+<strong>Step 4: Take Dual again.</strong> Taking the dual of both sides: $(K_1^* + K_2^*)^{**} = (K_1 \cap K_2)^*$.
       The biconjugate of a cone is its closure (if it's convex). Thus $\mathrm{cl}(K_1^* + K_2^*) = (K_1 \cap K_2)^*$.
     </div>
-  </div>
 </div>
-
-
-
+</div>
 <div class="problem">
-  <h3>P4.12 — Separation by Projection</h3>
-  <p>Let $C \subseteq \mathbb{R}^n$ be a closed convex set and $x \notin C$. Prove that there exists a hyperplane strictly separating $x$ from $C$. Specifically, show that with $p = \Pi_C(x)$, the hyperplane through $p$ with normal $x-p$ separates them.</p>
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
+<h3 id="exercise-p4-12">P4.12 — Separation by Projection</h3>
+<p>Let $C \subseteq \mathbb{R}^n$ be a closed convex set and $x \notin C$. Prove that there exists a hyperplane strictly separating $x$ from $C$. Specifically, show that with $p = \Pi_C(x)$, the hyperplane through $p$ with normal $x-p$ separates them.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the projection variational inequality $(z-p)^\top (x-p) \le 0$ for $z \in C$ and read it as a halfspace through $p$.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
       Let $p = \Pi_C(x)$. Since $C$ is convex, the projection is unique.
       The variational characterization of projection states: $(z - p)^\top (x - p) \le 0$ for all $z \in C$.
     </div>
-    <div class="proof-step">
+<div class="proof-step">
       Let $a = x - p$. Then $a^\top (z - p) \le 0 \implies a^\top z \le a^\top p$ for all $z \in C$.
       For the point $x$ itself: $a^\top x = (x-p)^\top x = (x-p)^\top (x-p + p) = \|x-p\|^2 + a^\top p$.
-      Since $x \notin C$, $\|x-p\| > 0$, so $a^\top x > a^\top p$.
-      Thus the hyperplane $H = \{z \mid a^\top z = a^\top p\}$ separates $C$ (where $a^\top z \le a^\top p$) from $x$ (where $a^\top x > a^\top p$).
+      Since $x \notin C$, $\|x-p\| &gt; 0$, so $a^\top x &gt; a^\top p$.
+      Thus the hyperplane $H = \{z \mid a^\top z = a^\top p\}$ separates $C$ (where $a^\top z \le a^\top p$) from $x$ (where $a^\top x &gt; a^\top p$).
     </div>
-  </div>
 </div>
-
-<div class="problem">
-  <h3>P4.13 — Support Function Determines Set</h3>
-  <p>Let $C, D$ be closed convex sets. Show that if their support functions are equal, $\sigma_C(a) = \sigma_D(a)$ for all $a$, then $C = D$.</p>
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <p>A closed convex set is the intersection of its supporting halfspaces:
-    $$ C = \bigcap_{a \in \mathbb{R}^n} \{x \mid a^\top x \le \sigma_C(a)\} $$
-    If $\sigma_C = \sigma_D$, the intersections are identical, so $C = D$.</p>
-  </div>
 </div>
-
 <div class="problem">
-  <h3>P4.14 — Converse Supporting Hyperplane Theorem</h3>
-  <p>Let $C$ be a connected closed set with non-empty interior. Prove that if every boundary point of $C$ has a supporting hyperplane, then $C$ is convex.</p>
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <p>This is the <b>Tietze-Nakajima Theorem</b>.
-    <br><b>Intuition:</b> If a set is non-convex, it must have a "dent". At the deepest part of the dent (a point of non-convexity), any hyperplane passing through it would cut into the set, making it impossible to support the set.
-    <br>However, this requires the set to be <b>connected</b>.
-    <br><b>Counterexample (without connectedness):</b> Let $C$ be the union of two disjoint closed balls. Every boundary point has a supporting hyperplane (the tangent plane to the ball). However, $C$ is not convex.
-    <br><b>Proof Sketch:</b>
-    Assume $C$ is connected and has interior points. If $C$ is not convex, there exist $x, y \in C$ such that the segment $[x,y]$ is not contained in $C$.
-    One can define a "visibility" function or use a topological argument to show that if every boundary point has a support, the "kernel" of the set (points that can see every other point) must be the whole set.</p>
-  </div>
-</div>
-
-<div class="problem">
-  <h3>P4.15 — Euclidean Distance Matrices (EDM)</h3>
-  <p>A matrix $D \in \mathbb{S}^n$ is a Euclidean Distance Matrix if there exist points $x_1, \dots, x_n$ such that $D_{ij} = \|x_i - x_j\|_2^2$. Show that the set of all EDMs is a convex cone.</p>
-  <div class="recap-box">
-    <h4>Recap</h4>
-    <p>EDMs are linear images of the PSD cone. Since linear maps preserve convexity and conical structure, the set of EDMs inherits the cone property from $\mathbb{S}^n_+$.</p>
-  </div>
-  <div class="solution-box">
-    <h4>Solution</h4>
+<h3 id="exercise-p4-13">P4.13 — Support Function Determines Set</h3>
+<p>Let $C, D$ be closed convex sets. Show that if their support functions are equal, $\sigma_C(a) = \sigma_D(a)$ for all $a$, then $C = D$.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Show a closed convex set equals the intersection of the halfspaces $\{x : a^\top x \le \sigma_C(a)\}$; one inclusion is immediate, the other needs a strict separation.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+      For every $x\in C$ and every $a$, the definition $\sigma_C(a)=\sup_{z\in C}a^\top z$ gives $a^\top x\le\sigma_C(a)$. Thus
+      $$C\subseteq\bigcap_{a\in\mathbb R^n}\{x:a^\top x\le\sigma_C(a)\}.$$
+    </div>
     <div class="proof-step">
-      <strong>Step 1: Expand definition.</strong>
+      For the reverse inclusion, let $x\notin C$. Because $C$ is closed and convex, strict separation of the point $x$ from $C$ gives some $a$ with
+      $$a^\top x&gt;\sup_{z\in C}a^\top z=\sigma_C(a).$$
+      Hence $x$ fails at least one of the halfspace inequalities. Therefore
+      $$C=\bigcap_{a\in\mathbb R^n}\{x:a^\top x\le\sigma_C(a)\}.$$
+      Applying the same identity to $D$, equality $\sigma_C=\sigma_D$ makes the two intersections identical, so $C=D$.
+    </div>
+</div>
+</div>
+<div class="problem" data-difficulty="challenge" data-task-type="proof">
+<h3 id="exercise-p4-14">P4.14 — Tietze--Nakajima Local-to-Global Convexity</h3>
+<p>Let $C\subset\mathbb R^n$ be closed, connected, and <em>locally convex</em>: for every $x\in C$ there is a neighborhood $U_x$ such that $C\cap U_x$ is convex. Prove that $C$ is convex.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Turn connectedness plus local path connectedness into a rectifiable path inside $C$, then minimise path length over such paths.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step"><strong>Load-bearing step.</strong> Local convexity gives, at each $x\in C$, a neighbourhood $U_x$ with $C\cap U_x$ convex, hence local path connectivity: nearby points of $C$ are joined by their segment inside $C$. A connected, locally path connected set in $\mathbb R^n$ is path connected, so any $p,q\in C$ are joined by a rectifiable path, and closedness makes the infimum of path length over those paths attained (constant-speed parameterisations are uniformly Lipschitz, so Arzelà--Ascoli applies inside the closed ball about $p$). Let $\gamma$ be a shortest path. Where $\gamma$ runs inside a locally convex patch $U$, the chord $[\gamma(s),\gamma(u)]$ lies in $C\cap U$ and is no longer than the subpath, and strictly shorter unless the subpath already traces that chord. A length-minimiser is therefore a straight segment, and $[p,q]\subset C$.</div>
+<p><strong>Advanced aside.</strong> This is the Tietze--Nakajima local-to-global theorem for convexity, included for completeness: it uses no cone, no dual cone and no generalized inequality, and nothing later in the course depends on it. The bookkeeping the argument compresses — compactness of the ball, and the corner argument showing two consecutive straight pieces cannot bend — is routine and deliberately omitted.</p>
+</div>
+</div>
+<div class="problem">
+<h3 id="exercise-p4-15">P4.15 — Euclidean Distance Matrices (EDM)</h3>
+<p>A matrix $D \in \mathbb{S}^n$ is a Euclidean Distance Matrix if there exist points $x_1, \dots, x_n$ such that $D_{ij} = \|x_i - x_j\|_2^2$. Show that the set of all EDMs is a convex cone.</p>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Expand $\|x_i - x_j\|^2$ into inner products, collect the data into a Gram matrix, then identify the map from Gram matrices to distance matrices.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>Step 1: Expand definition.</strong>
       $D_{ij} = \|x_i - x_j\|^2 = \|x_i\|^2 + \|x_j\|^2 - 2x_i^\top x_j$.
       Let $G$ be the Gram matrix where $G_{ij} = x_i^\top x_j$. Then $G \succeq 0$.
       Let $v$ be the vector where $v_i = G_{ii} = \|x_i\|^2$.
       We can write $D = v\mathbf{1}^\top + \mathbf{1}v^\top - 2G$.
     </div>
-    <div class="proof-step">
-      <strong>Step 2: Identify Linear Structure.</strong>
+<div class="proof-step">
+<strong>Step 2: Identify Linear Structure.</strong>
       The mapping $\mathcal{L}(G) = \text{diag}(G)\mathbf{1}^\top + \mathbf{1}\text{diag}(G)^\top - 2G$ is a linear map from $\mathbb{S}^n$ to $\mathbb{S}^n$.
       The set of EDMs is the image of the PSD cone $\mathbb{S}^n_+$ under this linear map $\mathcal{L}$.
     </div>
-    <div class="proof-step">
-      <strong>Step 3: Convexity.</strong>
+<div class="proof-step">
+<strong>Step 3: Convexity.</strong>
       Since $\mathbb{S}^n_+$ is a convex cone and linear maps preserve convexity and conical structure, the set of EDMs is a convex cone.
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.16 — SOCP Canonical Dual</h3>
-  <p>Consider the canonical Second-Order Cone Program (SOCP):
+<h3 id="exercise-p4-16">P4.16 — SOCP Canonical Dual</h3>
+<p>Consider the canonical Second-Order Cone Program (SOCP):
   $$ \min c^\top x \quad \text{s.t.} \quad Ax = b, \quad \|D_i x + e_i\|_2 \le f_i^\top x + g_i $$
   Derive the dual problem and show it is also an SOCP. Use the fact that the second-order cone is self-dual.</p>
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <strong>Step 1: Conic Formulation.</strong>
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Attach a multiplier in $\mathcal{Q}^*$ to each cone constraint, form the Lagrangian, and require the coefficient of $x$ to vanish.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>Step 1: Conic Formulation.</strong>
       Rewrite the SOC constraint as membership in the second-order cone $\mathcal{Q}_{k_i+1}$:
       $$ (D_i x + e_i, f_i^\top x + g_i) \in \mathcal{Q}_{k_i+1} $$
       Note the order: typically we write $(t, \mathbf{u}) \in \mathcal{Q}$ where $t \ge \|\mathbf{u}\|$. Here $t = f_i^\top x + g_i$ and $\mathbf{u} = D_i x + e_i$.
     </div>
-
-    <div class="proof-step">
-      <strong>Step 2: Dual Variables.</strong>
+<div class="proof-step">
+<strong>Step 2: Dual Variables.</strong>
       Associate a dual variable $\nu \in \mathbb{R}^m$ with the equality $Ax=b$.
       Associate a dual variable $\mathbf{z}_i = (\mathbf{u}_i, t_i) \in \mathcal{Q}_{k_i+1}^*$ with each conic constraint.
       Since $\mathcal{Q}$ is self-dual, the condition is simply $\|\mathbf{u}_i\|_2 \le t_i$.
     </div>
-
-    <div class="proof-step">
-      <strong>Step 3: The Lagrangian.</strong>
+<div class="proof-step">
+<strong>Step 3: The Lagrangian.</strong>
       The Lagrangian is $L(x, \nu, \mathbf{z}) = c^\top x + \nu^\top (b - Ax) - \sum_{i=1}^m \mathbf{z}_i^\top (D_i x + e_i, f_i^\top x + g_i)$.
       <br>Recall the inner product in the cone is just the dot product of the vectors.
       $$ \mathbf{z}_i^\top (\dots) = \begin{bmatrix} \mathbf{u}_i \\ t_i \end{bmatrix}^\top \begin{bmatrix} D_i x + e_i \\ f_i^\top x + g_i \end{bmatrix} = \mathbf{u}_i^\top (D_i x + e_i) + t_i (f_i^\top x + g_i) $$
@@ -1051,175 +769,156 @@
       $$ = c^\top x + \nu^\top b - (A^\top \nu)^\top x - \sum (\mathbf{u}_i^\top D_i x + \mathbf{u}_i^\top e_i + t_i f_i^\top x + t_i g_i) $$
       $$ = \left( c - A^\top \nu - \sum_{i=1}^m (D_i^\top \mathbf{u}_i + t_i f_i) \right)^\top x + \left( \nu^\top b - \sum_{i=1}^m (\mathbf{u}_i^\top e_i + t_i g_i) \right) $$
     </div>
-
-    <div class="proof-step">
-      <strong>Step 4: The Dual Function.</strong>
+<div class="proof-step">
+<strong>Step 4: The Dual Function.</strong>
       The dual function $g(\nu, \mathbf{z}) = \inf_x L(x, \nu, \mathbf{z})$.
       Since $L$ is affine in $x$, the infimum is $-\infty$ unless the coefficient of $x$ is zero.
       Dual constraint: $c - A^\top \nu - \sum (D_i^\top \mathbf{u}_i + t_i f_i) = 0$.
       If this holds, $g(\nu, \mathbf{z}) = \nu^\top b - \sum (\mathbf{u}_i^\top e_i + t_i g_i)$.
     </div>
-
-    <div class="proof-step">
-      <strong>Step 5: Final Dual Problem.</strong>
+<div class="proof-step">
+<strong>Step 5: Final Dual Problem.</strong>
       Maximize the dual function subject to constraints:
       $$
       \begin{aligned}
-      \max_{\nu, \mathbf{u}_i, t_i} \quad & b^\top \nu - \sum_{i=1}^m (e_i^\top \mathbf{u}_i + g_i t_i) \\
-      \text{s.t.} \quad & A^\top \nu + \sum_{i=1}^m (D_i^\top \mathbf{u}_i + f_i t_i) = c \\
-      & \|\mathbf{u}_i\|_2 \le t_i, \quad i=1,\dots,m
+      \max_{\nu, \mathbf{u}_i, t_i} \quad &amp; b^\top \nu - \sum_{i=1}^m (e_i^\top \mathbf{u}_i + g_i t_i) \\
+      \text{s.t.} \quad &amp; A^\top \nu + \sum_{i=1}^m (D_i^\top \mathbf{u}_i + f_i t_i) = c \\
+      &amp; \|\mathbf{u}_i\|_2 \le t_i, \quad i=1,\dots,m
       \end{aligned}
       $$
       This is clearly another SOCP (linear objective, linear equalities, SOC constraints).
     </div>
-  </div>
 </div>
-
+</div>
 <div class="problem">
-  <h3>P4.17 — Homogeneous Envelope and Directional Derivatives</h3>
-  <p>Given a convex function $f$ with $f(0)=0$, define its <b>homogeneous envelope</b>:
-  $$ g(x) = \inf_{\alpha > 0} \frac{f(\alpha x)}{\alpha} $$
+<h3 id="exercise-p4-17">P4.17 — Homogeneous Envelope and Directional Derivatives</h3>
+<p>Given a convex function $f$ with $f(0)=0$, define its <b>homogeneous envelope</b>:
+  $$ g(x) = \inf_{\alpha &gt; 0} \frac{f(\alpha x)}{\alpha} $$
   (a) Prove $g$ is positively homogeneous ($g(tx) = tg(x)$ for $t \ge 0$).
   <br>(b) Prove $g$ is the largest homogeneous underestimator of $f$.
   <br>(c) Prove $g$ is convex. (Hint: relate it to the directional derivative $f'(0; x)$).</p>
-
-  <div class="recap-box">
-    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
-    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
-        <li><b>Directional Derivative:</b> For convex $f$ with $f(0)=0$, the directional derivative at 0 is $f'(0;x) = \inf_{t>0} \frac{f(tx)}{t}$. This matches the definition of $g(x)$.</li>
-        <li><b>Support Function:</b> $g(x)$ is actually the support function of the subdifferential $\partial f(0)$. Support functions are always convex and homogeneous.</li>
-    </ul>
-  </div>
-
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      <strong>(a) Homogeneity.</strong>
-      For $t > 0$: $g(tx) = \inf_{\alpha > 0} \frac{f(\alpha t x)}{\alpha}$. Let $\beta = \alpha t$. Then $\alpha = \beta/t$.
-      $$ g(tx) = \inf_{\beta > 0} \frac{f(\beta x)}{\beta/t} = t \inf_{\beta > 0} \frac{f(\beta x)}{\beta} = t g(x). $$
+<details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Substitute $\beta = \alpha t$ in the infimum, then compare the difference quotients $f(\alpha x)/\alpha$ across $\alpha$ to see which one wins.</p></div></details>
+<div class="solution-box">
+<h4>Solution</h4>
+<div class="proof-step">
+<strong>(a) Homogeneity.</strong>
+      For $t &gt; 0$: $g(tx) = \inf_{\alpha &gt; 0} \frac{f(\alpha t x)}{\alpha}$. Let $\beta = \alpha t$. Then $\alpha = \beta/t$.
+      $$ g(tx) = \inf_{\beta &gt; 0} \frac{f(\beta x)}{\beta/t} = t \inf_{\beta &gt; 0} \frac{f(\beta x)}{\beta} = t g(x). $$
       For $t=0$, $g(0)=0$ (assuming properness), so it holds.
     </div>
-    <div class="proof-step">
-      <strong>(b) Largest Underestimator.</strong>
+<div class="proof-step">
+<strong>(b) Largest Underestimator.</strong>
       First, $g(x) \le f(x)$ (take $\alpha=1$ in infimum).
       Second, let $h$ be homogeneous with $h \le f$. Then $h(x) = \frac{h(\alpha x)}{\alpha} \le \frac{f(\alpha x)}{\alpha}$ for all $\alpha$. Taking infimum, $h(x) \le g(x)$.
     </div>
-    <div class="proof-step">
-      <strong>(c) Convexity via Directional Derivative.</strong>
+<div class="proof-step">
+<strong>(c) Convexity via Directional Derivative.</strong>
       Since $f$ is convex with $f(0)=0$, the difference quotient $\frac{f(\alpha x)}{\alpha} = \frac{f(0+\alpha x)-f(0)}{\alpha}$ is non-decreasing in $\alpha$.
       Thus the infimum is the limit as $\alpha \downarrow 0$, which is the directional derivative $f'(0; x)$.
       Directional derivatives of convex functions are sublinear (convex):
       $$ f'(0; x+y) \le f'(0; x) + f'(0; y) \quad \text{(Subadditivity)} $$
       Combined with homogeneity (part a), $g$ is convex.
     </div>
-  </div>
 </div>
-
 </div>
+</section></article>
 
-    </section>
 
 <!-- SECTION 6: APPENDIX -->
 <section class="section-card" id="section-appendix">
-  <h2>Appendix: Detailed Proofs</h2>
-
-  <h3>A.1 The Bipolar Theorem</h3>
-  <div class="proof-box">
-    <h4>Proof: $K^{**} = \mathrm{cl}(K)$</h4>
-    <div class="proof-step">
-        <strong>1. $K \subseteq K^{**}$:</strong> If $x \in K$, then by definition of dual cone, $y^\top x \ge 0$ for all $y \in K^*$. This means $x$ makes a non-negative angle with every vector in $K^*$, so $x \in (K^*)^* = K^{**}$. Since $K^{**}$ is closed, $\mathrm{cl}(K) \subseteq K^{**}$.
+<h2>Appendix: Detailed Proofs</h2>
+<h3>A.1 The Bipolar Theorem</h3>
+<div class="proof-box">
+<h4>Proof: $K^{**} = \mathrm{cl}(K)$</h4>
+<div class="proof-step">
+<strong>1. $K \subseteq K^{**}$:</strong> If $x \in K$, then by definition of dual cone, $y^\top x \ge 0$ for all $y \in K^*$. This means $x$ makes a non-negative angle with every vector in $K^*$, so $x \in (K^*)^* = K^{**}$. Since $K^{**}$ is closed, $\mathrm{cl}(K) \subseteq K^{**}$.
     </div>
-    <div class="proof-step">
-        <strong>2. $K^{**} \subseteq \mathrm{cl}(K)$:</strong> We prove the contrapositive: if $x \notin \mathrm{cl}(K)$, then $x \notin K^{**}$.
-        Since $\mathrm{cl}(K)$ is a closed convex set and $x$ is outside, by the <b>Strict Separating Hyperplane Theorem</b>, there exists $y$ such that $y^\top x < \inf_{z \in \mathrm{cl}(K)} y^\top z$.
+<div class="proof-step">
+<strong>2. $K^{**} \subseteq \mathrm{cl}(K)$:</strong> We prove the contrapositive: if $x \notin \mathrm{cl}(K)$, then $x \notin K^{**}$.
+        Since $\mathrm{cl}(K)$ is a closed convex set and $x$ is outside, by the <b>Strict Separating Hyperplane Theorem</b>, there exists $y$ such that $y^\top x &lt; \inf_{z \in \mathrm{cl}(K)} y^\top z$.
         Since $0 \in \mathrm{cl}(K)$, the infimum must be $\le 0$.
-        Also, if there were any $z \in K$ with $y^\top z < 0$, then by scaling $z$ by a large positive factor, the infimum would be $-\infty$.
+        Also, if there were any $z \in K$ with $y^\top z &lt; 0$, then by scaling $z$ by a large positive factor, the infimum would be $-\infty$.
         Thus, for the infimum to be finite (and $\le 0$), we must have $y^\top z \ge 0$ for all $z \in K$.
         This implies $y \in K^*$.
         Since $0 \in K$, the infimum is exactly 0.
-        So we have found $y \in K^*$ such that $y^\top x < 0$.
+        So we have found $y \in K^*$ such that $y^\top x &lt; 0$.
         This contradicts the definition of $K^{**}$ (which requires $y^\top x \ge 0$ for all $y \in K^*$).
         Thus $x \notin K^{**}$.
     </div>
-  </div>
-
-  <h3>A.2 Dual of Sum</h3>
-  <div class="proof-box">
-    <h4>Proof: $(K_1 + K_2)^* = K_1^* \cap K_2^*$</h4>
-    <p>Let $z$ be a vector in the space.</p>
-    <div class="proof-step">
-      <strong>($\subseteq$):</strong>
+</div>
+<h3>A.2 Dual of Sum</h3>
+<div class="proof-box">
+<h4>Proof: $(K_1 + K_2)^* = K_1^* \cap K_2^*$</h4>
+<p>Let $z$ be a vector in the space.</p>
+<div class="proof-step">
+<strong>($\subseteq$):</strong>
       $z \in (K_1 + K_2)^*$ means $z^\top w \ge 0$ for all $w \in K_1 + K_2$.
       Since $K_1 \subseteq K_1 + K_2$ (by taking $0 \in K_2$), $z^\top x \ge 0$ for all $x \in K_1$, so $z \in K_1^*$.
       Similarly, $z \in K_2^*$. Thus $z \in K_1^* \cap K_2^*$.
     </div>
-    <div class="proof-step">
-      <strong>($\supseteq$):</strong>
+<div class="proof-step">
+<strong>($\supseteq$):</strong>
       Let $z \in K_1^* \cap K_2^*$. Take any $w \in K_1 + K_2$. We can write $w = x + y$ with $x \in K_1, y \in K_2$.
       Then $z^\top w = z^\top x + z^\top y$.
       Since $z \in K_1^*, z^\top x \ge 0$. Since $z \in K_2^*, z^\top y \ge 0$.
       Thus $z^\top w \ge 0$. So $z \in (K_1 + K_2)^*$.
     </div>
-  </div>
-
-  <h3>A.3 Self-Duality of the Second-Order Cone</h3>
-  <div class="proof-box">
-    <h4>Proof: $\mathcal{Q}^* = \mathcal{Q}$</h4>
-    <p>Let $\mathcal{Q} = \{(x,t) : \|x\|_2 \le t\}$. The inner product is $x^\top y + ts$.</p>
-    <div class="proof-step">
-      <strong>($\subseteq$ Self-Polarity):</strong> Let $(x,t), (y,s) \in \mathcal{Q}$.
+</div>
+<h3>A.3 Self-Duality of the Second-Order Cone</h3>
+<div class="proof-box">
+<h4>Proof: $\mathcal{Q}^* = \mathcal{Q}$</h4>
+<p>Let $\mathcal{Q} = \{(x,t) : \|x\|_2 \le t\}$. The inner product is $x^\top y + ts$.</p>
+<div class="proof-step">
+<strong>($\subseteq$ Self-Polarity):</strong> Let $(x,t), (y,s) \in \mathcal{Q}$.
       By Cauchy-Schwarz: $x^\top y \ge -\|x\|\|y\| \ge -ts$.
       So $x^\top y + ts \ge 0$. Thus $\mathcal{Q} \subseteq \mathcal{Q}^*$.
     </div>
-    <div class="proof-step">
-      <strong>($\supseteq$):</strong> Let $(y,s) \in \mathcal{Q}^*$.
+<div class="proof-step">
+<strong>($\supseteq$):</strong> Let $(y,s) \in \mathcal{Q}^*$.
       Test with $(0,1) \in \mathcal{Q} \implies s \ge 0$.
       If $y=0$, $(0,s) \in \mathcal{Q}$ since $s \ge 0$.
       If $y \neq 0$, test with $u = (-y/\|y\|, 1)$. Note $u \in \mathcal{Q}$ since $\| -y/\|y\| \| = 1 \le 1$.
       Dual condition: $(-y/\|y\|, 1)^\top (y, s) \ge 0 \implies -\|y\| + s \ge 0 \implies s \ge \|y\|$.
       Thus $(y,s) \in \mathcal{Q}$.
     </div>
-  </div>
-
-  <h3>A.4 Self-Duality of the PSD Cone</h3>
-  <div class="proof-box">
-    <h4>Proof: $(\mathbb{S}^n_+)^* = \mathbb{S}^n_+$</h4>
-    <div class="proof-step">
-      <strong>Primal $\implies$ Dual:</strong> Let $A \in \mathbb{S}^n_+$. We want $\mathrm{tr}(AB) \ge 0$ for all $B \succeq 0$.
+</div>
+<h3>A.4 Self-Duality of the PSD Cone</h3>
+<div class="proof-box">
+<h4>Proof: $(\mathbb{S}^n_+)^* = \mathbb{S}^n_+$</h4>
+<div class="proof-step">
+<strong>Primal $\implies$ Dual:</strong> Let $A \in \mathbb{S}^n_+$. We want $\mathrm{tr}(AB) \ge 0$ for all $B \succeq 0$.
       Factor $A = LL^\top$. Then $\mathrm{tr}(AB) = \mathrm{tr}(LL^\top B) = \mathrm{tr}(L^\top B L)$.
       Let $Y = L^\top B L$. For any $x$, $x^\top Y x = (Lx)^\top B (Lx) \ge 0$ since $B \succeq 0$.
       Thus $Y \succeq 0$. The trace of a PSD matrix (sum of non-negative eigenvalues) is non-negative.
     </div>
-    <div class="proof-step">
-      <strong>Dual $\implies$ Primal:</strong> Let $Y \in (\mathbb{S}^n_+)^*$.
+<div class="proof-step">
+<strong>Dual $\implies$ Primal:</strong> Let $Y \in (\mathbb{S}^n_+)^*$.
       For any $v \in \mathbb{R}^n$, let $X = vv^\top$. $X \succeq 0$, so $X \in \mathbb{S}^n_+$.
       By definition of dual, $\mathrm{tr}(YX) \ge 0$.
       $\mathrm{tr}(Y vv^\top) = \mathrm{tr}(v^\top Y v) = v^\top Y v \ge 0$.
       This holds for all $v$, so $Y \succeq 0$.
     </div>
-  </div>
-
-  <h3>A.5 Strict Separation Theorem</h3>
-  <div class="proof-box">
-    <h4>Constructive Proof via Projection</h4>
-    <div class="proof-step">
-      <strong>Step 1: Reduction.</strong> Let $S = C - D$. Since $C$ closed, $D$ compact, $S$ is closed. Since $C, D$ disjoint, $0 \notin S$.
+</div>
+<h3>A.5 Strict Separation Theorem</h3>
+<div class="proof-box">
+<h4>Constructive Proof via Projection</h4>
+<div class="proof-step">
+<strong>Step 1: Reduction.</strong> Let $S = C - D$. Since $C$ closed, $D$ compact, $S$ is closed. Since $C, D$ disjoint, $0 \notin S$.
     </div>
-    <div class="proof-step">
-      <strong>Step 2: Projection.</strong> Let $p = \Pi_S(0)$. Since $0 \notin S$, $p \neq 0$.
+<div class="proof-step">
+<strong>Step 2: Projection.</strong> Let $p = \Pi_S(0)$. Since $0 \notin S$, $p \neq 0$.
       Variational inequality: $\langle z - p, 0 - p \rangle \le 0 \implies z^\top p \ge \|p\|^2$ for all $z \in S$.
     </div>
-    <div class="proof-step">
-      <strong>Step 3: Separation.</strong> Set normal $a = -p$. Then $a^\top z \le -\|p\|^2$.
+<div class="proof-step">
+<strong>Step 3: Separation.</strong> Set normal $a = -p$. Then $a^\top z \le -\|p\|^2$.
       $a^\top (c-d) \le -\|p\|^2 \implies a^\top c \le a^\top d - \|p\|^2$.
-      Strict inequality holds with gap $\|p\|^2 > 0$.
+      Strict inequality holds with gap $\|p\|^2 &gt; 0$.
     </div>
-  </div>
-
-  <h3>A.6 Supporting Hyperplane Theorem</h3>
-  <div class="proof-box">
-    <h4>Proof via Limit</h4>
-    <div class="proof-step">
+</div>
+<h3>A.6 Proof of the Supporting Hyperplane Theorem (§3.2)</h3>
+<div class="proof-box">
+<h4>Proof via Limit</h4>
+<div class="proof-step">
       Let $x_0 \in \partial C$. Take a sequence $y_k \notin C$ with $y_k \to x_0$.
       Let $p_k = \Pi_C(y_k)$ and $a_k = \frac{y_k - p_k}{\|y_k - p_k\|}$.
       We know $a_k^\top z \le a_k^\top p_k$ for all $z \in C$.
@@ -1228,50 +927,52 @@
       Taking limits, $a^\top z \le a^\top x_0$ for all $z \in C$.
       $a$ is the supporting normal.
     </div>
-  </div>
+</div>
+</section>
+<!-- SECTION 7: READINGS -->
+<section class="section-card" id="section-readings">
+<h2>Readings &amp; Resources</h2>
+<ul class="link-list">
+<li><strong>Required Reading:</strong> Boyd &amp; Vandenberghe, Chapter 2 (Convex Sets, specifically Cones and Dual Cones).</li>
+<li><strong>Supplementary:</strong> Rockafellar, <em>Convex Analysis</em>, Sections 11 (Separation Theorems) and 14 (Cones).</li>
+</ul>
 </section>
 
-    <!-- SECTION 7: READINGS -->
-    <section class="section-card" id="section-readings">
-      <h2>Readings & Resources</h2>
-      <ul class="link-list">
-        <li><strong>Required Reading:</strong> Boyd & Vandenberghe, Chapter 2 (Convex Sets, specifically Cones and Dual Cones).</li>
-        <li><strong>Supplementary:</strong> Rockafellar, <em>Convex Analysis</em>, Sections 11 (Separation Theorems) and 14 (Cones).</li>
-        <li><strong>Interactive:</strong> Use the Separating Hyperplane Explorer below to test intuition.</li>
-        <div class="widget-container" style="margin: 24px 0;">
-          <h3 style="margin-top: 0;">Interactive Demo: Separating Hyperplanes</h3>
-          <p>This widget demonstrates the Separating Hyperplane Theorem in 2D. Add points to two sets, compute their convex hulls, and find the separating line.</p>
-          <div id="widget-separating-hyperplane" style="width: 100%; height: 600px; position: relative; max-width: 900px; margin: 0 auto; border-radius: 8px;"></div>
-        </div>
-      </ul>
-    </section>
+<section class="section-card learning-handoff" id="learning-handoff">
+<h2>Learning handoff</h2>
+<p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<div class="handoff-grid">
+<div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-08">Proof 8</a> <a class="tag" href="../../proofs.html#proof-09">Proof 9</a> <a class="tag" href="../../proofs.html#proof-10">Proof 10</a> <a class="tag" href="../../proofs.html#proof-11">Proof 11</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
+<div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-04">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>
+<div><h3>Apply it</h3><p><a href="../../topics/04-convex-sets-cones/index.html#exercise-p4-1">P4.1 — Dual of a Subspace</a></p><p>Solve once symbolically or geometrically, then use a numerical or interactive check where the lecture provides one.</p></div>
+<div><h3>Break an assumption</h3><p>Drop closedness or pointedness from a cone theorem used in this lecture. Identify exactly which conclusion no longer follows.</p></div>
+</div>
+<p class="continue-link"><a href="../05-convex-functions-basics/index.html">Continue to Lecture 05</a></p>
+</section>
+</main></div>
 
 
-    </article>
+<footer class="site-footer">
+<div class="container">
+<p>© <span id="year"></span> Convex Optimization Course</p>
+</div>
+</footer>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p>© <span id="year"></span> Convex Optimization Course</p>
-      </div>
-    </footer>
-  </main></div>
-
-  <script src="../../static/js/math-renderer.js"></script>
-  <script src="../../static/js/theme-switcher.js"></script>
-  <script src="../../static/js/resizable.js"></script>
-  <script src="../../static/js/ui.js"></script>
-  <script src="../../static/js/toc.js"></script>
-  <script>
-    feather.replace();
+<script src="../../static/js/math-renderer.js"></script>
+<script src="../../static/js/theme-switcher.js"></script>
+<script src="../../static/js/resizable.js"></script>
+<script src="../../static/js/ui.js"></script>
+<script src="../../static/js/toc.js"></script>
+<script>
+    replaceFeatherIcons();
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>
-
-  <!-- Widget Loaders -->
-  <script type="module">
+<!-- Widget Loaders -->
+<script type="module">
     import { initSeparatingHyperplane } from './widgets/js/separating-hyperplane.js';
     initSeparatingHyperplane('widget-separating-hyperplane');
   </script>
-  <script src="../../static/js/glossary-loader.js"></script>
+<script src="../../static/js/glossary-loader.js"></script>
 <script src="../../static/js/notes-widget.js"></script>
 <script src="../../static/js/pomodoro.js"></script>
 <script src="../../static/js/progress-tracker.js"></script>

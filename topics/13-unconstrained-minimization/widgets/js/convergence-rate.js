@@ -6,7 +6,7 @@ export function initConvergenceRate(containerId) {
     <div style="font-family: system-ui, sans-serif; text-align: center;">
       <canvas id="${containerId}-cv" width="600" height="300" style="border: 1px solid #ccc; border-radius: 8px;"></canvas>
       <p style="font-size: 0.9em; color: #666;">
-        Log-error plot: log(|f(x_k) - p*|).
+        Schematic recurrence plot, not a measured solver trace: log(|f(x_k) - p*|).
         <br>
         <span style="color: #007bff">● Gradient Descent (Linear)</span>,
         <span style="color: #dc3545">● Newton (Quadratic)</span>
@@ -28,11 +28,15 @@ export function initConvergenceRate(containerId) {
   }
 
   const dataNewton = [];
-  e = 1.0;
-  for(let i=0; i<10; i++) {
+  // A normalized local model e_{k+1}=c e_k^2 illustrates quadratic
+  // convergence. Starting below one is essential: e_0=1 would be a fixed
+  // point of the toy recurrence and would falsely draw a flat line.
+  e = 0.25;
+  const quadraticConstant = 0.8;
+  for (let i = 0; i < 10; i++) {
       dataNewton.push(Math.log10(e));
-      e = e * e; // Quadratic convergence roughly
-      if(e < 1e-15) break;
+      e = quadraticConstant * e * e;
+      if (e < 1e-15) break;
   }
 
   function draw() {

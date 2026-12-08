@@ -2,6 +2,10 @@
  * Convex Optimization Study Tools
  * Decoupled widgets for Notes, Bookmarks, and Highlighting.
  */
+function courseScrollBehavior() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 
 /* =========================================
    1. NOTES WIDGET
@@ -269,7 +273,7 @@ class NotesWidget {
             el.querySelector('.note-meta button').onclick = () => this.deleteNote(note.id);
             list.appendChild(el);
         });
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 }
 
@@ -407,9 +411,9 @@ class BookmarkWidget {
             el.onclick = () => {
                 if (b.targetId) {
                     const t = document.getElementById(b.targetId);
-                    if (t) t.scrollIntoView({ behavior: 'smooth' });
+                    if (t) t.scrollIntoView({ behavior: courseScrollBehavior() });
                 } else {
-                    window.scrollTo({ top: b.scrollY, behavior: 'smooth' });
+                    window.scrollTo({ top: b.scrollY, behavior: courseScrollBehavior() });
                 }
             };
 
@@ -420,7 +424,7 @@ class BookmarkWidget {
 
             list.appendChild(el);
         });
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 }
 
@@ -750,12 +754,12 @@ class HighlighterWidget {
             el.onclick = (e) => {
                 if (e.target.closest('button')) return;
                 const span = document.querySelector(`.kw-highlight[data-id="${h.id}"]`);
-                if (span) span.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (span) span.scrollIntoView({ behavior: courseScrollBehavior(), block: 'center' });
             };
 
             list.appendChild(el);
         });
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 }
 

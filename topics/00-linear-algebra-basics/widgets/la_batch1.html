@@ -25,13 +25,20 @@
     .btn:hover, .pill:hover { border-color:#3a5872; }
     .btn.active { background:#142233; border-color:#6aa2d8; }
     .note { font-size:12px; color:#b7c7d8; line-height:1.35; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
     canvas { width:100%; height:100%; display:block; background: radial-gradient(1200px 700px at 60% 40%, #0f1620 0%, #0b0f14 55%, #070a0e 100%); }
     .footer { margin-top: 10px; padding-top: 10px; border-top: 1px solid #17212b; }
     .small { font-size:11px; color:#9fb0c2; }
+    .btn { font-family: inherit; }
+    @media (max-width: 780px) {
+      .wrap { grid-template-columns: 1fr; height: auto; }
+      .panel { border-right: none; border-bottom: 1px solid #17212b; }
+      #cv { height: 55vh; }
+    }
   </style>
 </head>
 <body>
+<main id="widget-main">
 <div class="wrap">
   <div class="panel">
     <h1>Eigen / SVD / Schur — animations</h1>
@@ -42,20 +49,20 @@
 
     <h2>Mode</h2>
     <div class="seg">
-      <div id="modeEigen" class="btn active">Eigen (symmetric)</div>
-      <div id="modeSVD" class="btn">SVD (general)</div>
-      <div id="modeSchur" class="btn">Schur (quadratic)</div>
+      <button type="button" id="modeEigen" class="btn active" aria-pressed="true">Eigen (symmetric)</button>
+      <button type="button" id="modeSVD" class="btn" aria-pressed="false">SVD (general)</button>
+      <button type="button" id="modeSchur" class="btn" aria-pressed="false">Schur (quadratic)</button>
     </div>
 
     <h2>Controls</h2>
     <div class="seg">
-      <div id="btnPlay" class="btn active">Play</div>
-      <div id="btnStep" class="btn">Step</div>
-      <div id="btnReset" class="btn">Reset phase</div>
+      <button type="button" id="btnPlay" class="btn active" aria-pressed="true">Pause</button>
+      <button type="button" id="btnStep" class="btn">Step</button>
+      <button type="button" id="btnReset" class="btn">Reset phase</button>
     </div>
 
     <div class="row">
-      <label>Speed</label>
+      <label for="speed">Speed</label>
       <input id="speed" type="range" min="0" max="100" value="45"/>
     </div>
 
@@ -66,28 +73,28 @@
     </div>
 
     <div id="rowA" class="row">
-      <label>a</label>
+      <label for="a">a</label>
       <input id="a" type="range" min="-3" max="3" step="0.01" value="1.2"/>
-      <input id="aN" type="number" step="0.01" value="1.2"/>
+      <input id="aN" type="number" aria-label="a exact value" step="0.01" value="1.2"/>
     </div>
     <div id="rowB" class="row">
-      <label>b</label>
+      <label for="b">b</label>
       <input id="b" type="range" min="-3" max="3" step="0.01" value="0.9"/>
-      <input id="bN" type="number" step="0.01" value="0.9"/>
+      <input id="bN" type="number" aria-label="b exact value" step="0.01" value="0.9"/>
     </div>
     <div id="rowC" class="row">
-      <label>c</label>
+      <label for="c">c</label>
       <input id="c" type="range" min="-3" max="3" step="0.01" value="-0.6"/>
-      <input id="cN" type="number" step="0.01" value="-0.6"/>
+      <input id="cN" type="number" aria-label="c exact value" step="0.01" value="-0.6"/>
     </div>
     <div id="rowD" class="row">
-      <label>d</label>
+      <label for="d">d</label>
       <input id="d" type="range" min="-3" max="3" step="0.01" value="1.0"/>
-      <input id="dN" type="number" step="0.01" value="1.0"/>
+      <input id="dN" type="number" aria-label="d exact value" step="0.01" value="1.0"/>
     </div>
 
     <h2>Readouts</h2>
-    <div id="readout" class="note mono"></div>
+    <div id="readout" class="note mono" role="status" aria-live="polite"></div>
 
     <div class="footer">
       <div class="small">
@@ -101,8 +108,10 @@
     <canvas id="cv"></canvas>
   </div>
 </div>
+</main>
 
-<script>
+<script type="module">
+import { createManagedResizeObserver, installWidgetAccessibility, prefersReducedMotion, scheduleFrame } from "../../../static/js/widget-a11y.js";
 /* ============================
    Small linear algebra helpers
    ============================ */
@@ -218,8 +227,14 @@ function resize(){
   canvas.height = Math.floor(canvas.clientHeight * dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-window.addEventListener('resize', resize);
 resize();
+const resizeObserver = createManagedResizeObserver(() => resize());
+resizeObserver.observe(canvas);
+
+/* Reduced motion: the frame loop stops, so redraw once per interaction. */
+function requestDraw(){
+  if (prefersReducedMotion()) drawScene(0);
+}
 
 function clear(){
   ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
@@ -366,10 +381,13 @@ function setMode(m){
   dom.modeEigen.classList.toggle('active', m==="eigen");
   dom.modeSVD.classList.toggle('active', m==="svd");
   dom.modeSchur.classList.toggle('active', m==="schur");
+  [["modeEigen","eigen"],["modeSVD","svd"],["modeSchur","schur"]]
+    .forEach(([key,value]) => dom[key].setAttribute('aria-pressed', String(m===value)));
   // show/hide c row for non-general modes
   dom.rowC.style.display = (m==="svd") ? "flex" : "none";
   phase = 0;
   updateReadout();
+  requestDraw();
 }
 dom.modeEigen.onclick = () => setMode("eigen");
 dom.modeSVD.onclick   = () => setMode("svd");
@@ -378,10 +396,12 @@ dom.modeSchur.onclick = () => setMode("schur");
 dom.btnPlay.onclick = () => {
   playing = !playing;
   dom.btnPlay.classList.toggle('active', playing);
-  dom.btnPlay.textContent = playing ? "Play" : "Paused";
+  dom.btnPlay.setAttribute('aria-pressed', String(playing));
+  dom.btnPlay.textContent = playing ? "Pause" : "Play";
+  requestDraw();
 };
-dom.btnStep.onclick = () => { stepOnce = true; };
-dom.btnReset.onclick = () => { phase = 0; };
+dom.btnStep.onclick = () => { stepOnce = true; requestDraw(); };
+dom.btnReset.onclick = () => { phase = 0; requestDraw(); };
 
 function linkSlider(sl, num){
   const syncFromSlider = () => { num.value = sl.value; updateReadout(); };
@@ -417,6 +437,14 @@ function fmt(x){
   return s.replace(/\.?0+$/,'');
 }
 
+/* PSD verdict for the symmetric 2×2 matrix [[a,b],[b,d]].
+   The Schur form s = a - b²/d needs d ≠ 0; the definitive criterion is a≥0, d≥0, ad-b²≥0. */
+function schurVerdict(a, b, d){
+  const det = a*d - b*b;
+  const psd = (a >= -1e-12) && (d >= -1e-12) && (det >= -1e-12);
+  return { det, psd };
+}
+
 function updateReadout(){
   const A = currentA();
   if (mode==="eigen"){
@@ -435,16 +463,19 @@ function updateReadout(){
       `left (U) unit vectors:  u1=(${fmt(u1[0])}, ${fmt(u1[1])}), u2=(${fmt(u2[0])}, ${fmt(u2[1])})\n` +
       `A = U Σ Vᵀ  (animated as: Vᵀ → Σ → U)`;
   } else {
-    // Schur: q(x,y)= a x^2 + 2 b x y + d y^2 ; Schur of d: s = a - b^2/d
+    // Schur: q(x,y)= a x^2 + 2 b x y + d y^2 ; Schur complement of d: s = a - b^2/d
     const a = A.a, b = A.b, d = A.d;
     const s = (Math.abs(d) < EPS) ? NaN : (a - (b*b)/d);
-    const psdHint = (d > 0 && s >= -1e-12) ? "PSD (looks ≥0)" : "NOT PSD (has negative direction)";
-    dom.readout.innerHTML =
+    const { det, psd } = schurVerdict(a, b, d);
+    const psdHint = psd
+      ? "PSD: a≥0, d≥0 and ad−b²≥0"
+      : "NOT PSD: some direction gives q<0";
+    dom.readout.textContent =
       `q(x,y)= a x² + 2 b x y + d y²\n` +
-      `a=${fmt(a)}, b=${fmt(b)}, d=${fmt(d)}\n` +
+      `a=${fmt(a)}, b=${fmt(b)}, d=${fmt(d)}, det=${fmt(det)}\n` +
       `complete square: q = d ( y + (b/d) x )² + ( a - b²/d ) x²  (when d≠0)\n` +
       `Schur complement of d: s = a - b²/d = ${fmt(s)}\n` +
-      `PSD test (when d>0): need d>0 and s≥0  ⇒  ${psdHint}`;
+      `PSD criterion for symmetric 2×2: a≥0, d≥0, ad−b²≥0  ⇒  ${psdHint}`;
   }
 }
 updateReadout();
@@ -643,30 +674,27 @@ function drawSchur(view, A, t){
   drawPoint(view, [xw, yw], "#ffd166", 5, 1);
   drawArrow(view, [xw, 0], [xw, yw], "#ffd166", 0.8, 2);
 
-  // PSD hint
-  const psd = (d > 0 && isFinite(s) && s >= -1e-12);
+
+  // PSD verdict for the symmetric 2×2 form: a ≥ 0, d ≥ 0 and ad − b² ≥ 0.
+  const { psd } = schurVerdict(a, b, d);
 
   ctx.save();
   ctx.fillStyle = "#d8e1ea";
   ctx.globalAlpha = 0.92;
   ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
   ctx.fillText(`Schur mode: q(x,y)=a x² + 2 b x y + d y²`, 18, 22);
-  ctx.fillText(`complete square: q = d (y + (b/d)x)² + (a - b²/d) x²`, 18, 40);
-  ctx.fillText(`Schur s = a - b²/d = ${fmt(s)}  | d=${fmt(d)}  | PSD needs d>0 and s≥0`, 18, 58);
+  ctx.fillText(`complete square (d≠0): q = d (y + (b/d)x)² + (a - b²/d) x²`, 18, 40);
+  ctx.fillText(`Schur complement of d: s = a - b²/d = ${fmt(s)}  | d=${fmt(d)}  | s is defined only for d≠0`, 18, 58);
   ctx.fillText(`moving point is y*(x)=-(b/d)x, giving q_min(x)= s x² = ${fmt(qmin)}`, 18, 76);
   ctx.fillStyle = psd ? "#06d6a0" : "#ff6b6b";
-  ctx.fillText(psd ? "PSD-like: contours are ellipses around 0" : "Not PSD: there exists a direction with q<0", 18, 94);
+  ctx.fillText(psd ? "PSD: a≥0, d≥0 and ad−b²≥0" : "Not PSD: q takes a negative value somewhere", 18, 94);
   ctx.restore();
 }
 
 /* ============================
    Main animation loop
    ============================ */
-let last = performance.now();
-function tick(now){
-  const dt = Math.min(0.05, (now-last)/1000);
-  last = now;
-
+function drawScene(dt){
   const sp = parseFloat(dom.speed.value)/100; // 0..1
   const omega = 0.10 + 0.90*sp; // base speed
 
@@ -688,10 +716,15 @@ function tick(now){
   } else {
     drawSchur(view, A, phase);
   }
-
-  requestAnimationFrame(tick);
 }
-requestAnimationFrame(tick);
+
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+  drawScene(dt);
+  scheduleFrame(tick);
+}
 
 /* URL Param Logic */
 try {
@@ -699,6 +732,10 @@ try {
   const m = p.get('mode');
   if(m) setMode(m);
 } catch(e){}
+
+installWidgetAccessibility(document.getElementById('widget-main'));
+drawScene(0);
+scheduleFrame(tick);
 </script>
 </body>
 </html>

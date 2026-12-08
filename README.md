@@ -1,14 +1,20 @@
 ## Convex Optimization — Interactive Lecture Notes
 
-This repository is a self-contained, **static** website for interactive convex optimization lecture notes and widgets.
-It includes:
-- Lecture pages under `topics/*/index.html`
-- Interactive widgets under `topics/*/widgets/`
-- Shared UI and theming under `static/`
+This repository is a static, browser-based convex optimization course with 17 lectures, a 35-result proof compendium, a 220-problem bank, applied case studies, generated mathematical figures, and interactive D3/Three.js/Pyodide labs.
 
-### Disclaimer
-These notes are **not official course materials** and may contain mistakes or omissions.
-They are provided as a study aid.
+The source tree separates the main roles:
+
+- `topics/*/index.html`: lecture chapters and solved exercises.
+- `topics/*/widgets/`: interactive mathematical labs.
+- `static/`: shared styles, UI code, libraries, and media.
+- `proofs.html`, `problem-bank.html`, `references.html`: proof, practice, and source-reference spines.
+- `tools/`: deterministic generation, indexing, numerical regression, and release checks.
+
+### Verification and provenance boundary
+
+The repository includes deterministic checks for source references, page-shell accessibility, module resolution, embedded Python syntax, copy-runnable Python examples, numerical invariants, generated-figure drift, exercise indexing, media duplication, and academic contracts. Those checks are listed below and in `docs/SETUP.md`. Real-browser rendering, WebGL behavior, assistive-technology behavior, and frame-rate claims require browser evidence and are not inferred from static source checks.
+
+The Lite archive includes the Pyodide loader, but the full Pyodide runtime and Python packages may be fetched from the pinned CDN unless they have been downloaded with `python tools/download_assets.py --pyodide`. All 73 shipped teaching-media files are deterministic project-generated SVGs; their hashes and source records are tracked in `data/asset-provenance.csv` and `docs/IMAGE_SOURCES.md`.
 
 ---
 
@@ -111,8 +117,14 @@ They are provided as a study aid.
 * **Lecture 15: Interior-Point Methods**
   * **Barrier Method**: Log-barrier functions, the Central Path, and the barrier parameter $t$.
   * **Algorithm**: Outer loop (centering step) vs. Inner loop (Newton step).
-  * **Complexity**: Polynomial-time complexity ($O(\sqrt{m})$ iterations).
+  * **Complexity**: For a short-step path-following method with a $\nu$-self-concordant barrier, the iteration bound scales as $O(\sqrt{\nu}\log(1/\epsilon))$; the barrier parameter, neighborhood, and accuracy definition must be stated with the bound.
   * **Conic Extension**: Extension to generalized inequalities (SOCP, SDP barriers).
+
+* **Lecture 16: Stochastic & Online Convex Optimization**
+  * **Stochastic Approximation**: Projected SGD, averaged iterates, and convergence under unbiased noisy gradients.
+  * **Variance**: Mini-batch variance reduction and the optimization/compute tradeoff.
+  * **Online Learning**: External regret, projected online gradient descent, and the $O(\sqrt{T})$ regret bound.
+  * **Adaptive Geometry**: AdaGrad, FTRL, Bregman divergences, and mirror descent.
 
 ---
 
@@ -127,14 +139,47 @@ python -m http.server 8000
 
 Then open `http://localhost:8000`.
 
+## Reference and practice surfaces
+
+- [`proofs.html`](proofs.html): 35 core theorem/proof chains with explicit assumptions and proof-depth labels.
+- [`references.html`](references.html): primary-source spine and proof-compendium reference map.
+- [`problem-bank.html`](problem-bank.html): navigation over all solved exercises by lecture and task form; it does not infer difficulty from exercise position.
+- [`advanced-topics.html`](advanced-topics.html): 24 advanced topics from SOS/Lasserre through distributed ADMM and robust optimization.
+- [`case-studies.html`](case-studies.html): five case studies with explicit convexity boundaries and model-class corrections.
+- [`plan/MASTER_CURRICULUM_PLAN.md`](plan/MASTER_CURRICULUM_PLAN.md): reconciled implementation plan.
+- [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md): audit findings, repairs, and verification boundary.
+
 ## Quality checks
 
-Run the local reference checker (lectures + widgets):
+Run the deterministic project gates from the repository root:
 
 ```bash
 python verify_site.py
+python tools/normalize_exercise_anchors.py --check
+python tools/normalize_exercise_hints.py --check
+python tools/generate_figures.py --check
+python tools/build_indices.py --check
+python tools/build_problem_bank.py --check
+python tools/audit_curriculum.py --check
+python tools/build_asset_provenance.py --check
+python tools/verify_modules.py
+python tools/verify_embedded_python.py
+python tools/verify_numerical_invariants.py
+python tools/verify_python_snippets.py
+python tools/verify_academic_contracts.py
 ```
 
-## License / attribution
+For source syntax checks:
 
-These notes are provided for personal study. Third‑party materials remain the property of their respective owners.
+```bash
+find topics static/js -name '*.js' -print0 | xargs -0 -n1 node --check
+python -m compileall -q tools verify_site.py
+```
+
+`verify_site.py` also enforces one `<main>` landmark, a non-empty document language, image `alt` attributes, accessible button names, and unique IDs across every shipped page. `tools/verify_python_snippets.py` compiles the lecture Python fences and runs deterministic optimization smoke tests.
+
+`python tools/benchmark_solvers.py` is an optional host-capability benchmark; unavailable backends are reported rather than treated as course failures. See [`docs/SETUP.md`](docs/SETUP.md) for the optional fully-offline Pyodide runtime and browser QA procedure.
+
+## License and sources
+
+See `LICENSE` for the repository license. Mathematical source routes used by the proof compendium are listed in `references.html`. All shipped visual media is generated from project source; `docs/IMAGE_SOURCES.md` describes the media record.

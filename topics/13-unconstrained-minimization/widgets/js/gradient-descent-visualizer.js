@@ -1,3 +1,4 @@
+import { scheduleFrame } from "../../../../static/js/widget-a11y.js";
 export function initGradientDescentVisualizer(containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -210,7 +211,7 @@ export function initGradientDescentVisualizer(containerId) {
   function tick() {
     if (playing) stepOnce();
     // Slow down the animation loop for visibility
-    animationId = setTimeout(() => requestAnimationFrame(tick), 200);
+    animationId = setTimeout(() => scheduleFrame(tick), 200);
   }
 
   btnReset.onclick = reset;

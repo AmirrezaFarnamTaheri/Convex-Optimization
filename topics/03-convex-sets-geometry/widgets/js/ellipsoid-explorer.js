@@ -2,10 +2,11 @@
  * Widget: Ellipsoid Explorer
  *
  * Description: Interactively explore the geometry of an ellipsoid defined by
- *              (x - xc)ᵀ P (x - xc) ≤ 1. Visualizes the relationship between
- *              matrix P, eigenvalues, and geometric axes.
+ *              (x - xc)ᵀ P⁻¹ (x - xc) ≤ 1. Visualizes the relationship between
+ *              the printed matrix P⁻¹, its eigenvalues, and the geometric axes.
  * Version: 3.0.0
  */
+import { createManagedResizeObserver, installWidgetAccessibility, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initEllipsoidExplorer(containerId) {
@@ -15,7 +16,7 @@ export function initEllipsoidExplorer(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-             <div class="widget-canvas-container" id="plot-container" style="height: 400px;"></div>
+             <div class="widget-canvas-container" style="height: 400px;"></div>
             <div class="widget-controls">
                 <div class="widget-control-group">
                     <span class="widget-label">
@@ -28,7 +29,7 @@ export function initEllipsoidExplorer(containerId) {
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const matrixOutput = container.querySelector("#matrix-output");
     let svg, x, y;
 
@@ -136,6 +137,23 @@ export function initEllipsoidExplorer(containerId) {
                 update();
             });
 
+        const nudgeHandle = (dx, dy, d) => {
+            if (d.type === "center") {
+                center.x += dx; center.y += dy;
+            } else if (d.type === "major") {
+                const ex = d.x + dx; const ey = d.y + dy;
+                const vx = ex - center.x; const vy = ey - center.y;
+                params.a = Math.max(0.15, Math.hypot(vx, vy));
+                params.angle = Math.atan2(vy, vx);
+            } else {
+                const ex = d.x + dx; const ey = d.y + dy;
+                const minAngle = params.angle + Math.PI / 2;
+                const ux = Math.cos(minAngle); const uy = Math.sin(minAngle);
+                params.b = Math.max(0.15, Math.abs((ex-center.x)*ux + (ey-center.y)*uy));
+            }
+            update();
+        };
+
         const handles = svg.select(".handles").selectAll("circle").data(handleData);
         const handlesEnter = handles.enter().append("circle")
             .attr("r", 8)
@@ -146,12 +164,13 @@ export function initEllipsoidExplorer(containerId) {
         handles.merge(handlesEnter)
             .attr("cx", d => x(d.x)).attr("cy", d => y(d.y))
             .attr("fill", d => d.type === 'center' ? 'var(--color-accent)' : 'white')
-            .call(drag);
+            .call(drag)
+            .call(keyboardNudge(d => `${d.type} ellipsoid handle`, nudgeHandle, { step: 0.1 }));
 
         // --- Matrix Calculation ---
-        // P = V Lambda^-1 V^T
-        // Lambda = diag(a^2, b^2)
-        // Eigenvalues of P are 1/a^2 and 1/b^2
+        // The drawn ellipse is (x-xc)ᵀ M (x-xc) ≤ 1 with semi-axes a and b, so
+        // M = V diag(1/a², 1/b²) Vᵀ. In the page's notation M = P⁻¹, i.e. P has
+        // eigenvalues a² and b²; the printed matrix is therefore P⁻¹.
 
         const lam1 = 1 / (params.a * params.a);
         const lam2 = 1 / (params.b * params.b);
@@ -170,21 +189,23 @@ export function initEllipsoidExplorer(containerId) {
                     <div>Semi-axes: <span style="font-family: monospace;">${params.a.toFixed(2)}, ${params.b.toFixed(2)}</span></div>
                 </div>
                 <div>
-                    <div style="font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase;">Matrix P (Positive Definite)</div>
+                    <div style="font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase;">Matrix P⁻¹ in (x-xc)ᵀ P⁻¹ (x-xc) ≤ 1</div>
                     <div style="font-family: var(--font-mono); font-size: 0.9rem; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 4px;">
                         [[${p00.toFixed(3)}, ${p01.toFixed(3)}],<br>
                          [${p01.toFixed(3)}, ${p11.toFixed(3)}]]
                     </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted);">Eigenvalues of P⁻¹: 1/a² = ${lam1.toFixed(3)}, 1/b² = ${lam2.toFixed(3)}. Equivalently P has eigenvalues a² = ${(params.a * params.a).toFixed(2)} and b² = ${(params.b * params.b).toFixed(2)}, so the semi-axes are a and b.</div>
                 </div>
             </div>
         `;
     }
 
-    new ResizeObserver(() => {
+    createManagedResizeObserver(() => {
         setupChart();
         update();
     }).observe(plotContainer);
 
     setupChart();
     update();
+    installWidgetAccessibility(container);
 }

@@ -1,194 +1,141 @@
-# Convex Optimization — Multi-Stack Design System & Frontend Architecture
-
-> **A rigorous, anti-slop design system uniting Academic Presentation Engineering, Modern Web UI Standards, Three.js 3D Geometric Manifolds, Cobe.js Optimization Networks, and Vanta.js Atmospheric WebGL Shaders.**
-
 ---
-
-## 1. Multi-Stack Architectural Matrix
-
-| Stack Layer | Skill Integration | Core Purpose & Technical Mandate |
-|:---|:---|:---|
-| **Academic Slides & Deck Engine** | `/academic-slides`<br>`/frontend-slides` | Zero-dependency, browser-native presentation engine. Strict **100dvh viewport fitting** (no internal scrolling), Beamer-inspired theorem environments (`.theorem-box`, `.proof-box` with Q.E.D. `\25A1`), KaTeX mathematical typography, progressive disclosure (`data-overlay`, `.reveal`), and `@media print` PDF handout compilation. |
-| **Anti-Slop UI & Design System** | `/frontend-design`<br>`/frontend-design-deslop`<br>`/ui-ux-pro-max`<br>`/frontend-ui-engineering` | Strategy-driven design. Strict OKLCH mathematical color system (60-30-10 distribution), 8-state component interaction matrix, elimination of generic AI slop (no default purple gradients, no blob radii, no missing hover/focus states), WCAG 2.2 AA accessibility, and tabular numeric alignment. |
-| **Interactive 3D Manifolds** | `/skills-threejs` | WebGL 3D parametric visualization of convex epigraphs, Lorentz second-order cones, PSD cones, and supporting hyperplanes. PBR lighting (Key + Rim + Ambient), strict WebGL memory lifecycle (`.dispose()`), and clamped DPR ($\le 2.0$). |
-| **Network & Global Viz** | `/skills-cobejs` | Lightweight WebGL interactive globe for distributed optimization, ADMM consensus networks, and decentralized node topologies with custom coordinate markers and dynamic rotation. |
-| **Atmospheric Shaders** | `/skills-vantajs` | Subtle, performant WebGL background shaders (geometric waves, net topologies) for hero sections and lecture openers, with container bounding, resize observers, and unmount destruction. |
-
+id: design-contract
+type: architecture-design
+title: UI and teaching-visual design contract
+parent: course-goal
+status: draft
+tags:
+  - design-system
+  - typography
+  - figures
+  - widgets
+  - accessibility
 ---
+# Convex Optimization UI and Teaching-Visual Design Contract
 
-## 2. Academic Presentation & Slide Engineering (`/academic-slides`, `/frontend-slides`)
+This file describes the design system that the repository actually uses. It is a maintenance contract for long-form lecture pages, mathematical figures, and interactive widgets; it is not a catalogue of planned libraries.
 
-### Viewport Fitting Mandate (Zero-Scroll Policy)
-Every presentation slide and lecture frame MUST fit within exactly one viewport (`100vh` / `100dvh`).
-```css
-/* Mandatory Viewport Lock */
-html, body {
-  height: 100%;
-  overflow-x: hidden;
-}
-html {
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-}
-.frame, .slide {
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  box-sizing: border-box;
-}
-.frame-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  max-height: 100%;
-  overflow: hidden;
-  padding: var(--frame-padding, clamp(1rem, 4vw, 4rem));
-}
-```
+## 1. Product shape
 
-### Academic Typography & Beamer Environments
-- **Typeface Pairing**: Computer Modern / Latin Modern Roman display serif paired with Charter / Inter for body, and Fira Code for algorithms.
-- **Theorem & Proof Styling**:
-```css
-.theorem-box, .lemma-box, .definition-box {
-  border-left: 4px solid var(--convex-primary);
-  background: var(--surface-secondary);
-  padding: clamp(0.5rem, 1.5vw, 1rem) clamp(0.75rem, 2vw, 1.5rem);
-  margin: clamp(0.25rem, 0.5vw, 0.5rem) 0;
-  max-height: min(40vh, 350px);
-}
-.proof-box {
-  border-left: 2px solid var(--text-muted);
-  background: var(--surface-elevated);
-  padding: clamp(0.4rem, 1vw, 0.75rem) clamp(0.75rem, 2vw, 1.5rem);
-  font-style: italic;
-}
-.proof-box::after {
-  content: '\25A1'; /* Q.E.D. Halmos square */
-  float: right;
-  font-style: normal;
-  color: var(--text-secondary);
-}
-```
+The site is a scrolling technical course, not a slide deck. Each lecture may contain long derivations, examples, exercises, figures, and widgets. Content should therefore optimize for sustained reading rather than forced one-viewport frames.
 
-### Progressive Disclosure & Overlay Engine
-- **Linear Reveals**: Elements with class `.reveal` sequentially gain `.visible` on user advance.
-- **Non-Linear Overlays**: `data-overlay="spec"` syntax (e.g. `"2-"` visible from step 2 onward, `"-3"` visible steps 1 to 3).
-- **Print / Handout Mode (`@media print`)**: Unrolls all overlays, strips navigation UI, forces `break-after: page`, and converts into clean black-and-white PDF handouts.
+Core surfaces:
 
----
+- `topics/*/index.html`: lecture chapters.
+- `proofs.html`: compact proof/reference spine.
+- `problem-bank.html`: exercise navigation by task form.
+- `advanced-topics.html`: concise extensions beyond the core sequence.
+- `case-studies.html`: applied formulations and convexity boundaries.
+- `static/css/convex-unified.css`: shared tokens, layout, typography, themes, and interaction states.
+- `static/js/ui.js`: disclosure, section navigation, settings, and shared page behavior.
+- `static/js/widget-a11y.js`: widget lifecycle, reduced-motion behavior, dynamic labeling, and keyboard interaction helpers.
 
-## 3. Anti-Slop Design Tokens & UI/UX Standards (`/frontend-design-deslop`, `/ui-ux-pro-max`)
+## 2. Visual thesis
 
-### OKLCH Palette (60-30-10 Distribution)
-```css
-:root {
-  /* 60% Base / Surface Neutrals */
-  --bg-canvas: oklch(0.985 0.005 240);
-  --bg-surface: oklch(0.96 0.01 240);
-  --bg-elevated: oklch(1.0 0 0);
-  --text-primary: oklch(0.18 0.02 240);
-  --text-secondary: oklch(0.42 0.03 240);
-  --text-muted: oklch(0.60 0.02 240);
-  --border-subtle: oklch(0.88 0.015 240);
-  --border-strong: oklch(0.70 0.03 240);
+The visual system should feel like a technical notebook with a precise dark-mode interface: restrained surfaces, explicit mathematical color semantics, and diagrams whose geometry carries the explanation.
 
-  /* 30% Mathematical Domain Colors */
-  --convex-primary: oklch(0.45 0.16 245);       /* Primal Blue */
-  --convex-dual: oklch(0.52 0.20 335);          /* Dual Magenta */
-  --convex-cone: oklch(0.50 0.18 285);          /* Conic Violet */
+The default palette comes from `convex-unified.css`:
 
-  /* 10% Optimization & State Accents */
-  --convex-optima: oklch(0.60 0.19 145);        /* Optimal Emerald */
-  --convex-infeasible: oklch(0.58 0.22 25);     /* Infeasible Coral */
-  --convex-warning: oklch(0.72 0.16 75);        /* Warning Amber */
-}
-```
+- Primary blue: primal objects, ordinary iterates, and neutral mathematical structure.
+- Emerald: feasible/optimal states and successful checks.
+- Magenta/violet: dual variables, conjugate objects, or a second mathematical system when blue alone is ambiguous.
+- Amber: warnings, boundaries, or quantities that need attention.
+- Red/coral: infeasible states and failed invariants.
+- Slate neutrals: axes, grids, secondary text, and non-semantic chrome.
 
-### 8-State Interactive Component Matrix
-Every interactive control (buttons, sliders, toggles, formula inspectors) MUST define all 8 states:
-1. `default`: Clean border, high-contrast text, subtle shadow.
-2. `hover`: Subtle tint shift, crisp border highlight, zero layout shift.
-3. `focus-visible`: 2px offset solid outline in `--convex-primary`.
-4. `active`: 1px inward transform, darkened background.
-5. `disabled`: Opacity $0.45$, `cursor: not-allowed`, no hover response.
-6. `loading`: Animated SVG spinner or skeleton pulse.
-7. `error`: Red outline with aria-invalid="true" and inline message.
-8. `success`: Green check confirmation badge.
+Color must never be the only carrier of meaning. Pair it with labels, line styles, markers, symbols, or position.
 
----
+## 3. Typography and reading density
 
-## 4. Interactive 3D WebGL Manifolds (`/skills-threejs`)
+- `Inter` is the primary interface/body family when the hosted font is available, with system fallbacks.
+- `Crimson Pro` and `Playfair Display` are optional editorial families already exposed by the stylesheet; use them sparingly.
+- `JetBrains Mono` is reserved for code, matrices, coordinates, and numerical output.
+- Mathematical notation is rendered with KaTeX where the page uses TeX source.
+- Long derivations belong in normal document flow. Avoid turning each paragraph into a card or callout.
 
-### Three.js Engineering Standards
-1. **PBR Lighting Pipeline**:
-   - `MeshPhysicalMaterial` / `MeshStandardMaterial` for convex sets and epigraphs (roughness $0.35$, metalness $0.10$).
-   - Three-point lighting setup: Key directional light ($I=2.0$), cool rim light ($I=0.85$), and warm ambient fill ($I=0.45$).
-2. **GPU Lifecycle & Memory Management**:
-   ```javascript
-   function cleanupScene(scene, renderer) {
-     scene.traverse((object) => {
-       if (object.geometry) object.geometry.dispose();
-       if (object.material) {
-         if (Array.isArray(object.material)) {
-           object.material.forEach(m => m.dispose());
-         } else {
-           object.material.dispose();
-         }
-       }
-     });
-     renderer.dispose();
-   }
-   ```
-3. **Clamped DPR**: Always enforce `renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))` to prevent mobile GPU thermal throttling.
-4. **Reduced Motion**: If `window.matchMedia('(prefers-reduced-motion: reduce)').matches`, halt auto-rotation and render static view with orbit controls.
+A box must change how the learner uses the content. Appropriate boxes include theorem statements, proofs, solutions, hints, warnings, and interactive labs. Ordinary exposition should remain ordinary prose.
 
----
+General recap material uses `<details class="recap-box collapsible-recap">` and remains collapsed by default. Recap content must not sit inside an exercise or reveal a solution before the learner attempts it.
 
-## 5. Distributed Network Optimization Globe (`/skills-cobejs`)
+## 4. Page hierarchy
 
-### Cobe.js Integration Architecture
-- Used in Lecture 15 & 21 for distributed ADMM, federated optimization, and multi-agent consensus networks.
-- Clamped DPR, responsive canvas resizing, dynamic location markers representing consensus nodes, and smooth inertial drag.
+A lecture follows this hierarchy:
 
----
+1. Lecture title and learning scope.
+2. Concept sections with a small number of meaningful subsections.
+3. Worked examples placed immediately after the mechanism they exercise.
+4. Exercises whose solution and hint remain independently revealable.
+5. A learning handoff linking to proof review, retrieval practice, application, assumption-breaking, and the next lecture.
 
-## 6. Atmospheric WebGL Shaders (`/skills-vantajs`)
+`section-card` is a navigation/grouping primitive, not a reason to subdivide every few paragraphs. Heading depth should correspond to conceptual depth.
 
-### Vanta.js Presentation Standards
-- Used for hero slide headers and module transition cards.
-- Background shader effects (e.g. `VANTA.WAVES`, `VANTA.NET`) running at low vertex density to preserve 60 FPS UI interaction.
-- Container bounding, explicit resize event listeners, and unmount destruction (`effect.destroy()`).
+## 5. Mathematical figures
 
----
+The generator in `tools/generate_figures.py` owns the 73 lightweight SVG teaching figures listed in `data/generated-figures.json`. Generated figures must satisfy all of the following:
 
-## 7. Anti-Slop Quality Gate Checklist
+- The drawing encodes the mathematical object named by the title. A generic polygon or cone is not an acceptable substitute for a spectrahedron, PSD slice, four-subspace decomposition, eigenframe, or epigraph.
+- Text inside the figure names the invariant or geometric relation needed to interpret it.
+- The SVG contains `<title>` and `<desc>` for non-visual access; long prose descriptions should not be printed as tiny footer text.
+- The repository stores one byte-identical copy of each media asset. Exact-duplicate history from the supplied archive remains in `data/media-dedup-manifest.json`.
+- Figures remain legible at normal lecture width and in light/dark contexts supported by their page.
+- The release tree contains only project-generated teaching media. Any future external asset requires an explicit source/creator/license record before inclusion.
 
-- [x] **Zero Viewport Overflow**: All slides fit 100dvh across desktop, tablet, and mobile.
-- [x] **Mathematical Integrity**: KaTeX rendered everywhere; no raw unicode equations.
-- [x] **No AI Clichés**: Zero default purple gradients, zero unstyled buttons, zero blob radiuses.
-- [x] **Tabular Numeric Precision**: `font-variant-numeric: tabular-nums` for all matrices and coordinates.
-- [x] **Resource Safety**: All WebGL shaders and Three.js scenes implement strict teardown listeners.
-- [x] **Print Ready**: Full `@media print` support for instant PDF slide deck generation.
+## 6. Interactive widgets
 
----
+A widget must expose a mathematical state, an action that changes it, and an output that lets the learner verify what changed.
 
-## 8. Asset Generation & Ephemeral Artifact Policy (Zero Binary Bloat)
+### Input
 
-> **Golden Rule**: *If an asset-generating script or dynamic rendering code exists, the generated binary asset itself MUST NOT bloat the core repository or source distribution.*
+- Pointer dragging may be used for geometry, but every essential drag operation needs a keyboard or exact-input alternative.
+- Shared D3 draggable handles use `keyboardNudge()` from `static/js/widget-a11y.js` where appropriate.
+- Construction widgets that do not map naturally to a draggable point must provide an equivalent exact control; the polyhedron lab, for example, accepts numeric `a`, `b`, and `c` for `a x + b y <= c`.
+- Controls require accessible names. Native labels are preferred; the dynamic accessibility helper fills only missing labels.
 
-### Architectural Principles:
-1. **Code as the Single Source of Truth**:
-   - Every diagram, plot, surface mesh, and geometric curve is defined by pure code (Python scripts, D3.js vectors, Three.js shaders, or Mermaid/KaTeX definitions).
-   - Pre-rendered static bitmaps (e.g. 5 MB PNGs, GIFs) are treated as **ephemeral build artifacts** rather than permanent repository fixtures.
-2. **On-Demand Generation Pipelines**:
-   - `python scripts/export_figures.py` / `python tools/download_assets.py` deterministically generate and fetch required assets on demand for local offline usage or during CI/CD packaging.
-   - For web deployments, dynamic client-side vector rendering (SVG + KaTeX) and CDN fallback (e.g. `cdn.jsdelivr.net`) eliminate the need to bundle static binary weights.
-3. **Distribution Archive Policy**:
-   - Source archives and git repositories prioritize source scripts, interactive templates, and lightweight vector assets ($\le 250\text{ KB}$ each), reducing distribution size from $> 580\text{ MB}$ to $< 35\text{ MB}$.
+### Output
+
+- Dynamic status/result regions use `aria-live="polite"` when an update matters to a non-visual learner.
+- Numerical displays should report the invariant that validates the picture: residual, feasibility, distance, margin, objective value, held-out error, complementarity, or another task-specific quantity.
+- Schematic trajectories must say that they are schematic. Simulations must distinguish training/fitted data from held-out or validation data when generalization is the lesson.
+
+### Motion and lifecycle
+
+- `prefers-reduced-motion: reduce` disables autonomous animation and collapses transition durations to zero while preserving a static/manual teaching path.
+- Topic widgets use managed `ResizeObserver` and animation-frame helpers rather than unmanaged loops.
+- Three.js scenes dispose geometries, materials, controls, and renderers on `pagehide`; pixel ratio is capped at 2.
+- New widgets must not introduce raw long-lived `requestAnimationFrame` loops or unmanaged observers.
+
+## 7. Control states and focus
+
+Every interactive control must have a usable default, hover treatment when a pointing device exists, a visible `:focus-visible` state, active feedback, and a distinct disabled state. Error styling applies when a control can be invalid. Loading/busy styling applies only to operations that are genuinely asynchronous; do not invent decorative states solely to satisfy a fixed count.
+
+Focus order follows DOM/task order. Heading disclosures in `static/js/ui.js` are keyboard-operable and expose `aria-expanded`/`aria-controls`.
+
+## 8. Responsive behavior
+
+The supported content should remain usable at 320, 375, 414, 768 px and ordinary desktop widths. The contract is reflow, not viewport locking:
+
+- No page-wide horizontal scrolling caused by content.
+- Wide tables/code may use a local overflow container.
+- Widget canvases/SVGs scale to their container and preserve readable controls beneath or above them.
+- Touch targets should remain usable without requiring pixel-precise dragging.
+
+Source checks cannot prove rendered responsiveness; browser screenshots and interaction checks remain a separate release gate when a browser environment is available.
+
+## 9. Accessibility boundary
+
+`verify_site.py` enforces page-shell invariants: document language, one `<main>`, image alternative text, named buttons, unique IDs, and local references. Widget accessibility is a second layer and is checked by `tools/verify_academic_contracts.py` plus real-browser keyboard/DOM review when available.
+
+Static validation does not by itself establish WCAG conformance. The release record must state whether real browser assistive-technology testing was available.
+
+## 10. Source and distribution truth
+
+- Generated SVG source of truth: `tools/generate_figures.py` + `data/generated-figures.json`.
+- Exercise/problem-bank source of truth: lecture HTML + `tools/build_indices.py` / `tools/build_problem_bank.py`.
+- The Lite archive includes the Pyodide loader but may fetch the pinned runtime/packages unless `python tools/download_assets.py --pyodide` has populated the full local runtime. Do not describe the Lite archive as fully offline.
+- No design document may mark an unmeasured runtime property, frame rate, browser behavior, or accessibility outcome as completed merely because source code contains the intended mechanism.
+
+## 11. Release checks
+
+The source-level release gate is documented in `docs/SETUP.md`. At minimum it includes site/reference validation, generated-figure drift, problem-index drift, curriculum census, module resolution, embedded-Python compilation, numerical invariant regressions, executable lecture snippets, academic-contract checks, JavaScript syntax, and Python compilation.
+
+Real-browser QA remains additional evidence. It should cover representative lecture pages, keyboard operation of dynamic widgets, console/network errors, reduced motion, and narrow viewports before making rendered-UI claims.

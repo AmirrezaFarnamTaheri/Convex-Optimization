@@ -70,7 +70,7 @@ function initCompletionWidget() {
     const btn = widget.querySelector('#completion-btn');
     btn.onclick = () => toggleCompletion(lectureId, widget);
 
-    if (typeof feather !== 'undefined') feather.replace();
+    replaceFeatherIcons();
 }
 
 function toggleCompletion(id, widget) {
@@ -102,5 +102,5 @@ function toggleCompletion(id, widget) {
         btn.textContent = 'Complete Lecture';
     }
 
-    if (typeof feather !== 'undefined') feather.replace();
+    replaceFeatherIcons();
 }

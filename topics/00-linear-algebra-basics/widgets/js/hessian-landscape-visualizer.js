@@ -6,6 +6,7 @@
  * Version: 3.1.0 (Styled)
  */
 
+import { createManagedResizeObserver, installThreeCleanup, installWidgetAccessibility, scheduleFrame } from "../../../../static/js/widget-a11y.js";
 import * as THREE from "../../../../static/lib/three/three.module.js";
 import { OrbitControls } from "../../../../static/lib/three/examples/jsm/controls/OrbitControls.js";
 
@@ -26,7 +27,7 @@ export function initHessianLandscapeVisualizer(containerId) {
             </div>
 
             <div id="visualization-area" style="height: 500px; border-bottom: 1px solid var(--border-subtle); position: relative;">
-                <div id="plot-container" style="width: 100%; height: 100%;"></div>
+                <div class="widget-canvas-container" style="width: 100%; height: 100%;"></div>
                  <div style="position: absolute; top: 10px; left: 10px; pointer-events: none;">
                     <span style="background: var(--bg-surface-2); padding: 4px 8px; border-radius: 4px; font-size: var(--text-xs); color: var(--text-primary); border: 1px solid var(--border-subtle);">
                         Surface: $z = \\frac{1}{2} x^\\top H x$
@@ -40,13 +41,13 @@ export function initHessianLandscapeVisualizer(containerId) {
                 </div>
             </div>
 
-            <div id="output-container" class="widget-output"></div>
+            <div class="widget-output"></div>
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const controlsContainer = container.querySelector("#matrix-controls");
-    const outputContainer = container.querySelector("#output-container");
+    const outputContainer = container.querySelector(".widget-output");
 
     // --- UI CONTROLS ---
     const sliders = {};
@@ -55,7 +56,7 @@ export function initHessianLandscapeVisualizer(containerId) {
         group.style.display = 'flex';
         group.style.flexDirection = 'column';
         group.innerHTML = `
-            <label style="display:flex; justify-content:space-between; font-size:var(--text-xs); color:var(--text-tertiary); margin-bottom:4px;">
+            <label for="${id}" style="display:flex; justify-content:space-between; font-size:var(--text-xs); color:var(--text-tertiary); margin-bottom:4px;">
                 ${label} <span id="${id}-val" style="color:var(--primary-400); font-weight:600;">${value.toFixed(1)}</span>
             </label>
             <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" style="width:100%;">
@@ -92,12 +93,13 @@ export function initHessianLandscapeVisualizer(containerId) {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(plotContainer.clientWidth, plotContainer.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     plotContainer.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0, 0);
     controls.enableDamping = true;
+    installThreeCleanup(scene, renderer, controls);
 
     // Grid
     const gridHelper = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
@@ -135,6 +137,9 @@ export function initHessianLandscapeVisualizer(containerId) {
         const { eigenvalues, eigenvectors, type } = calculateEigenData(H);
         updateOutput(eigenvalues, type);
         updateEigenvectorArrows(eigenvectors, eigenvalues);
+        // Static path: under prefers-reduced-motion no frame loop runs, so redraw here.
+        controls.update();
+        renderer.render(scene, camera);
     }
 
     function updateSurface() {
@@ -172,10 +177,12 @@ export function initHessianLandscapeVisualizer(containerId) {
         const eig2 = (trace - discriminant) / 2;
 
         let type;
-        const tol = 1e-2;
+        // Scale-relative tolerance: an absolute cut-off mislabels nearly flat directions.
+        const scale = Math.max(1, Math.abs(eig1), Math.abs(eig2));
+        const tol = 1e-9 * scale;
         if (eig1 > tol && eig2 > tol) type = "Positive Definite (Convex Bowl)";
         else if (eig1 < -tol && eig2 < -tol) type = "Negative Definite (Concave Dome)";
-        else if ((eig1 > tol && eig2 < -tol) || (eig1 < -tol && eig2 > tol)) type = "Indefinite (Saddle Point)";
+        else if (eig1 > tol || eig1 < -tol || eig2 > tol || eig2 < -tol) type = "Indefinite (Saddle Point)";
         else type = "Semi-Definite (Valley/Ridge)";
 
         const getEigenvector = (eig) => {
@@ -220,12 +227,12 @@ export function initHessianLandscapeVisualizer(containerId) {
     }
 
     function animate() {
-        requestAnimationFrame(animate);
+        scheduleFrame(animate);
         controls.update();
         renderer.render(scene, camera);
     }
 
-    const observer = new ResizeObserver(entries => {
+    const observer = createManagedResizeObserver(entries => {
         for (let entry of entries) {
             if (entry.target === plotContainer) {
                 const w = entry.contentRect.width;
@@ -239,5 +246,6 @@ export function initHessianLandscapeVisualizer(containerId) {
     observer.observe(plotContainer);
 
     update();
+    installWidgetAccessibility(container);
     animate();
 }

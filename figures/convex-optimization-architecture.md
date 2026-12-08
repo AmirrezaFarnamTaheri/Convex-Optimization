@@ -1,81 +1,102 @@
-# Convex Optimization — Complete System Architecture & Curriculum Pipeline
+---
+id: architecture
+type: architecture-design
+title: Source and runtime architecture
+parent: course-goal
+status: draft
+depends-on:
+  - design-contract
+tags:
+  - architecture
+  - static-site
+  - verification
+---
+# Convex Optimization Lite — Source and Runtime Architecture
 
-This diagram formalizes the rigorous 4-phase theoretical pipeline of Convex Optimization, connecting rigorous mathematical foundations through duality theory and computational solvers to the interactive WebGL/D3/Pyodide visual simulation stack.
+The architecture is static-first. Lecture HTML is the canonical curriculum; widgets extend it but do not own the theory. Generated figures and navigation indices have explicit source scripts, so the repository does not depend on hand-maintained binary or metadata copies.
 
 ```mermaid
-flowchart TB
-    %% ─────────────────────────────────────────────────────────────
-    %% STYLES & DEFINITIONS
-    %% ─────────────────────────────────────────────────────────────
-    classDef foundation fill:#EFF6FF,stroke:#3B82F6,stroke-width:2px,color:#1E3A8A;
-    classDef geometry fill:#F5F3FF,stroke:#8B5CF6,stroke-width:2px,color:#4C1D95;
-    classDef duality fill:#FDF2F8,stroke:#EC4899,stroke-width:2px,color:#831843;
-    classDef algos fill:#ECFDF5,stroke:#10B981,stroke-width:2px,color:#064E3B;
-    classDef apps fill:#FFFBEB,stroke:#F59E0B,stroke-width:2px,color:#78350F;
-    classDef lab fill:#F8FAFC,stroke:#64748B,stroke-width:2px,color:#0F172A;
+flowchart LR
+    classDef content fill:#eef5ff,stroke:#4066b0,color:#17223b,stroke-width:1.5px;
+    classDef runtime fill:#f3f0ff,stroke:#7656a8,color:#241b36,stroke-width:1.5px;
+    classDef generated fill:#eef9f2,stroke:#43845a,color:#17311f,stroke-width:1.5px;
+    classDef quality fill:#fff7e7,stroke:#a56c1c,color:#3c2a10,stroke-width:1.5px;
+    classDef optional fill:#f5f5f5,stroke:#737373,color:#242424,stroke-dasharray:4 3;
 
-    subgraph SEC_FOUNDATION ["📐 Phase I: Mathematical Foundations"]
-        LA["$$\text{Linear Algebra: } V, \langle u, v \rangle, \text{SVD, } A = U \Sigma V^T$$"]:::foundation
-        ANA["$$\text{Real Analysis: } \text{cl}(S), \text{int}(S), \partial S, \text{Weierstrass Theorem}$$"]:::foundation
+    subgraph LEARN["Learning surfaces"]
+        HOME["index.html\ncourse map"]:::content
+        SYL["syllabus.html\n17-lecture sequence"]:::content
+        LEC["topics/00…16/index.html\ncanonical lecture content"]:::content
+        PROOFS["proofs.html\n35-proof compendium"]:::content
+        ADV["advanced-topics.html\n24-topic supplement"]:::content
+        PBANK["problem-bank.html\n220 solved exercises"]:::content
+        CASES["case-studies.html\n5 case studies"]:::content
     end
 
-    subgraph SEC_GEOMETRY ["🧊 Phase II: Convex Geometry & Cones"]
-        SETS["$$\text{Convex Sets: } \theta x + (1-\theta)y \in C, \ \forall \theta \in [0, 1]$$"]:::geometry
-        CONES["$$\text{Cones & Dual Cones: } \mathcal{K}^* = \{y \mid x^T y \ge 0, \ \forall x \in \mathcal{K}\}$$"]:::geometry
-        FUNCS["$$\text{Convex Functions: } f(\theta x + (1-\theta)y) \le \theta f(x) + (1-\theta)f(y)$$"]:::geometry
-        OPER["$$\text{Calculus & Operations: } f^*, \ \text{epi}(f), \ \nabla^2 f(x) \succeq 0$$"]:::geometry
+    subgraph INTERACT["Interactive runtime"]
+        WIDGETS["topics/*/widgets/js\nD3 / Three / numerical widgets"]:::runtime
+        D3["static/lib/d3\nlocal ESM bridge + bundle"]:::runtime
+        THREE["static/lib/three\nThree module + OrbitControls"]:::runtime
+        PYMGR["static/js/pyodide-manager.js\nshared runtime + package cache"]:::runtime
+        PYFULL["full Pyodide runtime\noptional offline materialization"]:::optional
     end
 
-    subgraph SEC_DUALITY ["⚖️ Phase III: Duality Theory & Optimality"]
-        LAGR["$$\text{Lagrangian: } L(x, \lambda, \nu) = f_0(x) + \sum \lambda_i f_i(x) + \sum \nu_i h_i(x)$$"]:::duality
-        DUAL["$$\text{Dual Function: } g(\lambda, \nu) = \inf_x L(x, \lambda, \nu)$$"]:::duality
-        SLATER["$$\text{Slater's Condition: } \exists x \in \text{relint}(D) \implies p^* = d^*$$"]:::duality
-        KKT["$$\text{KKT Conditions: } \nabla f_0(x^*) + \sum \lambda_i^* \nabla f_i(x^*) + \sum \nu_i^* \nabla h_i(x^*) = 0$$"]:::duality
+    subgraph SOURCE["Generated content sources"]
+        FIGSRC["tools/generate_figures.py\n+ data/generated-figures.json"]:::generated
+        SVG["static/assets/generated/*.svg"]:::generated
+        IDX["tools/build_indices.py\nproblems + diagrams metadata"]:::generated
+        PGEN["tools/build_problem_bank.py"]:::generated
+        META["data/problems-index.json\ndata/diagrams-index.json"]:::generated
+        AUDITJSON["data/curriculum-audit.json"]:::generated
     end
 
-    subgraph SEC_ALGORITHMS ["⚡ Phase IV: Computational Algorithms"]
-        UNCON["$$\text{Unconstrained: Gradient Descent & Newton-Raphson}$$"]:::algos
-        CONIC["$$\text{Conic Formulations: LP, QP, SOCP, SDP}$$"]:::algos
-        INTERIOR["$$\text{Barrier & Primal-Dual Interior-Point Methods}$$"]:::algos
-        FIRST_ORDER["$$\text{Proximal Splitting, ADMM & Operator Splitting}$$"]:::algos
-        STOCHASTIC["$$\text{Stochastic & Online Convex Optimization (SGD, Adam)}$$"]:::algos
+    subgraph QA["Deterministic verification"]
+        SITE["verify_site.py\nfiles + fragment anchors"]:::quality
+        CURR["tools/audit_curriculum.py\n17 lectures / 0 notebooks"]:::quality
+        MOD["tools/verify_modules.py\nES-module resolution"]:::quality
+        EPY["tools/verify_embedded_python.py\nPyodide source compile"]:::quality
+        ANCH["tools/normalize_exercise_anchors.py"]:::quality
+        NUM["tools/verify_numerical_invariants.py\nmathematical regression checks"]:::quality
     end
 
-    subgraph SEC_LAB ["🧪 Visual & Interactive Simulation Stack"]
-        D3["$$\text{D3.js 2D Invariant Manipulators (Supporting Hyperplanes)}$$"]:::lab
-        THREE["$$\text{Three.js 3D Epigraphs & Second-Order Lorentz Cones}$$"]:::lab
-        PYODIDE["$$\text{Pyodide In-Browser CVXPY Optimization Engine}$$"]:::lab
-    end
+    HOME --> LEC
+    SYL --> LEC
+    SYL --> PROOFS
+    SYL --> PBANK
+    SYL --> ADV
+    SYL --> CASES
+    PBANK --> LEC
+    LEC --> WIDGETS
+    WIDGETS --> D3
+    WIDGETS --> THREE
+    WIDGETS --> PYMGR
+    PYMGR -. "fallback or offline" .-> PYFULL
 
-    %% Flow Connections
-    LA --> SETS
-    ANA --> FUNCS
-    SETS --> CONES
-    CONES --> FUNCS
-    FUNCS --> OPER
-    OPER --> LAGR
-    LAGR --> DUAL
-    DUAL --> SLATER
-    SLATER --> KKT
-    KKT --> UNCON
-    KKT --> CONIC
-    UNCON --> INTERIOR
-    CONIC --> INTERIOR
-    INTERIOR --> FIRST_ORDER
-    FIRST_ORDER --> STOCHASTIC
+    FIGSRC --> SVG
+    SVG --> LEC
+    IDX --> META
+    META --> PGEN
+    PGEN --> PBANK
+    CURR --> AUDITJSON
 
-    %% Interactivity mappings
-    SETS -.-> D3
-    CONES -.-> THREE
-    FUNCS -.-> THREE
-    CONIC -.-> PYODIDE
-    FIRST_ORDER -.-> PYODIDE
+    SITE -. verifies .-> LEARN
+    SITE -. verifies .-> SVG
+    MOD -. verifies .-> WIDGETS
+    EPY -. verifies .-> WIDGETS
+    NUM -. verifies .-> WIDGETS
+    ANCH -. normalizes .-> LEC
+    CURR -. audits .-> LEC
 ```
 
-## Structural Summary
+## Control/data flow
 
-1. **Phase I (Foundations)**: Establishes inner product spaces, Spectral Theorem, SVD, and point-set topology.
-2. **Phase II (Geometry & Cones)**: Explores convex sets, proper cones, dual cones $\mathcal{K}^*$, epigraphs, and convex calculus.
-3. **Phase III (Duality Theory)**: Derives Lagrange dual problems, weak duality, Slater's constraint qualifications for strong duality, and full Karush-Kuhn-Tucker (KKT) optimality systems.
-4. **Phase IV (Algorithms)**: Covers classical descent, Interior-Point methods with self-concordant barriers, ADMM operator splitting, and modern Stochastic Online Convex Optimization.
-5. **Interactive Laboratory Layer**: Direct real-time bindings to D3.js geometric manipulators, Three.js 3D PBR epigraph manifolds, and in-browser Pyodide CVXPY solver engines.
+1. `index.html` and `syllabus.html` route students into the 17 lecture pages and the proof, problem-bank, case-study, and advanced reference surfaces.
+2. Lecture pages load local D3/Three modules and, only when needed, the shared Pyodide manager.
+3. The Pyodide manager caches one runtime and requested packages; a complete offline runtime is optional rather than bundled into the Lite source archive.
+4. `tools/generate_figures.py` owns generated SVG diagrams, while `tools/build_indices.py` owns problem/diagram metadata.
+5. `tools/build_problem_bank.py` renders the practice index from `data/problems-index.json`, preventing a second manually maintained exercise catalogue.
+6. Verification is layered: site/anchor integrity, curriculum census, ES-module resolution, embedded-Python compilation, numerical invariant tests, and generated-output drift checks.
+
+## Verification boundary
+
+The diagram distinguishes deterministic source verification from browser execution. A real browser remains responsible for layout, pointer/touch behavior, WebGL rendering, and runtime package execution; those properties are not inferred from static checks.

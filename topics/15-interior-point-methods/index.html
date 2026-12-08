@@ -1,13 +1,13 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>15. Algorithms III: Interior-Point Methods — Convex Optimization</title>
-  <link rel="stylesheet" href="../../static/css/convex-unified.css" />
+  <link rel="stylesheet" href="../../static/css/convex-unified.css">
   <script src="../../static/lib/katex/katex.min.js"></script>
   <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css">
   <script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
@@ -20,11 +20,12 @@
       <nav class="nav" role="navigation" aria-label="Lecture Navigation">
         <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
         <a href="../14-equality-constrained-minimization/index.html"><i data-feather="arrow-left"></i> Previous</a>
+        <a href="../16-stochastic-online-optimization/index.html">Next <i data-feather="arrow-right"></i></a>
       </nav>
     </div>
   </header>
 
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><p class="toc-title" id="toc-heading"><i data-feather="list"></i> Table of Contents</p><nav id="toc" aria-labelledby="toc-heading"></nav></div></aside><main id="main" class="lecture-content" role="main">
     <header class="lecture-header section-card">
       <h1>15. Algorithms III: Interior-Point Methods</h1>
       <div class="lecture-meta">
@@ -58,30 +59,30 @@
       <p>We solve $\min f_0(x)$ subject to $f_i(x) \le 0, i=1,\dots,m$ and $Ax=b$. The interior-point approach approximates this by an equality-constrained problem using a barrier function to enforce inequalities.</p>
 
       <h3>2. Logarithmic Barrier</h3>
-      <p>The log-barrier is $\phi(x) = -\sum_{i=1}^m \log(-f_i(x))$. The approximated problem is $\min f_0(x) + (1/t)\phi(x)$ subject to $Ax=b$. As $t \to \infty$, the solution $x^*(t)$ converges to the optimal solution. The parameter $t$ controls the accuracy of the approximation.</p>
+      <p>For differentiable convex inequalities with a nonempty strict interior, the logarithmic barrier is $\phi(x)=-\sum_{i=1}^m\log(-f_i(x))$. The barrier subproblem minimizes $t f_0(x)+\phi(x)$ subject to $Ax=b$. As $t$ increases, its objective value approaches the primal optimum at the standard $m/t$ certificate rate. Accumulation points are optimal under the usual closedness/boundedness assumptions; convergence of the points themselves needs uniqueness or an additional selection argument.</p>
 
       <h3>3. The Central Path</h3>
-      <p>The set of solutions $\{ x^*(t) : t > 0 \}$ forms the central path. Points on the central path satisfy the KKT conditions for the original problem with $\lambda_i^*(t) = -1/(t f_i(x^*(t)))$. The duality gap at $x^*(t)$ is exactly $m/t$.</p>
+      <p>When each barrier subproblem has a unique minimizer, the family $\{x(t):t&gt;0\}$ is the central path. With $\lambda_i(t)=-1/(t f_i(x(t)))$ and the equality multiplier scaled consistently by $1/t$, barrier stationarity is the perturbed KKT stationarity equation. For a convex differentiable problem, these variables certify a primal-dual gap of $m/t$.</p>
 
       <h3>4. Barrier Method</h3>
       <p>The algorithm iterates:
-        <ol>
+        </p><ol>
           <li><strong>Centering Step:</strong> Compute $x^*(t)$ by minimizing $t f_0 + \phi$ starting from current $x$, using Newton's method.</li>
-          <li><strong>Update:</strong> Increase $t$ by factor $\mu > 1$.</li>
+          <li><strong>Update:</strong> Increase $t$ by factor $\mu &gt; 1$.</li>
         </ol>
-      This continues until $m/t < \epsilon$. The number of centering steps is relatively small (e.g., 20-50), and each Newton step is efficient.</p>
+      This continues until $m/t&lt;\epsilon$. The work per centering step is dominated by the Newton/KKT linear system; sparsity and factorization structure therefore matter as much as the outer iteration count.
 
       <h3>5. Complexity Analysis</h3>
-      <p>If the barrier is self-concordant (like the log-barrier for linear/quadratic/SDP constraints), Newton's method converges quadratically. The total number of Newton iterations grows as $O(\sqrt{m} \log(1/\epsilon))$, proving polynomial-time complexity for LP, QP, GP, SDP.</p>
+      <p>Polynomial path-following guarantees require a self-concordant barrier with parameter $\nu$. Short-step methods need on the order of $O(\sqrt{\nu}\log(\nu/\epsilon))$ Newton steps under the standard central-neighborhood assumptions. For an LP orthant barrier $\nu$ scales with the number of positive coordinates; for $-\log\det X$ on $\mathbb S_{++}^n$, $\nu=n$. General nonlinear logarithmic barriers are not automatically self-concordant merely because the constraints are convex.</p>
 
       <h3>6. Generalized Inequalities</h3>
-      <p>For conic problems (SOCP, SDP), we use generalized log-barriers. For $X \succeq 0$, the barrier is $-\log\det(X)$. For $x \in \mathcal{K}_{soc}$, it is $-\log(t^2 - \|y\|^2)$. The theory of self-concordance extends seamlessly.</p>
+      <p>For conic problems, use barriers matched to the cone. On $\mathbb S_{++}^n$, the standard barrier is $-\log\det X$; on the Lorentz cone $\{(y,t):\|y\|_2&lt;t\}$ it is $-\log(t^2-\|y\|_2^2)$. Their self-concordance parameters feed directly into the path-following bound, so cone structure is part of the complexity analysis rather than a cosmetic change of notation.</p>
 
       <h3>7. Primal-Dual Interior-Point Methods</h3>
-      <p>While the Barrier Method updates dual variables implicitly, <b>Primal-Dual methods</b> treat primal ($x$) and dual ($\lambda, \nu$) variables on equal footing. They solve a linearized system of the <b>modified KKT conditions</b>, where the complementary slackness condition $\lambda_i f_i(x) = 0$ is relaxed to $\lambda_i f_i(x) = -1/t$. This allows the algorithm to take larger steps and converge faster, often in fewer than 50 iterations regardless of problem size. Crucially, they can handle <b>infeasible starts</b>, meaning we don't need a separate Phase I to find a valid initial point.</p>
+      <p>Primal-dual methods update primal variables, dual multipliers, and slacks together by linearizing primal feasibility, dual feasibility, and perturbed complementarity such as $\lambda_i(-f_i(x))=1/t$. Infeasible-start variants can drive nonzero primal/equality residuals toward zero while maintaining the positivity conditions required by the step. Modern homogeneous self-dual formulations go further by returning infeasibility certificates when the original model has no primal or dual solution.</p>
 
       <h3>8. Feasibility Phase</h3>
-      <p>Finding a strictly feasible starting point $x_0$ is necessary for the barrier method. This is done by solving a "Phase I" problem: minimize $s$ subject to $f_i(x) \le s$, $Ax=b$. If $s^* < 0$, we found a feasible point.</p>
+      <p>A plain barrier method needs a point satisfying $Ax=b$ and every inequality strictly. A Phase-I model can minimize $s$ subject to $f_i(x)\le s$ and $Ax=b$; $s^*&lt;0$ certifies strict inequality feasibility. Equality infeasibility must still be detected or removed separately. Primal-dual/HSD solvers use different initialization mechanisms, so Phase I is an algorithmic choice rather than a universal prerequisite.</p>
     </section>
 
     <!-- Interactive widgets -->
@@ -101,7 +102,7 @@
       <!-- Widget 2 -->
       <div style="margin: 24px 0; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;">
         <h3 style="margin-top: 0;">LP Simplex vs. Interior-Point</h3>
-        <p>Compare the convergence of the simplex method and an interior-point method for a 2D LP.</p>
+        <p>Compare a simplex-style adjacent-vertex edge walk with an interior-point central path for a 2D LP. The blue trajectory illustrates vertex geometry; it is not a production simplex implementation with an explicit basis and pivot rule.</p>
         <div id="widget-2" style="width: 100%; height: 400px; position: relative;">
           <!-- Widget will be rendered here -->
         </div>
@@ -127,27 +128,84 @@
     <p>Define $x^*(t)$ as the minimizer of $t f_0(x) + \phi(x)$.
     <br>Condition: $t \nabla f_0(x) + \nabla \phi(x) = 0$.
     <br>$\nabla \phi(x) = \sum \frac{1}{-f_i(x)} \nabla f_i(x)$.
-    <br>Define $\lambda_i^*(t) = -1/(t f_i(x^*(t)))$. Then $\lambda_i > 0$ and $\lambda_i f_i = -1/t$.
+    <br>Define $\lambda_i^*(t) = -1/(t f_i(x^*(t)))$. Then $\lambda_i &gt; 0$ and $\lambda_i f_i = -1/t$.
     <br>The point $x^*(t)$ is primal feasible, and $\lambda^*(t)$ is dual feasible.
     <br>Duality gap: $\sum (-\lambda_i f_i) = \sum (1/t) = m/t$.
-    <br>As $t \to \infty$, the gap vanishes, proving convergence to optimum.</p>
+    <br>As $t\to\infty$, the <em>objective gap</em> vanishes. Under compactness, every accumulation point is primal optimal. Convergence of the iterates to a single point needs an additional condition such as a unique primal optimizer (or another selection property of the central path).</p>
   </div>
 
   <h3>A.2 Complexity Analysis</h3>
   <div class="proof-box">
     <h4>Newton Steps Bound</h4>
-    <p>The number of Newton steps to center is bounded by a constant if the barrier is self-concordant.
-    <br>Updating $t^+ = \mu t$ keeps the iterate in the quadratic convergence region of the new center if $\mu$ is close to 1.
-    <br>To reduce gap by factor $\epsilon$, we need roughly $\sqrt{m} \log(1/\epsilon)$ total steps.
-    <br>This relies on the property $|\phi'''(x)| \le 2(\phi''(x))^{3/2}$.</p>
+    <p>For a self-concordant barrier with parameter $\nu$, a short-step path-following method maintains the iterate inside a prescribed central neighborhood and increases the barrier parameter by a factor of the form $1+\Theta(1/\sqrt{\nu})$. Starting from that neighborhood, only a bounded number of damped/full Newton corrections are needed per update to recover the target neighborhood. Repeating the update until the duality gap falls below $\epsilon$ gives the familiar $O(\sqrt{\nu}\log(1/\epsilon))$ Newton-step bound; for the standard logarithmic barrier for $m$ scalar inequalities, $\nu$ is proportional to $m$. A generic self-concordant function by itself does not imply constant centering work from an arbitrary starting point.</p>
   </div>
 </section>
 
     <!-- Readings -->
-    <section class="section-card" id="readings" style="margin-bottom: 32px;">
-      <h2>Readings & Resources</h2>
+    
+<section class="section-card" id="rigor-supplement"><h2>Rigor Supplement: Central Path, Newton Steps, and Stopping Rules</h2>
+<h3>Barrier optimality and the duality-gap certificate</h3>
+<p>For $m$ inequalities $f_i(x)\le0$, the logarithmic barrier problem is $\min_x\;t f_0(x)-\sum_i\log(-f_i(x))$ with affine equalities retained explicitly. At its minimizer $x(t)$ define $\lambda_i(t)=-1/(t f_i(x(t)))$. These multipliers are positive and satisfy perturbed complementarity</p>
+<p>$$\lambda_i(t)(-f_i(x(t)))=\frac1t.$$</p>
+<p>Summing over $i$ gives the primal-dual gap certificate $m/t$. Thus increasing $t$ is not merely “making the barrier smaller”; it traces primal-dual points whose certified gap shrinks predictably.</p>
+<h3>Centering with Newton's method</h3>
+<p>A centering step solves the full barrier objective $F_t(x)=t f_0(x)+\phi(x)$, with affine equalities handled on their feasible subspace. In the unconstrained coordinates the Newton decrement is $\lambda_t(x)^2=\nabla F_t(x)^T\nabla^2F_t(x)^{-1}\nabla F_t(x)$; with affine equalities, use the corresponding reduced-space or equality-constrained Newton step. This decrement estimates local suboptimality in the self-concordant regime. Damped steps are used outside the quadratic neighborhood, while full Newton steps become safe near the center.</p>
+<h3>Primal-dual residual equations</h3>
+<p>For standard-form conic or LP problems, primal-dual methods update primal variables, dual multipliers, and slack variables together. The Newton system linearizes primal feasibility, dual feasibility, and complementarity. In an LP, the complementarity block contains $X\Delta s+S\Delta x=-XSe+\sigma\mu e$ with $\mu=x^Ts/n$. Predictor-corrector variants first estimate the affine-scaling direction, use it to choose a centering parameter $\sigma$, and then solve a corrected system. The correction is a numerical strategy layered on the same KKT equations.</p>
+<h3>Step length and numerical safety</h3>
+<p>Slack and dual variables must remain strictly positive. If a Newton direction contains negative components, the largest feasible fraction-to-boundary step is computed from ratios such as $-x_i/\Delta x_i$ and then multiplied by a factor below one. Linear solves should exploit symmetry and sparsity; explicit matrix inversion is inappropriate. Stopping should report at least primal residual, dual residual, and normalized duality gap so that “converged” means the KKT system is simultaneously satisfied.</p>
+<h3>Complexity statement with scope</h3>
+<p>Polynomial iteration bounds rely on self-concordant barrier theory. A barrier with parameter $\nu$ supports path-following bounds on the order of $O(\!\sqrt\nu\log(\nu/\epsilon))$ Newton steps under the standard neighborhood and centering assumptions. For the nonnegative orthant, $\nu$ scales with the number of inequality coordinates. The theorem is about iterations of an idealized path-following method; wall-clock cost still depends on the linear-system structure.</p>
+<p><strong>Cross-reference:</strong> Proofs 29–31 in the <a href="../../proofs.html">Core Proof Compendium</a> formalize self-concordance, the $m/t$ gap, and KKT block elimination.</p></section>
+
+
+<section class="section-card" id="ipm-extension"><h2>Interior-Point Extension: Predictor-Corrector and Infeasibility Certificates</h2>
+<h3>Affine predictor and centering corrector</h3>
+<p>Mehrotra's predictor-corrector method first solves the primal-dual Newton system with centering parameter $\sigma=0$. The affine step predicts how far complementarity $\mu=x^Ts/n$ would fall if the method moved toward the boundary. From the predicted $\mu_{\rm aff}$ it forms a centering choice such as $\sigma=(\mu_{\rm aff}/\mu)^3$. A second right-hand side then adds both a centering target and the second-order correction $\Delta X_{\rm aff}\Delta s_{\rm aff}$. The coefficient matrix is reused, so the correction improves path following without a second factorization.</p>
+<p>This is a numerical acceleration, not a different optimality system. The invariant remains the same: primal feasibility, dual feasibility, positivity, and complementarity must all converge.</p>
+<h3>Homogeneous self-dual embedding</h3>
+<p>A practical conic solver must distinguish “the algorithm did not converge” from “the modeled problem is infeasible or unbounded.” Homogeneous self-dual embeddings introduce scalar variables that place the primal and dual systems into one feasibility problem. Depending on the limiting scalar configuration, a nonzero solution yields either primal-dual optimal points or a Farkas-type certificate of primal or dual infeasibility. This is why modern conic solvers can return certificates rather than only a failed status.</p>
+<h3>Regularization of Newton systems</h3>
+<p>Near degeneracy, the primal-dual KKT matrix can be poorly conditioned. Solvers may add carefully controlled primal/dual regularization, equilibrate rows and columns, and refine the linear solve. These modifications must be small enough that the final unregularized KKT residuals still certify the original problem. Reporting only the regularized-system residual would verify the numerical surrogate rather than the user's optimization model.</p>
+<h3>Warm starts and path continuity</h3>
+<p>Interior-point methods are less trivially warm-started than active-set methods because a prior solution often lies near the boundary while a barrier iterate must remain strictly interior. Useful warm starts recenter a previous primal-dual point and restore positive slack/multipliers before Newton iterations. For a sequence of closely related problems, factorization reuse or symbolic sparsity reuse can matter more than shaving one centering step.</p>
+<h3>Termination as a normalized certificate</h3>
+<p>Absolute residuals scale with units. Production stopping tests therefore combine absolute and relative tolerances, for example normalizing $\|Ax-b\|$ by $1+\|b\|$, the dual residual by $1+\|c\|$, and the gap by $1+|p|+|d|$. A solver should return the raw residuals with the normalized status so users can judge whether a nominal tolerance is meaningful for their model scale.</p></section>
+
+
+<section class="section-card" id="primal-dual-clinic">
+<h2>Primal-Dual Clinic: Residuals, Step Lengths, and Certificates</h2>
+<h3>Write the full residual system before writing Newton equations</h3>
+<p>For a convex problem with inequalities $f_i(x)\le0$, affine equalities $Ax=b$, multipliers $\lambda\ge0$, and equality multipliers $\nu$, a primal-dual method tracks four conditions:</p>
+<p>$$r_{\mathrm{dual}}=\nabla f_0(x)+\sum_i\lambda_i\nabla f_i(x)+A^T\nu,$$
+$$r_{\mathrm{pri}}=Ax-b,$$
+$$s_i=-f_i(x)&gt;0,\qquad \lambda_i&gt;0,$$
+$$\lambda_i s_i\approx\mu.$$</p>
+<p>The centering parameter $\mu$ replaces exact complementary slackness by a positive target. Newton's method is applied to this coupled nonlinear system. A small duality gap without small primal and dual residuals is not an optimality certificate.</p>
+<h3>Fraction-to-boundary protects the domain</h3>
+<p>When slack and multiplier directions $\Delta s,\Delta\lambda$ are computed, the full Newton step may cross zero. A fraction-to-boundary rule chooses</p>
+<p>$$\alpha_{\max}=\min\left\{1,\ \tau\min_{\Delta s_i&lt;0}\frac{-s_i}{\Delta s_i},\ \tau\min_{\Delta\lambda_i&lt;0}\frac{-\lambda_i}{\Delta\lambda_i}\right\},\qquad 0&lt;\tau&lt;1.$$</p>
+<p>This keeps the next iterate strictly inside the cone while allowing steps close to the boundary. The rule is a feasibility safeguard, not the convergence proof by itself; merit/residual reduction and neighborhood conditions still control the method.</p>
+<h3>Predictor-corrector is a residual construction</h3>
+<p>A Mehrotra-style step first solves an affine-scaling system that targets $\mu=0$. The predicted complementarity after that step estimates how aggressively the method can reduce $\mu$. A second right-hand side includes both the chosen centering target and the second-order product $\Delta s^{\mathrm{aff}}\circ\Delta\lambda^{\mathrm{aff}}$. The corrector reuses the same KKT matrix with a different right-hand side, which is why factorization reuse can be effective inside one iteration.</p>
+<h3>Objective-gap convergence and iterate convergence are different</h3>
+<p>For the logarithmic barrier, the standard bound $f_0(x^*(t))-p^*\le m/t$ controls objective value. It does not by itself say that $x^*(t)$ converges to a unique point. Compactness gives optimal accumulation points; uniqueness of the primal optimizer is a simple sufficient condition for all accumulation points to coincide. Keep those claims separate in proofs and plots.</p>
+<h3>Homogeneous self-dual embeddings change the failure contract</h3>
+<p>A conventional primal-dual iteration assumes the model has a meaningful primal/dual solution to approach. A homogeneous self-dual embedding augments the conic pair so one solve can return a scaled primal-dual solution or a certificate of primal/dual infeasibility under the embedding's conditions. The certificate must still be checked by its defining residual and sign conditions. “Solver status: infeasible” is a report from an algorithm; the certificate is the mathematical evidence.</p>
+<h3>Short-step complexity has a neighborhood hypothesis</h3>
+<p>The $O(\sqrt\nu\log(1/\epsilon))$ bound belongs to a path-following scheme that starts sufficiently centered and keeps each iterate inside a prescribed self-concordant neighborhood while $t$ changes by controlled factors. It should not be read as a claim that arbitrary-start Newton reaches each new center in a constant number of iterations. Long-step and predictor-corrector methods work differently in practice and require their own analysis.</p>
+</section>
+
+<section class="section-card" id="ipm-verification"><h2>Verification Checklist for Path-Following Solvers</h2>
+<p>At every accepted iterate, record four quantities independently: normalized primal residual, normalized dual residual, complementarity $\mu$, and the minimum primal/dual slack. The first two test feasibility and stationarity; $\mu$ measures progress toward complementarity; the minimum slack checks that the algorithm remains in the interior. A small duality gap with a large feasibility residual is not an optimal solution.</p>
+<p>For a barrier implementation, verify the analytic gradient and Hessian of the barrier on a small instance by directional finite differences. For a primal-dual implementation, test the Newton linearization itself: if the step is scaled by a small $\epsilon$, the nonlinear KKT residual should change by the predicted first-order amount. These tests catch sign mistakes in complementarity blocks that can otherwise produce trajectories that look qualitatively plausible.</p>
+<p>Step selection should be reproducible. Compute the exact fraction-to-boundary candidate from negative step components, apply the documented safety factor, and then apply any residual-based line search. If the solver repeatedly chooses tiny steps, inspect conditioning and centering rather than simply increasing the maximum iteration count. Iteration limits are a guardrail, not a convergence mechanism.</p>
+<p>When the method returns infeasible or unbounded, the status should be backed by a certificate from an embedding or a dual ray, not inferred from “objective became large.” This distinction is essential in a course that teaches duality as a source of verifiable information.</p></section>
+
+<section class="section-card" id="readings" style="margin-bottom: 32px;">
+      <h2>Readings &amp; Resources</h2>
       <ul class="link-list">
-        <li><strong>Boyd & Vandenberghe, Convex Optimization:</strong> Chapter 11 — Interior-Point Methods</li>
+        <li><strong>Boyd &amp; Vandenberghe, Convex Optimization:</strong> Chapter 11 — Interior-Point Methods</li>
         <li><strong>Course slides:</strong> <a href="https://stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf">PDF</a></li>
       </ul>
     </section>
@@ -194,7 +252,7 @@
         <p>Lagrangian of original: $L(x, \lambda) = f_0(x) + \sum \lambda_i f_i(x)$.
         Condition for $x^*(t)$: $\nabla f_0 + \sum \frac{-1}{t f_i} \nabla f_i = 0$.
         Let $\lambda_i^*(t) = -1/(t f_i(x^*(t)))$.
-        This $\lambda^*$ is dual feasible since $f_i < 0 \implies \lambda_i > 0$.
+        This $\lambda^*$ is dual feasible since $f_i &lt; 0 \implies \lambda_i &gt; 0$.
         Gap: $f_0(x) - g(\lambda) = f_0(x) - (f_0(x) + \sum \lambda_i f_i(x)) = -\sum \lambda_i f_i(x)$.
         Substitute $\lambda_i^*$: $-\sum (-1/(t f_i)) f_i = \sum (1/t) = m/t$.</p>
       </div>
@@ -204,9 +262,9 @@
         <p><strong>Problem:</strong> Formulate Phase I for $Ax \le b$.</p>
         <p><strong>Solution:</strong></p>
         <p>Minimize $s$ subject to $a_i^\top x - b_i \le s$.
-        This is always strictly feasible for any $x_0$ by choosing $s_0 > \max (a_i^\top x_0 - b_i)$.
+        This is always strictly feasible for any $x_0$ by choosing $s_0 &gt; \max (a_i^\top x_0 - b_i)$.
         Use barrier method to solve Phase I.
-        If optimal $s^* < 0$, we have a strictly feasible point for Phase II.</p>
+        If optimal $s^* &lt; 0$, we have a strictly feasible point for Phase II.</p>
       </div>
 
       <div class="example-box">
@@ -249,26 +307,25 @@
       <h2><i data-feather="edit-3"></i> Exercises</h2>
 
       <div class="problem">
-        <h3>P15.1 — Central Path Convergence</h3>
-        <p>Prove that if the feasible set is bounded, the central path $\{x^*(t)\}$ has a limit point as $t \to \infty$ which is optimal.</p>
+        <h3 id="exercise-p15-1">P15.1 — Central Path Convergence</h3>
+        <p>Assume the original feasible set $C=\{x:f_i(x)\le0,\ Ax=b\}$ is nonempty and compact, $f_0$ is continuous, strict feasibility holds so the central path exists, and $f_0(x^*(t))-p^*\le m/t$. Prove that the central path has optimal accumulation points as $t\to\infty$. State what additional condition is needed to conclude convergence to one optimizer.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
             Since $f_0(x^*(t)) - p^* \le m/t$, as $t \to \infty$, value converges to $p^*$.
           </div>
           <div class="proof-step">
-            Since set is compact, sequence has accumulation points.
-            Continuity of $f_0$ implies any accumulation point is optimal.
+            Compactness of $C$ implies every sequence $x^*(t_k)$ with $t_k\to\infty$ has a convergent subsequence. Because $C$ is closed, its limit remains feasible; continuity of $f_0$ and the gap bound give $f_0(\bar x)=p^*$, so every accumulation point is optimal.
           </div>
           <div class="proof-step">
-            Uniqueness of central path (due to strict convexity of barrier) implies convergence to a specific optimal point (usually analytic center of optimal face).
+            Therefore every accumulation point is optimal. The stated assumptions guarantee existence of a limit point, not uniqueness of that point; convergence to one specific optimizer requires an additional uniqueness or selection condition.
           </div>
         </div>
       </div>
 
       <div class="problem">
-        <h3>P15.2 — Gradient of Log-Barrier</h3>
-        <p>Verify $\nabla \phi(x) = \sum_{i=1}^m \frac{1}{-f_i(x)} \nabla f_i(x)$.</p>
+        <h3 id="exercise-p15-2">P15.2 — Gradient of Log-Barrier</h3>
+        <p>On the strict-feasibility domain $f_i(x)&lt;0$ for every $i$, verify $\nabla \phi(x) = \sum_{i=1}^m \frac{1}{-f_i(x)} \nabla f_i(x)$ for $\phi(x)=-\sum_i\log(-f_i(x))$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
@@ -281,27 +338,26 @@
       </div>
 
       <div class="problem">
-        <h3>P15.3 — Complexity Bound</h3>
+        <h3 id="exercise-p15-3">P15.3 — Complexity Bound</h3>
         <p>Justify the iteration bound $O(\sqrt{m} \log(1/\epsilon))$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
-            Self-concordance theory guarantees that if $t_{k+1} = \mu t_k$, we stay in the "quadratic convergence basin" of Newton's method for the new $t$ if $\mu$ is small enough (specifically $1 + 1/\sqrt{m}$).
+            For the $m$-term logarithmic barrier, the self-concordance parameter is proportional to $m$. A short-step method increases the path parameter by $\mu=1+\Theta(1/\sqrt m)$ while keeping the iterate inside a fixed central neighborhood.
           </div>
           <div class="proof-step">
-            Number of steps to increase $t$ from $t_0$ to $m/\epsilon$ is $\log_\mu (m/\epsilon t_0) \approx \sqrt{m} \log(m/\epsilon)$.
-            Each centering takes $O(1)$ Newton steps.
+            Reaching a gap $m/t\le\epsilon$ requires $t$ to grow from $t_0$ to at least $m/\epsilon$. Thus $\log_\mu(m/(\epsilon t_0))=O(\sqrt m\log(m/(\epsilon t_0)))$ outer updates, with a bounded number of Newton corrections per update in the short-step analysis.
           </div>
         </div>
       </div>
 
       <div class="problem">
-        <h3>P15.4 — LP Central Path</h3>
+        <h3 id="exercise-p15-4">P15.4 — LP Central Path</h3>
         <p>For $\min c^\top x$ s.t. $x \ge 0$, find the central path.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <div class="proof-step">
-            Problem is unbounded unless $c \ge 0$.
+            If some $c_i&lt;0$, the original problem is unbounded below. If $c_i=0$, the original problem has a flat optimal ray in coordinate $i$ and the logarithmic-barrier subproblem has no finite minimizer because $-\log x_i\to-\infty$ as $x_i\to\infty$. Therefore the simple coordinatewise central-path formula below requires $c_i&gt;0$ for every $i$.
             Barrier $\min t c^\top x - \sum \log x_i$.
           </div>
           <div class="proof-step">
@@ -309,30 +365,42 @@
           </div>
           <div class="proof-step">
             Path is hyperbola $x_i(t) = 1/(t c_i)$.
-            Converges to 0 (optimum) as $t \to \infty$ assuming $c_i > 0$.
+            Converges to 0 (optimum) as $t \to \infty$ assuming $c_i &gt; 0$.
           </div>
         </div>
       </div>
 
       <div class="problem">
-        <h3>P15.5 — Primal-Dual Direction</h3>
-        <p>Show that the primal-dual direction reduces to the pure Newton centering direction if $x$ is feasible and $s = -1/(t f_i)$.</p>
+        <h3 id="exercise-p15-5">P15.5 — Barrier Multipliers and Perturbed KKT</h3>
+        <p><strong>Problem:</strong> Let $x(t)$ minimize $t f_0(x)-\sum_i\log(-f_i(x))$ subject to $Ax=b$. Show that $\lambda_i(t)=-1/(t f_i(x(t)))$ turns barrier stationarity into the stationarity equation of a perturbed KKT system.</p>
         <div class="solution-box">
           <h4>Solution</h4>
-          <div class="proof-step">
-            PD system linearizes $x_i s_i - \tau = 0$.
-          </div>
-          <div class="proof-step">
-            If we are on central path, residuals are 0.
-            Then $\Delta x, \Delta s$ are corrections for new target $\tau' < \tau$.
-          </div>
-          <div class="proof-step">
-            The equations become essentially the same as linearizing optimality conditions for next $t$, which is what barrier method does.
-          </div>
-        </div>
-      </div>
+          <div class="proof-step">Barrier stationarity with equality multiplier $\bar\nu$ is
+          $$t\nabla f_0(x)+\sum_i\frac{-1}{f_i(x)}\nabla f_i(x)+A^T\bar\nu=0.$$</div>
+          <div class="proof-step">Divide by $t$, define $\lambda_i=-1/(t f_i(x))&gt;0$ and $\nu=\bar\nu/t$. Then
+          $$\nabla f_0(x)+\sum_i\lambda_i\nabla f_i(x)+A^T\nu=0,$$
+          which is Lagrangian stationarity.</div>
+          <div class="proof-step">The same definition gives perturbed complementarity
+          $$\lambda_i(-f_i(x))=1/t.$$
+          Together with primal feasibility and $\lambda_i&gt;0$, these are the central-path KKT equations. As $t\to\infty$, the complementarity target tends to zero.</div>
+        </div></div>
     </section>
-  </main></div>
+<p><strong>Interpretation note.</strong> The central path is a family of exact barrier minimizers, while an implementation visits approximate centering points. Keep the centering tolerance tighter than the outer target requires; otherwise an apparent path-following failure may simply be accumulated inner-solve error.</p>
+  <p>A final implementation check is complementarity consistency: recompute each product $x_i s_i$ (or $-\lambda_i f_i(x)$ for inequality form) rather than trusting an averaged $\mu$. Large dispersion can reveal one nearly active constraint that is poorly centered even when the mean complementarity looks acceptable.</p>
+  <p>Always inspect constraint-wise complementarity.</p>
+  
+<section class="section-card learning-handoff" id="learning-handoff">
+<h2>Learning handoff</h2>
+<p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<div class="handoff-grid">
+<div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-29">Proof 29</a> <a class="tag" href="../../proofs.html#proof-30">Proof 30</a> <a class="tag" href="../../proofs.html#proof-31">Proof 31</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
+<div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-15">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>
+<div><h3>Apply it</h3><p><a href="../../topics/15-interior-point-methods/index.html#exercise-p15-1">P15.1 — Central Path Convergence</a></p><p>Solve once symbolically or geometrically, then use a numerical or interactive check where the lecture provides one.</p></div>
+<div><h3>Break an assumption</h3><p>Let one cost coefficient in the positive-orthant barrier example equal zero. Explain why the central-path minimizer in that coordinate ceases to exist.</p></div>
+</div>
+<p class="continue-link"><a href="../16-stochastic-online-optimization/index.html">Continue to Lecture 16</a></p>
+</section>
+</main></div>
 
   <!-- Footer -->
   <footer class="site-footer">

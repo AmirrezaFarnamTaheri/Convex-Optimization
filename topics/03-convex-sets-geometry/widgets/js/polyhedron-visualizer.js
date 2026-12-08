@@ -6,6 +6,7 @@
  *              Improved controls for precise constraint manipulation.
  * Version: 3.1.0 (Enhanced Dragging)
  */
+import { createManagedResizeObserver, installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 function clipPolygon(subjectPolygon, clipEdge) {
@@ -55,9 +56,16 @@ export function initPolyhedronVisualizer(containerId) {
                         <button id="clear-btn" class="widget-btn small">Clear All</button>
                     </div>
                     <div id="constraints-list" style="max-height: 150px; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;"></div>
+                    <form id="constraint-form" class="widget-control-group" style="display:grid;grid-template-columns:repeat(3,minmax(5rem,1fr)) auto;gap:8px;align-items:end;margin-top:10px;">
+                        <label>a <input id="constraint-a" type="number" step="0.1" value="1" aria-label="Half-space coefficient a"></label>
+                        <label>b <input id="constraint-b" type="number" step="0.1" value="1" aria-label="Half-space coefficient b"></label>
+                        <label>c <input id="constraint-c" type="number" step="0.1" value="2" aria-label="Half-space bound c"></label>
+                        <button class="widget-btn small" type="submit">Add a x + b y ≤ c</button>
+                    </form>
+                    <p class="widget-note" style="margin:8px 0 0;font-size:.8rem;color:var(--color-text-muted);">Keyboard alternative: enter a, b, and c directly. Pointer dragging remains available for geometric exploration.</p>
                 </div>
             </div>
-             <div class="widget-canvas-container" id="plot-container" style="height: 400px; cursor: crosshair; background: var(--color-background); position: relative;">
+             <div class="widget-canvas-container" style="height: 400px; cursor: crosshair; background: var(--color-background); position: relative;">
                 <div id="drag-hint" style="position: absolute; top: 10px; left: 10px; color: var(--color-text-muted); font-size: 0.8rem; background: rgba(0,0,0,0.6); padding: 4px 8px; border-radius: 4px; pointer-events: none; transition: opacity 0.3s;">
                     Drag to add a half-space constraint.<br>The line is the boundary, arrow points to infeasible side.
                 </div>
@@ -65,10 +73,14 @@ export function initPolyhedronVisualizer(containerId) {
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const constraintsList = container.querySelector("#constraints-list");
     const clearBtn = container.querySelector("#clear-btn");
     const dragHint = container.querySelector("#drag-hint");
+    const constraintForm = container.querySelector("#constraint-form");
+    const coefficientA = container.querySelector("#constraint-a");
+    const coefficientB = container.querySelector("#constraint-b");
+    const boundC = container.querySelector("#constraint-c");
 
     let constraints = []; // { a, b, c, id }
     let nextId = 0;
@@ -236,8 +248,8 @@ export function initPolyhedronVisualizer(containerId) {
         svg.select(".constraint-lines").selectAll("line")
             .data(linesData, d => d.id)
             .join("line")
-            .attr("x1", d => x(d.x1)).attr("y1", y(d.y1))
-            .attr("x2", d => x(d.x2)).attr("y2", y(d.y2))
+            .attr("x1", d => x(d.x1)).attr("y1", d => y(d.y1))
+            .attr("x2", d => x(d.x2)).attr("y2", d => y(d.y2))
             .attr("stroke", "var(--color-text-muted)")
             .attr("stroke-width", 2)
             .attr("stroke-dasharray", "5,5")
@@ -247,8 +259,8 @@ export function initPolyhedronVisualizer(containerId) {
         svg.select(".normals").selectAll("line")
             .data(linesData, d => d.id)
             .join("line")
-            .attr("x1", d => x(d.midX)).attr("y1", y(d.midY))
-            .attr("x2", d => x(d.midX + d.a * 0.5)).attr("y2", y(d.midY + d.b * 0.5)) // Short normal
+            .attr("x1", d => x(d.midX)).attr("y1", d => y(d.midY))
+            .attr("x2", d => x(d.midX + d.a * 0.5)).attr("y2", d => y(d.midY + d.b * 0.5)) // Short normal
             .attr("stroke", "var(--color-error)")
             .attr("stroke-width", 1.5)
             .attr("marker-end", "url(#arrow-normal)")
@@ -327,14 +339,30 @@ export function initPolyhedronVisualizer(containerId) {
         });
     }
 
+    constraintForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const a = Number(coefficientA.value);
+        const b = Number(coefficientB.value);
+        const c = Number(boundC.value);
+        const norm = Math.hypot(a, b);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || norm < 1e-10) {
+            constraintForm.setAttribute("aria-invalid", "true");
+            return;
+        }
+        constraintForm.removeAttribute("aria-invalid");
+        constraints.push({ a: a / norm, b: b / norm, c: c / norm, id: nextId++ });
+        update();
+    });
+
     clearBtn.onclick = () => {
         constraints = [];
         update();
     };
 
-    new ResizeObserver(() => {
+    createManagedResizeObserver(() => {
         setupChart();
         update();
     }).observe(plotContainer);
+    installWidgetAccessibility(container);
     setupChart();
 }

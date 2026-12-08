@@ -25,7 +25,7 @@ export async function initFeasibleVsInterior(containerId) {
                     <span style="color:var(--color-accent); margin-left:10px;">―</span> Barrier Newton
                 </div>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div id="fvi-status" class="widget-output" aria-live="polite"></div>
             <p class="widget-instructions">Drag the red start point. Projected GD accepts any start; the barrier path is defined only from a strictly feasible point.</p>
         </div>
@@ -33,7 +33,7 @@ export async function initFeasibleVsInterior(containerId) {
 
     const t0Slider = container.querySelector("#fvi-t0-slider");
     const resetBtn = container.querySelector("#fvi-reset-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const status = container.querySelector("#fvi-status");
 
     let startPoint = [0.1, 0.1];

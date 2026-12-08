@@ -27,7 +27,7 @@ export function initHessianLandscapeVisualizer(containerId) {
             </div>
 
             <div id="visualization-area" style="height: 500px; border-bottom: 1px solid var(--border-subtle); position: relative;">
-                <div id="plot-container" style="width: 100%; height: 100%;"></div>
+                <div class="widget-canvas-container" style="width: 100%; height: 100%;"></div>
                  <div style="position: absolute; top: 10px; left: 10px; pointer-events: none;">
                     <span style="background: var(--bg-surface-2); padding: 4px 8px; border-radius: 4px; font-size: var(--text-xs); color: var(--text-primary); border: 1px solid var(--border-subtle);">
                         Surface: $z = \\frac{1}{2} x^\\top H x$
@@ -41,13 +41,13 @@ export function initHessianLandscapeVisualizer(containerId) {
                 </div>
             </div>
 
-            <div id="output-container" class="widget-output"></div>
+            <div class="widget-output"></div>
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const controlsContainer = container.querySelector("#matrix-controls");
-    const outputContainer = container.querySelector("#output-container");
+    const outputContainer = container.querySelector(".widget-output");
 
     // --- UI CONTROLS ---
     const sliders = {};

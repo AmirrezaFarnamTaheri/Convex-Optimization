@@ -70,12 +70,12 @@ export async function initChebyshevCenter(containerId) {
         <button class="preset-btn" data-shape="house">House</button>
         <button id="reset-cc-btn">Clear polygon</button>
       </div>
-      <div id="plot-container"></div>
+      <div class="widget-canvas-container"></div>
       <p class="widget-instructions">Click to add vertices. The largest inscribed Euclidean circle solves max r subject to aᵢᵀx + r ≤ bᵢ.</p>
       <div id="cc-output" class="widget-output" aria-live="polite"></div>
     </div>`;
 
-  const plot = container.querySelector("#plot-container");
+  const plot = container.querySelector(".widget-canvas-container");
   const output = container.querySelector("#cc-output");
   const width = Math.max(320, (plot.clientWidth || 540) - 80); const height = 340;
   const svg = d3.select(plot).append("svg").attr("width", "100%").attr("height", 400).attr("viewBox", `0 0 ${width + 80} 400`).append("g").attr("transform", "translate(40,20)");

@@ -24,12 +24,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentH3List = null;
 
     headings.forEach((heading, index) => {
-        // Ensure ID
+        // Ensure a unique ID. Never copy the parent section's id: the .section-card
+        // and its own heading would then share an id in the live DOM, which no
+        // source-level duplicate-id check can see (confirmed by real-browser QA).
         if (!heading.id) {
             // Check parent section ID first
             const parentSection = heading.closest('.section-card');
             if (parentSection && parentSection.id && heading.tagName === 'H2') {
-                heading.id = parentSection.id; // Link H2 to Section ID
+                let candidate = parentSection.id + '-h';
+                let suffix = 1;
+                while (document.getElementById(candidate)) {
+                    candidate = parentSection.id + '-h' + (++suffix);
+                }
+                heading.id = candidate; // derived from the section id, but distinct
             } else {
                 heading.id = 'heading-' + index;
             }

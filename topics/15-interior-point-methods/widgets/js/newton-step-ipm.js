@@ -21,7 +21,7 @@ export async function initNewtonStepIPM(containerId) {
                 </div>
                 <button id="ns-reset-btn">Reset</button>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div class="legend">
                 <span style="color:var(--color-primary);">―</span> Affine Step
                 <span style="color:var(--color-accent); margin-left: 10px;">―</span> Centering Step
@@ -34,7 +34,7 @@ export async function initNewtonStepIPM(containerId) {
 
     const tSlider = container.querySelector("#t-slider-ns");
     const tVal = container.querySelector("#t-val-ns");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const resetBtn = container.querySelector("#ns-reset-btn");
     const output = container.querySelector("#ns-output");
 

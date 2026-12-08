@@ -25,7 +25,7 @@ export function initRegularizationTheoryTool(containerId) {
                 <label for="reg-geo-t">Constraint size (t):</label>
                 <input type="range" id="reg-geo-t" min="0.1" max="4" step="0.1" value="1.5">
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div id="norm-equation" class="widget-output" aria-live="polite"></div>
             <p class="widget-instructions">Drag the blue unconstrained minimizer. The green point is its exact Euclidean projection onto the selected regularization ball.</p>
         </div>
@@ -34,7 +34,7 @@ export function initRegularizationTheoryTool(containerId) {
     const typeSelect = container.querySelector("#reg-geo-type");
     const normEquation = container.querySelector("#norm-equation");
     const tSlider = container.querySelector("#reg-geo-t");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
 
     let wLs = { x: 1, y: 1.8 };
     const elasticAlpha = 0.5;

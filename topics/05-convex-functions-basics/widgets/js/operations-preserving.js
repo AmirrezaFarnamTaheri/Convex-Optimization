@@ -28,7 +28,7 @@ export function initOperationsPreserving(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-             <div class="widget-canvas-container" id="plot-container" style="height: 350px;"></div>
+             <div class="widget-canvas-container" style="height: 350px;"></div>
             <div class="widget-controls">
                 <div class="widget-control-group">
                     <label class="widget-label" for="op-preserving-select">Operation</label>
@@ -48,7 +48,7 @@ export function initOperationsPreserving(containerId) {
 
     const opSelect = container.querySelector("#op-preserving-select");
     const controlsContainer = container.querySelector("#op-specific-controls");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const legendOutput = container.querySelector("#legend-output");
 
     let svg, x, y;
@@ -63,6 +63,10 @@ export function initOperationsPreserving(containerId) {
         const margin = { top: 20, right: 20, bottom: 30, left: 40 };
         const width = plotContainer.clientWidth - margin.left - margin.right;
         const height = plotContainer.clientHeight - margin.top - margin.bottom;
+
+        // Zero-size container => the panel is hidden or collapsed at load; drawing
+        // anyway yields invalid negative SVG dimensions. Redraw on resize instead.
+        if (width <= 0 || height <= 0) return;
 
         svg = d3.select(plotContainer).append("svg")
             .attr("class", "widget-svg")

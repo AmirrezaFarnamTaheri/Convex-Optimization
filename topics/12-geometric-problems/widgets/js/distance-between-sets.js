@@ -75,12 +75,12 @@ export async function initDistanceBetweenSets(containerId) {
         <input type="radio" id="edit-set2" name="edit-set" value="set2"><label for="edit-set2">Set 2</label>
         <button id="reset-ds-btn">Reset</button><button id="clear-ds-btn">Clear all</button>
       </div>
-      <div id="plot-container"></div>
+      <div class="widget-canvas-container"></div>
       <p class="widget-instructions">Select a set, then click to add or drag vertices. The witness segment updates immediately.</p>
       <div class="widget-output" id="distance-output" aria-live="polite"></div>
     </div>`;
 
-  const plotContainer = container.querySelector("#plot-container");
+  const plotContainer = container.querySelector(".widget-canvas-container");
   const outputDiv = container.querySelector("#distance-output");
   const resetBtn = container.querySelector("#reset-ds-btn");
   const clearBtn = container.querySelector("#clear-ds-btn");

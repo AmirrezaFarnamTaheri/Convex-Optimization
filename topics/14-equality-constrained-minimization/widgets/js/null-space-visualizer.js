@@ -25,11 +25,11 @@ export async function initNullSpaceVisualizer(containerId) {
                 </div>
                 <p>Drag the unconstrained minimum (red circle).</p>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div id="ns-output" class="widget-output" aria-live="polite"></div>
         </div>`;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const p00Slider = container.querySelector("#ns-p00-slider");
     const p11Slider = container.querySelector("#ns-p11-slider");
     const output = container.querySelector("#ns-output");
@@ -100,7 +100,10 @@ export async function initNullSpaceVisualizer(containerId) {
         visGroup.selectAll("*").remove();
 
         const { values, n } = contourValues(p00, p11);
-        const thresholds = d3.ticks(0, d3.max(values) || 1, 10).slice(1);
+        // d3.ticks is not part of the vendored d3 subset this course ships, so build the
+        // thresholds from primitives that are (d3.max / d3.range were verified exported).
+        const topValue = d3.max(values) || 1;
+        const thresholds = d3.range(1, 10).map(k => topValue * k / 10);
         const contours = d3.contours().size([n, n]).thresholds(thresholds)(values);
         const transform = d3.geoTransform({
             point(i, j) {

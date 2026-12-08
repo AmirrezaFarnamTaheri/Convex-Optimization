@@ -65,7 +65,7 @@ export function initPolyhedronVisualizer(containerId) {
                     <p class="widget-note" style="margin:8px 0 0;font-size:.8rem;color:var(--color-text-muted);">Keyboard alternative: enter a, b, and c directly. Pointer dragging remains available for geometric exploration.</p>
                 </div>
             </div>
-             <div class="widget-canvas-container" id="plot-container" style="height: 400px; cursor: crosshair; background: var(--color-background); position: relative;">
+             <div class="widget-canvas-container" style="height: 400px; cursor: crosshair; background: var(--color-background); position: relative;">
                 <div id="drag-hint" style="position: absolute; top: 10px; left: 10px; color: var(--color-text-muted); font-size: 0.8rem; background: rgba(0,0,0,0.6); padding: 4px 8px; border-radius: 4px; pointer-events: none; transition: opacity 0.3s;">
                     Drag to add a half-space constraint.<br>The line is the boundary, arrow points to infeasible side.
                 </div>
@@ -73,7 +73,7 @@ export function initPolyhedronVisualizer(containerId) {
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const constraintsList = container.querySelector("#constraints-list");
     const clearBtn = container.querySelector("#clear-btn");
     const dragHint = container.querySelector("#drag-hint");
@@ -248,8 +248,8 @@ export function initPolyhedronVisualizer(containerId) {
         svg.select(".constraint-lines").selectAll("line")
             .data(linesData, d => d.id)
             .join("line")
-            .attr("x1", d => x(d.x1)).attr("y1", y(d.y1))
-            .attr("x2", d => x(d.x2)).attr("y2", y(d.y2))
+            .attr("x1", d => x(d.x1)).attr("y1", d => y(d.y1))
+            .attr("x2", d => x(d.x2)).attr("y2", d => y(d.y2))
             .attr("stroke", "var(--color-text-muted)")
             .attr("stroke-width", 2)
             .attr("stroke-dasharray", "5,5")
@@ -259,8 +259,8 @@ export function initPolyhedronVisualizer(containerId) {
         svg.select(".normals").selectAll("line")
             .data(linesData, d => d.id)
             .join("line")
-            .attr("x1", d => x(d.midX)).attr("y1", y(d.midY))
-            .attr("x2", d => x(d.midX + d.a * 0.5)).attr("y2", y(d.midY + d.b * 0.5)) // Short normal
+            .attr("x1", d => x(d.midX)).attr("y1", d => y(d.midY))
+            .attr("x2", d => x(d.midX + d.a * 0.5)).attr("y2", d => y(d.midY + d.b * 0.5)) // Short normal
             .attr("stroke", "var(--color-error)")
             .attr("stroke-width", 1.5)
             .attr("marker-end", "url(#arrow-normal)")

@@ -12,7 +12,7 @@ export function initRobustRegression(containerId) {
 
     container.innerHTML = `
         <div class="robust-regression-widget">
-            <div id="plot-container" style="width:100%;height:400px;"></div>
+            <div class="widget-canvas-container" style="width:100%;height:400px;"></div>
             <div class="widget-controls" style="padding:15px;">
                 <p class="widget-instructions">Click the plot to add observations. Add one or two distant outliers and compare how each estimator moves.</p>
                 <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;">
@@ -41,7 +41,7 @@ export function initRobustRegression(containerId) {
     const consensusSlider = container.querySelector("#consensus-threshold-slider");
     const consensusVal = container.querySelector("#consensus-threshold-val");
     const residualsDisplay = container.querySelector("#residuals-display");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
 
     const baseline = [
         {x:-3,y:-2.5},{x:-2,y:-1.5},{x:-1,y:-0.5},

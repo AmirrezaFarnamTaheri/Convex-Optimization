@@ -19,7 +19,7 @@ export function initNormGeometryVisualizer(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-            <div class="widget-canvas-container" id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div class="widget-controls">
                 <div class="control-group">
                     <label for="p-slider">Norm Parameter ($p$): <span id="p-value-label" style="color:var(--primary-400); font-weight:bold;">2.0</span></label>
@@ -27,15 +27,15 @@ export function initNormGeometryVisualizer(containerId) {
                 </div>
                 <div id="p-buttons" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
             </div>
-            <div id="output-container" class="widget-output"></div>
+            <div class="widget-output"></div>
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const pSlider = container.querySelector("#p-slider");
     const pValueLabel = container.querySelector("#p-value-label");
     const pButtonsContainer = container.querySelector("#p-buttons");
-    const outputContainer = container.querySelector("#output-container");
+    const outputContainer = container.querySelector(".widget-output");
 
     const buttons = [
         { label: "L¹ (Diamond)", value: 1 },

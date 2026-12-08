@@ -23,12 +23,12 @@ export async function initBestFitShapeFinder(containerId) {
                 <label for="fit-circle">Geometric least-squares circle</label>
                 <button id="bf-clear-btn" type="button">Clear points</button>
             </fieldset>
-            <div id="plot-container" class="keyboard-plot" aria-label="Point plane. Use arrow keys to move the keyboard cursor and Enter to add a point."></div>
+            <div class="keyboard-plot widget-canvas-container" aria-label="Point plane. Use arrow keys to move the keyboard cursor and Enter to add a point."></div>
             <p class="widget-instructions" id="bf-instructions-${containerId}">Click the plot, or use its keyboard cursor, to add points. The fit updates after each point.</p>
             <div id="result-display" class="widget-output" aria-live="polite"></div>
         </div>`;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const clearBtn = container.querySelector("#bf-clear-btn");
     const resultDisplay = container.querySelector("#result-display");
     let points = [];

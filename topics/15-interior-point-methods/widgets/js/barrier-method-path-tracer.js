@@ -28,7 +28,7 @@ export async function initBarrierPathTracer(containerId) {
                     <input type="range" id="t-slider" min="-1" max="3" step="0.1" value="0">
                 </div>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <p id="bt-status" class="widget-status" aria-live="polite"></p>
             <p class="widget-instructions">Drag the red objective handle. Larger t gives the linear objective more weight, so the barrier minimizer approaches the constrained optimum.</p>
         </div>
@@ -37,7 +37,7 @@ export async function initBarrierPathTracer(containerId) {
     const tSlider = container.querySelector("#t-slider");
     const tValDisplay = container.querySelector("#t-val-display");
     const setSelect = container.querySelector("#bt-set-select");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const status = container.querySelector("#bt-status");
 
     let c = [-1, -2];

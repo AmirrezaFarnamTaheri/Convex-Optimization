@@ -52,6 +52,7 @@ def build() -> str:
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Problem Bank — Convex Optimization</title>
 <link rel="stylesheet" href="static/css/convex-unified.css">
+<script src="static/lib/katex/katex.min.js"></script><script defer src="static/lib/katex/contrib/auto-render.min.js"></script><link rel="stylesheet" href="static/lib/katex/katex.min.css">
 <script src="static/lib/feather/feather.min.js"></script>
 <style>
 .problem-list{{padding-left:1.5rem}} .problem-list li{{margin:.65rem 0;line-height:1.5}} .problem-list .tag{{font-size:.72rem;margin-left:.35rem}}

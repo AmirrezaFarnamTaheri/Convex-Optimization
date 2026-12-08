@@ -106,7 +106,9 @@ export function initSDPVisualizer(containerId) {
     const dangerColor = style.getPropertyValue('--color-danger').trim() || '#ef4444';
 
     function renderFrame() {
-        controls.update();
+        // Do not call controls.update() here: OrbitControls dispatches 'change'
+        // from update(), and 'change' is wired to this very function, so calling it
+        // recursed until the stack overflowed.
         renderer.render(scene, camera);
     }
 

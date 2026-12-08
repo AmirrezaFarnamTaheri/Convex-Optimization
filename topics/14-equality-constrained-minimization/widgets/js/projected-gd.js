@@ -20,12 +20,12 @@ export async function initProjectedGradientDescent(containerId) {
                 </div>
                 <button id="pgd-reset-btn">Reset</button>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <p class="widget-instructions">Drag the start point (red) or the unconstrained minimum (green).</p>
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const alphaSlider = container.querySelector("#pgd-alpha-slider");
     const resetBtn = container.querySelector("#pgd-reset-btn");
 

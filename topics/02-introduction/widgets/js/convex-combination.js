@@ -16,7 +16,7 @@ export function initConvexCombination(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-             <div class="widget-canvas-container" id="plot-container" style="height: 400px; cursor: crosshair; background: var(--bg-surface-1);"></div>
+             <div class="widget-canvas-container" style="height: 400px; cursor: crosshair; background: var(--bg-surface-1);"></div>
             <div class="widget-controls">
                 <div class="control-group">
                     <label style="font-size:var(--text-sm); color:var(--text-secondary);">
@@ -29,7 +29,7 @@ export function initConvexCombination(containerId) {
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const comboOutput = container.querySelector("#combo-output");
 
     let svg, x, y;

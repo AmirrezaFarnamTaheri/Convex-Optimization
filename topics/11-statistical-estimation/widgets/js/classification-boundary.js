@@ -17,7 +17,7 @@ export async function initClassificationBoundaryVisualizer(containerId) {
 
     container.innerHTML = `
       <div class="widget-container">
-        <div id="plot-container" style="width:100%;height:400px;cursor:crosshair;"></div>
+        <div class="widget-canvas-container" style="width:100%;height:400px;cursor:crosshair;"></div>
         <div class="widget-controls" style="padding:15px;">
           <div class="control-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
             <div><label class="widget-label" for="classifier-select">Classifier</label>
@@ -40,7 +40,7 @@ export async function initClassificationBoundaryVisualizer(containerId) {
     const output=container.querySelector("#accuracy-display");
     const resetBtn=container.querySelector("#reset-boundary-btn");
     const clearBtn=container.querySelector("#clear-boundary-btn");
-    const plotContainer=container.querySelector("#plot-container");
+    const plotContainer=container.querySelector(".widget-canvas-container");
 
     const seeded = () => [
       {x:-2.8,y:-1.8,class:0,role:"train"},{x:-2.2,y:-2.7,class:0,role:"train"},{x:-1.4,y:-1.5,class:0,role:"train"},{x:-1.0,y:-2.8,class:0,role:"train"},

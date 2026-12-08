@@ -166,6 +166,10 @@ export function initHessianHeatmap(containerId) {
 
         const lowResGrid = 50;
         const step = (range[1] - range[0]) / lowResGrid;
+        // Zero-size container => the panel is hidden or collapsed at load; drawing
+        // anyway yields invalid negative SVG dimensions. Redraw on resize instead.
+        if (width <= 0 || height <= 0) return;
+
 
         const heatmapData = [];
         for(let j=0; j<lowResGrid; j++) {
@@ -190,8 +194,8 @@ export function initHessianHeatmap(containerId) {
             .enter().append("rect")
             .attr("x", d => xS(d.x - step/2))
             .attr("y", d => yS(d.y + step/2))
-            .attr("width", xS(range[0]+step) - xS(range[0]) + 0.8) // Slight overlap to avoid cracks
-            .attr("height", yS(range[0]) - yS(range[0]+step) + 0.8)
+            .attr("width", Math.max(0, xS(range[0]+step) - xS(range[0]) + 0.8)) // slight overlap hides seams
+            .attr("height", Math.max(0, yS(range[0]) - yS(range[0]+step) + 0.8))
             .attr("fill", d => colorScale(d.val));
 
         // Contours overlay

@@ -18,11 +18,11 @@ export async function initSimplexVsIPM(containerId) {
                     <span style="color:var(--color-accent);margin-left:10px;">―</span> Barrier central path
                 </div>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div id="svi-output" class="widget-output" aria-live="polite"></div>
         </div>`;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const output = container.querySelector("#svi-output");
     let c = [-1, -1];
     const bUb = [8, 7];

@@ -19,7 +19,7 @@ export async function initSparseRecoveryDemo(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="sparse-recovery-widget">
-            <div id="plot-container" style="width: 100%; height: 350px;"></div>
+            <div class="widget-canvas-container" style="width: 100%; height: 350px;"></div>
             <div class="widget-controls" style="padding: 15px;">
                 <div class="control-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
                     <div><label>Algorithm:</label><select id="algorithm-select"><option value="Lasso">Lasso (ISTA)</option><option value="OMP">OMP</option></select></div>
@@ -49,7 +49,7 @@ export async function initSparseRecoveryDemo(containerId) {
         alpha: container.querySelector("#alpha-val"),
     };
     const runBtn = container.querySelector("#run-recovery-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const matrixDisplay = container.querySelector("#matrix-display");
     const alphaControl = container.querySelector("#alpha-control");
     const recoveryOutput = container.querySelector("#recovery-output");

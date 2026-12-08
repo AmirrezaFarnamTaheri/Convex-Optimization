@@ -23,7 +23,7 @@ export function initConvergenceComparison(containerId) {
                 <button id="run-btn" class="btn btn-primary btn-sm"><i data-feather="play" style="width:14px;margin-right:4px;"></i> Run Comparison</button>
             </div>
 
-            <div class="widget-canvas-container" id="plot-container" style="height: 350px; background:var(--bg-surface-1);"></div>
+            <div class="widget-canvas-container" style="height: 350px; background:var(--bg-surface-1);"></div>
 
             <div class="widget-output" style="display: flex; justify-content: space-between; align-items: center; background:var(--bg-surface-2); padding:12px; border-top:1px solid var(--border-subtle);">
                  <div id="legend"></div>
@@ -33,7 +33,7 @@ export function initConvergenceComparison(containerId) {
     `;
 
     const runBtn = container.querySelector("#run-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const statusText = container.querySelector("#status-text");
     const legendContainer = container.querySelector("#legend");
 

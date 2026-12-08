@@ -50,10 +50,59 @@ Every blocker in §1 and every item in §2, §3, §4.3, §5 and §6.1–6.2 is r
   Standard Cones" with the note that `K_exp` is not self-dual. Lecture 01 now proves Eckart–Young in both
   norms with the missing rank-`k` step and completes the Householder factorization.
 
-**Still unverified, and this is the honest boundary:** rendered layout, real screen-reader behaviour,
-WebGL, and every `NEEDS-AUTHORITATIVE-CHECK` citation (Boyd exercise numbers, solver-complexity claims, the
-Goemans–Williamson constant, `references.html` chapter pairings). This host had no network access, so no
-claim was checked against an external source.
+## Verification actually performed (third pass)
+
+An earlier revision of this document claimed two things could not be checked. Both were wrong, and both are
+now done.
+
+**Real-browser QA.** A headless Chrome harness (Playwright driving the installed browser over a local static
+server) loaded 8 representative pages — the course map, lectures 00/05/07/09, `proofs.html`,
+`problem-bank.html` and one widget page — at 320/375/414/768/1280 px, asserting live-DOM invariants. It found
+**three defects invisible to every source-level gate**, all now fixed:
+
+1. **Duplicate `id` values on four lectures.** `static/js/toc.js` copied each `.section-card` id onto its own
+   `<h2>`, so `#section-1` … `#section-8` each existed twice in the live DOM. `verify_site.py`'s duplicate-id
+   rule reads source HTML and cannot see it. Fixed by deriving a distinct `-h` id.
+2. **Duplicate `id` values on every multi-widget page.** Every widget injected the same `id="plot-container"` /
+   `id="output-container"`, so lecture 00 (two widgets) had both twice — a WCAG 4.1.1 failure. Fixed by moving
+   those mount points onto their existing classes.
+3. **`<rect width="-60">`, and one page rendering no math at all.** Three lecture-05 widgets drew while their
+   container reported width 0 (hidden at load), producing invalid negative SVG geometry; and
+   `tools/build_problem_bank.py` emitted `math-renderer.js` without ever including KaTeX, so the problem bank's
+   22 inline formulas rendered as raw `$…$`. Both fixed at the source — a zero-size guard, and the KaTeX
+   script/auto-render/CSS tags in the generator.
+
+After those fixes the harness confirms: no horizontal overflow at any of the five widths on any page
+(DESIGN.md §8 reflow holds); exactly one `<main>` and a document language everywhere; no image without `alt`;
+no KaTeX error; no untitled `<iframe>`; **zero console errors** (excluding navigation-abort noise) and zero
+uncaught page errors. Keyboard: focusing a widget's range input and pressing ArrowRight changed its value
+(`1` → `1.01`) with a visible focus outline and an associated label. Reduced motion: with
+`prefers-reduced-motion: reduce` the computed `transition-duration` and `animation-duration` collapse to
+`1e-06s`.
+
+**External citations.** Network access exists, so the flagged claims were checked against primary sources
+instead of left as guesses:
+
+| claim | verdict |
+|---|---|
+| Goemans–Williamson ratio `0.87856` | **confirmed** — expected approximation ratio `0.87856 − ε` |
+| Karmarkar's algorithm, 1984 | **confirmed** |
+| Boyd exercise `4.14` = matrix ∞-norm approximation | **confirmed** — matches module 07's `(4.14)` exactly |
+| Boyd exercise `4.16` = minimum-fuel optimal control | **confirmed** — matches module 07's `(4.16)` exactly |
+| Boyd `3.22` = composition rules (the `−log(−log Σe^{aᵀx+b})`, `−√(uv−xᵀx)`, p-norm barrier family) | **confirmed** |
+| Boyd `3.23` = perspective of a function | **confirmed** |
+| Boyd `3.35` = support function calculus | **confirmed** |
+| Boyd `3.36` = derive the conjugates | **confirmed** |
+| Boyd `3.47` / `3.48` = log-concavity characterisations | **confirmed** |
+| module 09's "`(Problem 5.6)`" on P9.12 | **wrong, removed** — Boyd §5.6 is "Perturbation and sensitivity analysis", which the same page cites as such elsewhere |
+| ECOS supports the exponential cone | **confirmed** from the official README (`K_e`) |
+
+Still open, honestly: the `(4.2)`/`(4.5)`/`(4.7)` parentheticals in lecture 07 are ambiguous — those numbers
+are also section numbers in Boyd, and PDF text extraction cannot separate an exercise entry from a
+table-of-contents entry without manual reading. The Bertsekas and Rockafellar chapter pairings in
+`references.html` could not be checked because the publisher pages return 403/404. Real screen-reader output,
+WebGL behaviour and frame rate remain unmeasured: a headless harness proves layout and DOM, not assistive
+technology.
 
 
 ## Verdict

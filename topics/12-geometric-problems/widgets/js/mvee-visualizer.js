@@ -16,7 +16,7 @@ export function initMVEEVisualizer(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-            <div id="plot-container" style="width: 100%; height: 400px; cursor: crosshair;"></div>
+            <div class="widget-canvas-container" style="width: 100%; height: 400px; cursor: crosshair;"></div>
             <div class="widget-controls" style="padding: 15px;">
                  <div class="control-grid" style="display: flex; gap: 10px; align-items:center; flex-wrap:wrap;">
                     <span style="font-size:0.9rem; color:var(--text-secondary);">Presets:</span>
@@ -40,7 +40,7 @@ export function initMVEEVisualizer(containerId) {
     `;
 
     const resetBtn = container.querySelector("#reset-mvee-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const outputDiv = container.querySelector("#mvee-output");
 
     let points = [];

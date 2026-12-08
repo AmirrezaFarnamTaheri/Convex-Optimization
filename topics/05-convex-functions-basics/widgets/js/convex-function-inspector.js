@@ -176,6 +176,11 @@ export function initConvexFunctionInspector(containerId) {
         width = canvas.clientWidth - margin.left - margin.right;
         height = canvas.clientHeight - margin.top - margin.bottom;
 
+        // A zero-width container means the panel is hidden or collapsed at load;
+        // drawing anyway produced an SVG <rect width="-60">. Wait for the managed
+        // ResizeObserver to call back with a real size instead.
+        if (width <= 0 || height <= 0) return;
+
         const mainSvg = d3.select(canvas).append("svg")
             .attr("width", "100%").attr("height", "100%")
             .attr("viewBox", `0 0 ${canvas.clientWidth} ${canvas.clientHeight}`);

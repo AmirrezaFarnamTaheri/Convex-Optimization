@@ -15,7 +15,7 @@ export function initSVMMargin(containerId) {
 
     container.innerHTML = `
         <div class="svm-margin-widget">
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div class="widget-controls" style="padding: 15px;">
                 <label for="svm-class-select">Add points for:</label>
                 <select id="svm-class-select">
@@ -31,7 +31,7 @@ export function initSVMMargin(containerId) {
 
     const classSelect = container.querySelector("#svm-class-select");
     const clearBtn = container.querySelector("#svm-clear-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const outputDiv = container.querySelector("#margin-output");
 
     const margin = { top: 20, right: 20, bottom: 40, left: 40 };

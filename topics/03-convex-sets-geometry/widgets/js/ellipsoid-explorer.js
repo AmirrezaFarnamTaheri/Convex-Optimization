@@ -16,7 +16,7 @@ export function initEllipsoidExplorer(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-             <div class="widget-canvas-container" id="plot-container" style="height: 400px;"></div>
+             <div class="widget-canvas-container" style="height: 400px;"></div>
             <div class="widget-controls">
                 <div class="widget-control-group">
                     <span class="widget-label">
@@ -29,7 +29,7 @@ export function initEllipsoidExplorer(containerId) {
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const matrixOutput = container.querySelector("#matrix-output");
     let svg, x, y;
 

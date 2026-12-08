@@ -72,7 +72,7 @@ export async function initRobustGeometryOptimizer(containerId) {
         </div>
         <button id="rg-reset-btn">Reset points</button>
       </div>
-      <div id="plot-container"></div>
+      <div class="widget-canvas-container"></div>
       <p class="widget-instructions">Drag a point. The robust circle covers every δ-ball around the nominal samples.</p>
       <div id="rg-output" class="widget-output" aria-live="polite"></div>
     </div>`;
@@ -81,7 +81,7 @@ export async function initRobustGeometryOptimizer(containerId) {
   const uncertaintyVal = container.querySelector("#uncertainty-val");
   const showNominalCb = container.querySelector("#show-nominal-cb");
   const resetBtn = container.querySelector("#rg-reset-btn");
-  const plotContainer = container.querySelector("#plot-container");
+  const plotContainer = container.querySelector(".widget-canvas-container");
   const outputDiv = container.querySelector("#rg-output");
 
   const defaultPoints = [[-2, -1], [1, -2], [0, 2]];

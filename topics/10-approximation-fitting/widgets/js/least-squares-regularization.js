@@ -24,7 +24,7 @@ export async function initLeastSquaresRegularization(containerId) {
 
     container.innerHTML = `
         <div class="widget-container">
-            <div id="plot-container" style="width:100%;height:400px;cursor:crosshair;"></div>
+            <div class="widget-canvas-container" style="width:100%;height:400px;cursor:crosshair;"></div>
             <div class="widget-controls" style="padding:15px;">
                 <div class="control-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
                     <div>
@@ -62,7 +62,7 @@ export async function initLeastSquaresRegularization(containerId) {
     const lambdaVal = container.querySelector("#lambda-val");
     const clearBtn = container.querySelector("#clear-points-btn");
     const addNoiseBtn = container.querySelector("#add-noise-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
 
     let training = [];
     let validation = [];

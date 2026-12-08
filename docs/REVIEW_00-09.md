@@ -128,12 +128,22 @@ A fourth harness drove Chrome through the DevTools Protocol rather than just the
   rasterisation, so it is a *lower* bound for a real GPU machine, and it is a timing measurement of an idle
   page's animation loop rather than a sustained-interaction profile.
 
-What is still not proven: contrast is measured numerically, not judged. It passes on the course map, lecture
-00 and the problem bank (0 failures out of 96/1195/482 text nodes tested), but lecture 05 reports 11 links at
-**3.98:1** against the 4.5:1 requirement and `proofs.html` reports 34, all on inline citation links
-(`Boyd–Vandenberghe`, `Rockafellar`, `Appendix A.n`). That is a real, quantified shortfall, left in place
-because it needs a colour-token decision rather than a mechanical fix. Real screen-reader delivery (voice,
-verbosity, reading order as spoken) and sustained-interaction frame rates remain unmeasured.
+**Contrast — fixed, and where it is still only partly measured.** The first numeric pass found body links at
+**3.98:1** (blue-500 on the dark surface) and, once the light theme was actually exercised, the
+learning-handoff panel at **1.01:1** — invisible text — because `.handoff-grid` used
+`var(--surface-2, #111827)` and `--surface-2` does not exist, so it always fell back to a hardcoded dark panel
+while the light theme switched the text colour. Both are fixed at the token level: a scoped `--link-inline`
+(#60a5fa dark, 5.76:1; #2563eb light/paper, 5.17:1), `--bg-surface-2` in place of the phantom token, and
+slate-600 / warm-gray-600 for the light and paper muted text, which measured 4.34:1. Re-measured with colours
+normalised through a 2D canvas (so `oklab()` and `color-mix()` resolve instead of being regex-guessed):
+**dark 0 failures and paper 0 failures** across 1053, 306 and 1289 text nodes per page.
+
+**The light theme is not fully verified, and this document does not claim it is.** Chrome's canvas API
+returns an unresolved `oklab(...)` string for elements painted with `color-mix(...)` backgrounds (hint boxes,
+the sticky header), so the instrument cannot compute their contrast at all; the rows it still reports there
+are that artifact, not real colours. Finishing light-theme contrast needs a method that reads composited
+pixels, or a dedicated per-theme audit. Real screen-reader delivery (voice, verbosity, spoken reading order),
+sustained-interaction frame rates and true-hardware WebGL also remain unmeasured.
 
 
 ## Verdict

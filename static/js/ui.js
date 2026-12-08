@@ -7,6 +7,52 @@
  * - Sidebar/TOC Toggling & Resizing
  * - Theme Switching (via theme-switcher.js)
  */
+/* =========================================
+   ICON HELPERS (Feather icons are decorative)
+   ========================================= */
+/**
+ * `feather.replace()` swaps every <i data-feather="…"> for an inline <svg>.
+ * Browsers expose those SVGs as unnamed role=image nodes, which floods the
+ * accessibility tree with hundreds of nameless images per lecture page. Every
+ * icon in this course sits next to a text label, so the SVGs are decorative:
+ * hide them from assistive technology and keep them out of the tab order.
+ */
+function hideDecorativeFeatherIcons(root) {
+    const scope = (root && typeof root.querySelectorAll === 'function') ? root : document;
+    scope.querySelectorAll('svg').forEach(svg => {
+        if (!svg.classList.contains('feather')) return;
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+    });
+}
+
+/**
+ * Single shared entry point for Feather icon replacement.
+ * Call this instead of calling `feather.replace()` directly anywhere in the course.
+ */
+function replaceFeatherIcons(options) {
+    if (typeof feather === 'undefined' || typeof feather.replace !== 'function') return false;
+    feather.replace(options);
+    hideDecorativeFeatherIcons();
+    return true;
+}
+
+// Safety net: a raw `feather.replace()` (widget scripts, generated pages) still
+// yields decorative icons, because the library call itself is wrapped once here.
+// Widgets call this after ui.js has loaded; the wrapper is idempotent.
+(function patchFeatherReplace() {
+    if (typeof feather === 'undefined' || typeof feather.replace !== 'function') return;
+    if (feather.replace.convexDecoratesIcons) return;
+    const originalReplace = feather.replace;
+    const wrappedReplace = function () {
+        const result = originalReplace.apply(this, arguments);
+        hideDecorativeFeatherIcons();
+        return result;
+    };
+    wrappedReplace.convexDecoratesIcons = true;
+    feather.replace = wrappedReplace;
+})();
+
 function courseScrollBehavior() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
@@ -44,7 +90,7 @@ class ControlDock {
             this.dock.appendChild(btn);
         }
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
         return btn;
     }
 }
@@ -71,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initBackToTop();
     initResizableSidebar();
 
-    if (typeof feather !== 'undefined') feather.replace();
+    replaceFeatherIcons();
 });
 
 
@@ -145,7 +191,7 @@ function makeCollapsible(box, defaultCollapsed, label) {
             btn.innerHTML = '<i data-feather="chevron-up"></i>';
         }
         
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     });
 }
 
@@ -161,6 +207,7 @@ function initHierarchicalSections() {
 
         const h2 = card.querySelector('h2');
         if (!h2) return;
+        if (h2.querySelector('.section-toggle')) return; // already enhanced
 
         // Group content after H2
         const contentWrapper = document.createElement('div');
@@ -176,43 +223,54 @@ function initHierarchicalSections() {
         card.appendChild(contentWrapper);
 
         // Setup H2 Toggle
-        card.classList.add('hierarchical-section'); 
-        h2.style.cursor = 'pointer';
-        h2.classList.add('section-toggle');
-        
-        const originalText = h2.innerHTML;
-        if (!h2.querySelector('.toggle-icon')) {
-            h2.innerHTML = `<span class="toggle-icon" style="margin-right:8px; display:inline-block;"><i data-feather="chevron-down"></i></span><span class="header-text">${originalText}</span>`;
-        }
+        card.classList.add('hierarchical-section');
 
         const contentId = contentWrapper.id || `section-content-${Math.random().toString(36).slice(2, 9)}`;
         contentWrapper.id = contentId;
-        h2.setAttribute('tabindex', '0');
-        h2.setAttribute('role', 'button');
-        h2.setAttribute('aria-controls', contentId);
-        h2.setAttribute('aria-expanded', 'true');
+
+        // The h2 stays a heading, so the document outline keeps its h1 -> h2 -> h3
+        // shape; the disclosure control is a real <button> inside the heading.
+        const toggleBtn = makeSectionToggle(h2, contentId);
 
         const toggleSection = () => {
             const isCollapsed = card.classList.toggle('collapsed');
-            const icon = h2.querySelector('.toggle-icon');
-            h2.setAttribute('aria-expanded', String(!isCollapsed));
+            toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
             contentWrapper.classList.toggle('hidden', isCollapsed);
-            if (icon) {
-                icon.innerHTML = isCollapsed ? '<i data-feather="chevron-right"></i>' : '<i data-feather="chevron-down"></i>';
-                if (typeof feather !== 'undefined') feather.replace();
-            }
+            updateToggleIcon(toggleBtn, isCollapsed);
         };
-        h2.addEventListener('click', toggleSection);
-        h2.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                toggleSection();
-            }
-        });
+        toggleBtn.addEventListener('click', toggleSection);
 
         // Process Level 2: Subsections (h3 inside contentWrapper)
         groupSubsections(contentWrapper);
     });
+}
+
+/**
+ * Move a heading's label into a disclosure <button> inside the heading.
+ * The heading keeps its native role (heading order is preserved) while the
+ * button owns aria-expanded / aria-controls, per the ARIA accordion pattern.
+ */
+function makeSectionToggle(heading, contentId) {
+    const originalHTML = heading.innerHTML;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'section-toggle';
+    btn.setAttribute('aria-expanded', 'true');
+    if (contentId) btn.setAttribute('aria-controls', contentId);
+    btn.innerHTML = `<span class="toggle-icon" style="margin-right:8px; display:inline-block;"><i data-feather="chevron-down"></i></span><span class="header-text">${originalHTML}</span>`;
+
+    heading.innerHTML = '';
+    heading.appendChild(btn);
+    heading.style.cursor = 'pointer';
+    return btn;
+}
+
+function updateToggleIcon(toggleBtn, isCollapsed) {
+    const icon = toggleBtn ? toggleBtn.querySelector('.toggle-icon') : null;
+    if (!icon) return;
+    icon.innerHTML = isCollapsed ? '<i data-feather="chevron-right"></i>' : '<i data-feather="chevron-down"></i>';
+    replaceFeatherIcons();
 }
 
 function groupSubsections(container) {
@@ -235,37 +293,21 @@ function groupSubsections(container) {
             currentSubsection = document.createElement('div');
             currentSubsection.className = 'hierarchical-section hierarchical-subsection';
 
-            h3.style.cursor = 'pointer';
-            const originalText = h3.innerHTML;
-            h3.innerHTML = `<span class="toggle-icon" style="margin-right:8px; display:inline-block;"><i data-feather="chevron-down"></i></span>${originalText}`;
-
             currentContent = document.createElement('div');
             currentContent.className = 'hierarchical-content';
 
             const subsectionId = `subsection-content-${Math.random().toString(36).slice(2, 9)}`;
             currentContent.id = subsectionId;
-            h3.setAttribute('tabindex', '0');
-            h3.setAttribute('role', 'button');
-            h3.setAttribute('aria-controls', subsectionId);
-            h3.setAttribute('aria-expanded', 'true');
+
+            const toggleBtn = makeSectionToggle(h3, subsectionId);
             const toggleSubsection = event => {
                 event?.stopPropagation();
                 const isCollapsed = currentSubsection.classList.toggle('collapsed');
-                h3.setAttribute('aria-expanded', String(!isCollapsed));
+                toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
                 currentContent.classList.toggle('hidden', isCollapsed);
-                const icon = h3.querySelector('.toggle-icon');
-                if (icon) {
-                    icon.innerHTML = isCollapsed ? '<i data-feather="chevron-right"></i>' : '<i data-feather="chevron-down"></i>';
-                    if (typeof feather !== 'undefined') feather.replace();
-                }
+                updateToggleIcon(toggleBtn, isCollapsed);
             };
-            h3.addEventListener('click', toggleSubsection);
-            h3.addEventListener('keydown', event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    toggleSubsection(event);
-                }
-            });
+            toggleBtn.addEventListener('click', toggleSubsection);
 
             currentSubsection.appendChild(h3);
             currentSubsection.appendChild(currentContent);
@@ -540,7 +582,7 @@ function initPageSettings() {
         const active = document.body.classList.contains('focus-mode');
         focusBtn.classList.toggle('active', active);
         focusBtn.innerHTML = active ? '<i data-feather="eye-off"></i> Exit Focus' : '<i data-feather="eye"></i> Focus Mode';
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     };
 
     const fsBtn = document.getElementById('toggle-fullscreen');
@@ -554,7 +596,7 @@ function initPageSettings() {
                 fsBtn.innerHTML = '<i data-feather="maximize"></i> Full Screen';
             }
         }
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     };
 
     // 5. Visibility Toggles
@@ -630,13 +672,13 @@ function initPageSettings() {
             }
         });
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     };
 
     document.getElementById('sections-expand').addEventListener('click', () => toggleSections(true));
     document.getElementById('sections-collapse').addEventListener('click', () => toggleSections(false));
 
-    if (typeof feather !== 'undefined') feather.replace();
+    replaceFeatherIcons();
 }
 
 
@@ -675,7 +717,7 @@ function initSidebarToggle() {
              dockBtn.classList.toggle('active', isOpen);
         }
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
         window.dispatchEvent(new Event('resize')); // Trigger layout update for charts
     }
 
@@ -702,7 +744,9 @@ function initSidebarToggle() {
     }
 
     // 2. Sidebar Internal Collapse Button
-    const header = sidebar.querySelector('#toc-container h2');
+    // The sidebar title is a <p class="toc-title"> (not a heading), so the TOC
+    // region never precedes the page's h1 in the heading outline.
+    const header = sidebar.querySelector('#toc-container .toc-title, #toc-container h2');
     if (header && !document.getElementById('sidebar-collapse-btn')) {
         const collapseBtn = document.createElement('button');
         collapseBtn.id = 'sidebar-collapse-btn';
@@ -710,8 +754,15 @@ function initSidebarToggle() {
         collapseBtn.style.float = 'right';
         collapseBtn.innerHTML = '<i data-feather="chevrons-left"></i>';
         collapseBtn.title = "Collapse Sidebar";
+        collapseBtn.setAttribute('aria-label', 'Collapse Sidebar');
         collapseBtn.onclick = () => setSidebarState(false);
-        header.insertBefore(collapseBtn, header.firstChild);
+        if (header.classList.contains('toc-title') && header.parentNode) {
+            // <p id="toc-heading"> is the nav's accessible-name source, so it stays
+            // text-only: the button is placed beside it, at the same position.
+            header.parentNode.insertBefore(collapseBtn, header);
+        } else {
+            header.insertBefore(collapseBtn, header.firstChild);
+        }
     }
 }
 

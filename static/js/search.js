@@ -60,7 +60,7 @@ class GlobalSearch {
         this.input = searchContainer.querySelector('input');
         this.resultsContainer = searchContainer.querySelector('#search-results');
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     buildIndex() {
@@ -230,7 +230,7 @@ class GlobalSearch {
                     <div>No results found for "<b>${this.escapeHtml(query)}</b>".</div>
                     <div style="font-size:0.75rem; margin-top:4px;">Try searching for "convex", "gradient", or "dual".</div>
                 </div>`;
-            if (typeof feather !== 'undefined') feather.replace();
+            replaceFeatherIcons();
             return;
         }
 
@@ -273,7 +273,7 @@ class GlobalSearch {
         });
 
         this.resultsContainer.appendChild(ul);
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     getIconForType(type) {

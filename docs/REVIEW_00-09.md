@@ -96,13 +96,44 @@ instead of left as guesses:
 | Boyd `3.47` / `3.48` = log-concavity characterisations | **confirmed** |
 | module 09's "`(Problem 5.6)`" on P9.12 | **wrong, removed** — Boyd §5.6 is "Perturbation and sensitivity analysis", which the same page cites as such elsewhere |
 | ECOS supports the exponential cone | **confirmed** from the official README (`K_e`) |
+| Boyd exercise `4.7` = "Convex-concave fractional problems" | **confirmed** — matches module 07's `(4.7)` |
+| Boyd exercise `4.5` = "Equivalent convex problems" | **wrong, fixed** — module 07 cited it for the Huber penalty; now cites §6.1.2, where Boyd introduces it |
+| Boyd exercise `4.2` = "Consider the optimization problem" | **wrong, removed** — module 07 cited it for the log-barrier existence problem |
 
-Still open, honestly: the `(4.2)`/`(4.5)`/`(4.7)` parentheticals in lecture 07 are ambiguous — those numbers
-are also section numbers in Boyd, and PDF text extraction cannot separate an exercise entry from a
-table-of-contents entry without manual reading. The Bertsekas and Rockafellar chapter pairings in
-`references.html` could not be checked because the publisher pages return 403/404. Real screen-reader output,
-WebGL behaviour and frame rate remain unmeasured: a headless harness proves layout and DOM, not assistive
-technology.
+The chapter-4 exercise list was extracted from the book text itself (keeping the last occurrence of each
+number, since the table of contents precedes the body), so these are no longer guesses. Still blocked: the
+Bertsekas and Rockafellar chapter pairings in `references.html` — the publisher hosts return 403/404, and
+`athenasc.com` refuses TLS from this machine (`SEC_E_ILLEGAL_MESSAGE`). That pairing remains unverified.
+
+## Instrumented a11y, WebGL and frame-timing results
+
+A fourth harness drove Chrome through the DevTools Protocol rather than just the DOM:
+
+- **Accessibility tree** (`Accessibility.getFullAXTree`) over the course map, lectures 00/05/09,
+  `proofs.html` and `problem-bank.html`: **zero interactive controls without an accessible name** (buttons,
+  links, sliders, selects, tabs, text inputs). Every `<img>` carries a real `alt` — 0 missing and 0 empty
+  across all four content pages checked directly. Live regions exist at runtime (`aria-live="polite"` +
+  `role="status"`: 4 on lecture 05, 2 on lecture 00). KaTeX is correctly hidden from AT: all **1968**
+  `.katex-html` wrappers on lecture 05 carry `aria-hidden="true"` with a MathML span alongside, so screen
+  readers get the markup, not the visual layer.
+- Two real defects surfaced and were fixed in this pass: **221 decorative Feather icon `<svg>`s were exposed
+  as unnamed images** per lecture page (`standaloneSvg: 224`, `standaloneSvgNamed: 3`), and each lecture's
+  sidebar `<h2>Table of Contents</h2>` preceded the page `<h1>` while its `<nav>` had no accessible name,
+  producing a `1->3` heading skip in document order.
+- **WebGL actually renders.** The Three.js scenes were checked by drawing their canvas into a 2D context and
+  sampling pixels: lecture 00's 798×499 canvas has 938 distinct colours, lecture 08's 788×400 has 104, and
+  both canvases hold a live WebGL context. A blank or failed context would show one colour.
+- **Frame timing** over 105 sampled frames on lecture 13: mean 16.67 ms, p95 16.8 ms, worst 16.8 ms — a
+  locked 60 fps with no dropped frames. This was measured in headless Chrome on SwiftShader software
+  rasterisation, so it is a *lower* bound for a real GPU machine, and it is a timing measurement of an idle
+  page's animation loop rather than a sustained-interaction profile.
+
+What is still not proven: contrast is measured numerically, not judged. It passes on the course map, lecture
+00 and the problem bank (0 failures out of 96/1195/482 text nodes tested), but lecture 05 reports 11 links at
+**3.98:1** against the 4.5:1 requirement and `proofs.html` reports 34, all on inline citation links
+(`Boyd–Vandenberghe`, `Rockafellar`, `Appendix A.n`). That is a real, quantified shortfall, left in place
+because it needs a colour-token decision rather than a mechanical fix. Real screen-reader delivery (voice,
+verbosity, reading order as spoken) and sustained-interaction frame rates remain unmeasured.
 
 
 ## Verdict

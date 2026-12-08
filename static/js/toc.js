@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             toggle.innerHTML = currentH3List.classList.contains('hidden')
                                 ? '<i data-feather="chevron-right"></i>'
                                 : '<i data-feather="chevron-down"></i>';
-                            if (typeof feather !== 'undefined') feather.replace();
+                            replaceFeatherIcons();
                         };
                         parentLink.prepend(toggle);
                     }
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tocContainer.innerHTML = '';
     tocContainer.appendChild(tocList);
-    if (typeof feather !== 'undefined') feather.replace();
+    replaceFeatherIcons();
 
     // 2. Scrollspy (IntersectionObserver)
     const observerOptions = {
@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 parentList.classList.remove('hidden');
                 const toggle = parentList.parentElement.querySelector('.toc-toggle');
                 if (toggle) toggle.innerHTML = '<i data-feather="chevron-down"></i>';
-                if (typeof feather !== 'undefined') feather.replace();
+                replaceFeatherIcons();
             }
 
             // Scroll TOC to keep active in view

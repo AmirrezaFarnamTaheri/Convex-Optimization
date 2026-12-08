@@ -273,7 +273,7 @@ class NotesWidget {
             el.querySelector('.note-meta button').onclick = () => this.deleteNote(note.id);
             list.appendChild(el);
         });
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 }
 
@@ -424,7 +424,7 @@ class BookmarkWidget {
 
             list.appendChild(el);
         });
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 }
 
@@ -759,7 +759,7 @@ class HighlighterWidget {
 
             list.appendChild(el);
         });
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 }
 

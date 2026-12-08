@@ -5,19 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>07. Convex Optimization Problems: Standard Forms — Convex Optimization</title>
   <link rel="stylesheet" href="../../static/css/convex-unified.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" />
-  <script src="https://unpkg.com/feather-icons"></script>
+  <script src="../../static/lib/katex/katex.min.js"></script>
+  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
+  <a href="#main" class="skip-link">Skip to content</a>
   <!-- Header with navigation -->
-  <header class="site-header">
+  <header class="site-header sticky" role="banner">
     <div class="container header-inner">
       <div class="brand">
         <a href="../../index.html">Convex Optimization</a>
       </div>
-      <nav class="nav">
+      <nav class="nav" role="navigation" aria-label="Lecture Navigation">
         <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
         <a href="../06-convex-functions-advanced/index.html"><i data-feather="arrow-left"></i> Previous</a>
         <a href="../08-convex-problems-conic/index.html">Next <i data-feather="arrow-right"></i></a>
@@ -25,11 +26,11 @@
     </div>
   </header>
 
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main class="lecture-content">
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
     <header class="lecture-header section-card">
       <h1>07. Convex Optimization Problems: Standard Forms</h1>
       <div class="lecture-meta">
-        <span>Date: 2025-11-11</span>
+        <span>Date: 2025-12-02</span>
         <span>Duration: 90 min</span>
         <span>Tags: standard-forms, classification, LP, QP, LFP</span>
       </div>
@@ -57,7 +58,7 @@
       <h2>1. The Standard Form and The Epigraph Transformation</h2>
 
       <h3>1.1 Definition: Standard Convex Form</h3>
-      <p>A <strong>convex optimization problem</strong> in <a href="#" class="definition-link">standard form</a> is:</p>
+      <p>A <strong>convex optimization problem</strong> in <a href="javascript:void(0)" class="definition-link">standard form</a> is:</p>
 
       <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
         <p style="margin: 0;">
@@ -74,13 +75,24 @@
       <p>where:</p>
       <ul>
         <li>The variable is $\mathbf{x} \in \mathbb{R}^n$</li>
-        <li>$f_0: \mathbb{R}^n \to \mathbb{R}$ is the <strong>objective function</strong> (<a href="#" class="definition-link" data-term="convex function">convex</a>)</li>
+        <li>$f_0: \mathbb{R}^n \to \mathbb{R}$ is the <strong>objective function</strong> (<a href="javascript:void(0)" class="definition-link" data-term="convex function">convex</a>)</li>
         <li>$f_i: \mathbb{R}^n \to \mathbb{R}$, $i = 1, \dots, m$ are <strong>inequality constraint functions</strong> (all convex)</li>
         <li>$h_j: \mathbb{R}^n \to \mathbb{R}$, $j = 1, \dots, p$ are <strong>equality constraint functions</strong> (all affine, i.e., $h_j(\mathbf{x}) = \mathbf{a}_j^\top \mathbf{x} - b_j$)</li>
       </ul>
 
+      <div class="insight">
+        <h4>Optimization Type System (Dimensionality Checks)</h4>
+        <p>A valid optimization problem must satisfy "type safety":</p>
+        <ul>
+            <li><b>Objective:</b> Must return a <b>scalar</b> ($f_0: \mathbb{R}^n \to \mathbb{R}$). You cannot minimize a vector.</li>
+            <li><b>Inequalities:</b> $f_i(x) \le 0$ compares <b>scalars</b>. If you write $Ax \le b$ (vector inequality), it is shorthand for $m$ scalar constraints $(Ax)_i \le b_i$.</li>
+            <li><b>Equalities:</b> $Ax = b$ represents $p$ scalar affine constraints. $A$ must be a matrix ($p \times n$) or row vector.</li>
+        </ul>
+        <p><b>Common Error:</b> Writing $\min \|Ax-b\|$ is valid (norm is scalar). Writing $\min Ax-b$ is invalid (vector). Writing constraints like $\|x\| \le I$ (matrix) is invalid.</p>
+      </div>
+
       <h3>1.2 The Epigraph Standard Form (The Universal Translator)</h3>
-      <p>Optimization solvers do not natively understand "minimize a convex function." They understand linear objectives and specific <b>conic constraints</b>. The <a href="#" class="definition-link">epigraph transformation</a> is the universal adapter that moves all complexity from the objective into the constraints.</p>
+      <p>Optimization solvers do not natively understand "minimize a convex function." They understand linear objectives and specific <b>conic constraints</b>. The <a href="javascript:void(0)" class="definition-link">epigraph transformation</a> is the universal adapter that moves all complexity from the objective into the constraints.</p>
 
       <div style="padding: 16px; background: var(--surface-2); border-left: 4px solid var(--primary-300); margin: 16px 0;">
           <p><strong>Transformation:</strong> Replace the objective $f_0(x)$ with a linear variable $t$:</p>
@@ -100,6 +112,9 @@
         <li><b>Complexity Isolation:</b> The nonlinearity is isolated in the single constraint $f_0(x) \le t$. This allows us to map $f_0$ to a standard cone (e.g., if $f_0$ is a norm, this becomes a cone constraint).</li>
         <li><b>Exact Equivalence:</b> At optimality, the constraint $f_0(x) \le t$ is tight ($t = f_0(x)$). Minimizing $t$ forces it down to the graph of $f_0$.</li>
       </ol>
+
+      <h4>The Epigraph Procedure</h4>
+      <p>Whenever you encounter a complex objective function, apply the epigraph procedure mechanically. First, replace $\min f(x)$ with $\min t$ and add the constraint $f(x) \le t$. Next, decompose the constraint if possible; for example, $f(x) = \max_i f_i(x)$ splits into multiple constraints $f_i(x) \le t$. Finally, classify the resulting constraint geometry: a norm suggests a Second-Order Cone, a maximum or absolute value suggests linear constraints (LP), and a quadratic suggests a Linear Matrix Inequality or Rotated SOC.</p>
 
       <div class="proof-box">
         <h4>Proof: $e^\star = p^\star$</h4>
@@ -236,7 +251,7 @@
       </ul>
 
       <div class="example-box">
-        <h4>Example: Geometric Programming via Log Transform</h4>
+        <h4>Example 7.1: Geometric Programming via Log Transform</h4>
         <p>A <b>geometric program</b> (GP) in standard form is:
         $$
         \begin{aligned}
@@ -247,18 +262,7 @@
         $$
         where $c_k > 0$. This is <b>not convex</b> in $x$.
         <br><br>
-        <b>Change of variables:</b> Let $y_i = \log x_i$ (so $x_i = e^{y_i}$). Then:
-        $$
-        f_0(x) = \sum_{k} c_k e^{a_{1k}y_1 + a_{2k}y_2 + \cdots + a_{nk}y_n}
-        $$
-        Taking the logarithm of the objective and constraints transforms the GP into a <b>convex problem</b>:
-        $$
-        \begin{aligned}
-        \text{minimize} \quad & \log\left(\sum_{k} c_k e^{a^\top_k y}\right) \quad \text{(log-sum-exp, convex)} \\
-        \text{subject to} \quad & \log\left(\sum_{k} c_{ik} e^{a^\top_{ik} y}\right) \le 0, \quad i=1,\ldots,m
-        \end{aligned}
-        $$
-        This is now solvable by standard convex optimization tools.</p>
+        <p>By applying a logarithmic change of variables ($y_i = \log x_i$) and taking the logarithm of the objective and constraints, we can transform any GP into a convex optimization problem involving Log-Sum-Exp functions. For the detailed algebraic derivation, see <a href="#section-appendix">Appendix A.1</a>.</p>
       </div>
 
       <h4>2. Introducing Slack Variables</h4>
@@ -281,7 +285,7 @@
       <p>The equality constraint is now <b>eliminated</b>, and the problem becomes unconstrained (or has fewer constraints) in the variable $z$.</p>
 
       <div class="example-box">
-        <h4>Example: Portfolio Optimization with Budget Constraint</h4>
+        <h4>Example 7.2: Portfolio Optimization with Budget Constraint</h4>
         <p>Consider:
         $$
         \begin{aligned}
@@ -318,7 +322,7 @@
       where $g(x) = \inf_y f(x,y)$ is the <b>partially minimized objective</b>.</p>
 
       <div class="example-box">
-        <h4>Example: Least Squares with Regularization</h4>
+        <h4>Example 7.3: Least Squares with Regularization</h4>
         <p>Consider the problem:
         $$
         \min_{x,r} \frac{1}{2}\|r\|_2^2 + \frac{\lambda}{2}\|x\|_2^2 \quad \text{subject to} \quad r = Ax - b
@@ -365,7 +369,7 @@
       <div class="widget-container" style="margin: 24px 0;">
         <h3 style="margin-top: 0;">Interactive: Problem Reformulation Tool</h3>
         <p><strong>Purpose:</strong> Learn how to reformulate non-standard problems.</p>
-        <div id="widget-reformulation-tool" style="width: 100%; height: 400px; position: relative;">
+        <div id="widget-reformulation-tool" style="width: 100%; height: 600px; position: relative; max-width: 900px; margin: 0 auto; border-radius: 8px;">
           <!-- Widget will be rendered here -->
         </div>
       </div>
@@ -377,7 +381,7 @@
       <h2>3. Linear Programs (LP): The Polyhedral Language</h2>
 
       <h3>3.1 Definition and Geometry</h3>
-      <p>A <strong>Linear Program (<a href="#" class="definition-link">LP</a>)</strong> is an optimization problem where the objective and all constraint functions are affine.</p>
+      <p>A <strong>Linear Program (<a href="javascript:void(0)" class="definition-link">LP</a>)</strong> is an optimization problem where the objective and all constraint functions are affine.</p>
 
       <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
         <p style="margin: 0;">
@@ -402,6 +406,18 @@
       <h4>Geometry of the Objective: Sliding Hyperplanes</h4>
         <p>Minimizing $c^\top x$ corresponds to moving the hyperplane $H_\alpha = \{x \mid c^\top x = \alpha\}$ in the direction of $-c$ (the direction of steepest descent).
         Imagine "pushing the objective down" by sliding this supporting hyperplane until it just touches the feasible polyhedron. The point where it makes contact is the optimal solution.</p>
+
+      <div class="intuition-box">
+        <h4>Physical Analogy: The Gravity Table</h4>
+        <p>Imagine the feasible set is a solid polygonal block sitting on a table. The objective function defines "gravity".
+        <br><b>The Tilt:</b> The vector $c$ determines which way is "down". Minimizing $c^\top x$ is like tilting the entire table so that the direction $-c$ points straight to the floor.
+        <br><b>The Result:</b> The optimal solution is the lowest point of the block.
+        <ul>
+            <li>If you tilt it generically, a single corner (vertex) will be lowest.</li>
+            <li>If you tilt it so an edge is perfectly horizontal, the entire edge is lowest (multiple optima).</li>
+        </ul>
+        This is why optimal solutions in LP tend to be at the corners.</p>
+      </div>
       <ul>
             <li><strong>Why Vertices?</strong> If the optimum is unique, it must be at a vertex (extreme point). If it is not unique (e.g., the hyperplane is parallel to a face), then an entire face is optimal, but at least one vertex on that face is also optimal.</li>
             <li><strong>The Fundamental Theorem of LP:</strong> If an LP has an optimal solution, it has an optimal solution at a vertex of the feasible set. This geometric fact underpins the Simplex method.</li>
@@ -430,8 +446,8 @@
         </div>
       </div>
 
-      <figure style="margin: 16px 0; text-align: center;">
-        <img src="assets/linear-programming-feasible-region.svg" alt="An example of a feasible region in a Linear Program" style="max-width: 450px; height: auto;" />
+      <figure style="margin: 24px 0; text-align: center;">
+        <img src="assets/linear-programming-feasible-region.svg" alt="An example of a feasible region in a Linear Program" style="max-width: 600px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
         <figcaption style="font-size: 13px; color: var(--muted); margin-top: 8px;">
           <i>Figure 1:</i> Geometric view: The gray polygon is the feasible set. The parallel lines represent level sets of the cost function $c^\top x$. The optimal point $x^*$ is the vertex "lowest" in the direction of $-c$.
         </figcaption>
@@ -448,7 +464,7 @@
       <p>This is the single most important modeling atom in convex optimization. The absolute value $|u|$ is not linear (it has a kink at 0), but its epigraph is polyhedral—describable by finitely many linear inequalities.</p>
       
       <div class="theorem-box">
-        <h4>The Atomic Rewrite: Phase 5.1 Atom</h4>
+        <h4>The Atomic Rewrite: Linear-Fractional Transformation Atom</h4>
         <p>For scalar $u \in \mathbb{R}$ and scalar $t$:</p>
         $$ |u| \le t \iff -t \le u \le t \iff \begin{cases} u \le t \\ -u \le t \end{cases} $$
         <p><b>Why this matters:</b> Absolute value is not linear (it has a kink at 0). But its epigraph is polyhedral. By "lifting" the problem with an auxiliary variable $t$, we replace the non-smooth $|u|$ with two smooth linear inequalities. This is the gateway from non-smooth to LP-clean.</p>
@@ -510,7 +526,7 @@
       This atom converts piecewise-linear convex costs (like hinge loss) into linear constraints.
       </p>
 
-      <h4>Example 2.2: L-infinity Minimization</h4>
+      <h4>Example 7.4: L-infinity Minimization</h4>
       <p>Find $\mathbf{x} \in \mathbb{R}^n$ minimizing $\|A\mathbf{x} - \mathbf{b}\|_\infty$. This can be reformulated as:</p>
       <p style="text-align: center;">
         $
@@ -553,7 +569,7 @@
       </div>
       
       <div class="warning-box">
-        <h4>Phase 5.2: Do Not Confuse $\ell_1$ and $\ell_\infty$</h4>
+        <h4>Common Pitfall: Do Not Confuse $\ell_1$ and $\ell_\infty$</h4>
         <ul>
           <li><b>$\ell_1$ (Sum of Magnitudes):</b> Needs <b>many slacks</b> $s_i$ (one per component), then sum them: $\sum s_i \le t$. Constraints: $-s_i \le x_i \le s_i$.</li>
           <li><b>$\ell_\infty$ (Max Magnitude):</b> Needs <b>one slack</b> $t$, then bound each component by that same $t$: $|x_i| \le t$ for all $i$. Constraints: $-t \le x_i \le t$.</li>
@@ -563,7 +579,7 @@
 
       <h3>3.3 Standard LP Examples</h3>
 
-      <h4>Example 2.1: The Diet Problem</h4>
+      <h4>Example 7.5: The Diet Problem</h4>
       <p>Setup:
       <ul>
           <li>There are $n$ different foods. Variable $x_j \ge 0$ is the quantity of food $j$.</li>
@@ -587,7 +603,7 @@
       </p>
       <p>Interpretation: We search over the polyhedron of healthy diets to find the one that the cost hyperplane hits first.</p>
 
-      <h4>Example 2.3: Chebyshev Center of a Polyhedron</h4>
+      <h4>Example 7.6: Chebyshev Center of a Polyhedron</h4>
       <p>We want to find the largest Euclidean ball inside a polyhedron $\mathcal{P} = \{x \mid a_i^\top x \le b_i, i=1,\dots,m\}$. This is called the <strong>Chebyshev center</strong>.</p>
       <p>Let the ball be $\mathcal{B} = \{x_c + u \mid \|u\|_2 \le r\}$, centered at $x_c$ with radius $r$.
       We want to maximize $r$ subject to $\mathcal{B} \subseteq \mathcal{P}$.</p>
@@ -601,28 +617,7 @@
         </p>
       </div>
 
-      <div class="proof-box">
-        <h4>Derivation of the Chebyshev LP</h4>
-        <div class="proof-step">
-            <strong>Step 1: Set Containment.</strong>
-            The condition $\mathcal{B} \subseteq \mathcal{P}$ is equivalent to requiring that every point $x \in \mathcal{B}$ satisfies $a_i^\top x \le b_i$ for all $i$.
-            $$ \sup_{x \in \mathcal{B}} a_i^\top x \le b_i $$
-        </div>
-        <div class="proof-step">
-            <strong>Step 2: Support Function of the Ball.</strong>
-            Substitute $\mathbf{x} = \mathbf{x}_c + \mathbf{u}$ where $\|\mathbf{u}\|_2 \le r$.
-            $$ \sup_{\|u\|_2 \le r} a_i^\top (x_c + u) = a_i^\top x_c + \sup_{\|u\|_2 \le r} a_i^\top u $$
-            Recall the definition of the dual norm: $\|\mathbf{v}\|_* = \sup \{\mathbf{v}^\top \mathbf{u} \mid \|\mathbf{u}\| \le 1\}$. Scaling the variable $\mathbf{u}$ by $r$, we get $\sup \{\mathbf{v}^\top \mathbf{u} \mid \|\mathbf{u}\| \le r\} = r \|\mathbf{v}\|_*$.
-            For the Euclidean norm, the dual is the Euclidean norm itself ($\|\cdot\|_2^* = \|\cdot\|_2$). Thus:
-            $$ \sup_{\|u\| \le r} a_i^\top u = r \|a_i\|_2 $$
-        </div>
-        <div class="proof-step">
-            <strong>Step 3: Linear Constraints.</strong>
-            The containment condition becomes:
-            $$ a_i^\top x_c + r \|a_i\|_2 \le b_i $$
-            Since $\|a_i\|_2$ is a constant (computed from data), this is a linear inequality in variables $x_c$ (center) and $r$ (radius).
-        </div>
-      </div>
+      <p>By using the support function of the ball (which involves the dual norm), we can convert the set containment condition $\mathcal{B} \subseteq \mathcal{P}$ into a system of linear inequalities. See <a href="#section-appendix">Appendix A.2</a> for the step-by-step derivation.</p>
 
       <p><strong>LP Formulation:</strong></p>
       <p style="text-align: center;">
@@ -634,6 +629,18 @@
         $
       </p>
       <p>This is a classic example of robust optimization via LP.</p>
+
+      <div class="recap-box">
+          <h4>The LP Pattern Book: Reflexes to Build</h4>
+          <p>You should instantly recognize and rewrite:</p>
+          <ol>
+              <li>$|a^\top x + b| \le t$ $\to$ Two linear inequalities.</li>
+              <li>$\|Ax+b\|_\infty \le t$ $\to$ Componentwise bounds (Box).</li>
+              <li>$\|Ax+b\|_1 \le t$ $\to$ Auxiliary vector $s$, sum constraint (Diamond).</li>
+              <li>$\max_i (a_i^\top x + b_i) \le t$ $\to$ One inequality per term.</li>
+              <li>Piecewise-linear penalties $\to$ Epigraph form with linear cuts.</li>
+          </ol>
+      </div>
 
       <h3>3.4 Piecewise-Linear Minimization</h3>
       <p>Consider minimizing a <strong>maximum of affine functions</strong>:</p>
@@ -653,33 +660,8 @@
         <p>Since the functions $f_i(x) = a_i^\top x + b_i$ are affine, this becomes a <b>Linear Program</b> with one extra variable.</p>
       </div>
 
-      <h4>The Dual of Max-of-Affines: Complete Derivation</h4>
-      <p>Let's derive the dual problem from first principles to understand the geometric structure:</p>
-      
-      <div class="proof-box">
-        <h4>Dual Derivation via Lagrangian</h4>
-        <div class="proof-step">
-            <strong>Step 1: LP Lagrangian.</strong>
-            Let $\lambda_i \ge 0$ be multipliers for constraints $a_i^\top x + b_i - t \le 0$:
-            $$ \mathcal{L}(x, t, \lambda) = t + \sum_{i=1}^m \lambda_i (a_i^\top x + b_i - t) $$
-            Rearranging:
-            $$ \mathcal{L}(x, t, \lambda) = (1 - \mathbf{1}^\top \lambda) t + (A\lambda)^\top x + b^\top \lambda $$
-            where $A = [a_1 \cdots a_m] \in \mathbb{R}^{n \times m}$ has columns $a_i$.
-        </div>
-        <div class="proof-step">
-            <strong>Step 2: Dual Function.</strong>
-            $g(\lambda) = \inf_{x,t} \mathcal{L}(x, t, \lambda)$. For this to be finite:
-            <ul>
-                <li><b>Infimum over $t$:</b> Finite iff $\mathbf{1}^\top \lambda = 1$ (else $-\infty$)</li>
-                <li><b>Infimum over $x$:</b> Finite iff $A\lambda = 0$ (else $-\infty$)</li>
-            </ul>
-            Under these constraints: $g(\lambda) = b^\top \lambda$.
-        </div>
-        <div class="proof-step">
-            <strong>Step 3: Dual Problem.</strong>
-            $$ \max_{\lambda \in \mathbb{R}^m} \ b^\top \lambda \quad \text{s.t.} \quad A\lambda = 0, \ \mathbf{1}^\top \lambda = 1, \ \lambda \succeq 0 $$
-        </div>
-      </div>
+      <h4>The Dual of Max-of-Affines</h4>
+      <p>The dual problem reveals the geometric structure of the solution. It maximizes $b^\top \lambda$ subject to $A\lambda = 0$ and $\lambda$ being a probability vector ($\mathbf{1}^\top \lambda = 1, \lambda \ge 0$). This interpretation shows that the optimal $x$ balances the gradients of the active affine functions. For the Lagrangian derivation, see <a href="#section-appendix">Appendix A.3</a>.</p>
       
       <p><b>Interpretation:</b> The dual variables $\lambda$ form a <em>probability distribution</em> over the $m$ affine functions. At optimality:
       <ul>
@@ -823,8 +805,8 @@
             This separates the "absolute value" logic from the "piecewise cost" logic, making it cleaner than listing 4 affine inequalities for $u$.
         </div>
 
-        <div class="example">
-          <h4>Example: Trust-Region QCQP</h4>
+        <div class="example-box">
+          <h4>Example 7.7: Trust-Region QCQP</h4>
           <p>Minimize a quadratic over the unit ball (trust region):</p>
           $$ \min_x \frac{1}{2}x^\top P x + q^\top x + r \quad \text{s.t.} \quad x^\top x \le 1 $$
           <p>This is a QP if $P \succeq 0$. If $P$ is indefinite, it is non-convex, but its dual is an SDP (strong duality holds by S-lemma).</p>
@@ -868,12 +850,30 @@
           $
         </p>
       </div>
-      <p><b>Crucial Requirement:</b> For this problem to be convex, we must have $P \succeq 0$ (Positive Semidefinite).
-      <br>If $P$ has even one negative eigenvalue, the objective is non-convex (saddle point or unbounded below), and the problem is generally NP-hard.</p>
+      <p><b>The $\tfrac{1}{2}$ Factor:</b> Pure convention to cancel the 2 in the derivative $\nabla f(x) = Px + q$.</p>
+
+      <div class="theorem-box">
+          <h4>Theorem: Convexity $\iff$ PSD</h4>
+          <p>The quadratic function is convex if and only if $P \succeq 0$.
+          <br><b>Warning:</b> If $P$ has even one negative eigenvalue, the problem is non-convex and NP-hard. Convexity is binary here.</p>
+      </div>
+
+      <div class="intuition-box">
+        <h4>Visual Guide: The Shapes of Quadratics</h4>
+        <p>The eigenvalues of $P$ determine the shape of the surface $z = x^\top P x$:</p>
+        <ul>
+            <li><b>Positive Definite ($P \succ 0$):</b> A bowl shape (like $x^2 + y^2$). Minimum is unique. <b>(Convex)</b></li>
+            <li><b>Positive Semidefinite ($P \succeq 0$):</b> A taco or half-pipe shape (like $x^2 + 0y^2$). Valley floor is flat. <b>(Convex)</b></li>
+            <li><b>Indefinite (Mixed signs):</b> A saddle or Pringles chip (like $x^2 - y^2$). Curves up one way, down another. <b>(Non-Convex)</b></li>
+            <li><b>Negative Definite ($P \prec 0$):</b> A hill (like $-x^2 - y^2$). <b>(Concave)</b></li>
+        </ul>
+      </div>
 
       <div class="insight">
-          <h4>Symmetry Assumption</h4>
-          <p>We can always assume $P$ is symmetric ($P=P^\top$). If it isn't, we can replace it with its symmetric part $P_{sym} = (P+P^\top)/2$ because $x^\top P x = x^\top P_{sym} x$ for all vectors $x$. The skew-symmetric part contributes zero to the quadratic form.</p>
+          <h4>Symmetry: Not Optional</h4>
+          <p>We always assume $P = P^\top$.
+          <br><i>Why?</i> Because $x^\top P x = x^\top (\frac{P+P^\top}{2}) x$. The skew-symmetric part of a matrix contributes nothing to the quadratic form ($x^\top P_{skew} x = 0$).
+          <br><b>Rule:</b> Always symmetrize $P$ before checking eigenvalues!</p>
       </div>
 
       <div class="proof-box">
@@ -913,7 +913,7 @@
         $$ A^\top A x = A^\top b $$</p>
       </div>
 
-      <h4>Example: Markowitz Portfolio Optimization</h4>
+      <h4>Example 7.8: Markowitz Portfolio Optimization</h4>
       <p>A classic QP application: given $n$ assets with expected returns $\bar{p} \in \mathbb{R}^n$ and covariance matrix $\Sigma \succeq 0$, find portfolio weights $x$ minimizing variance subject to a return target:</p>
       $$
       \begin{aligned}
@@ -927,7 +927,7 @@
         <h4>Adding Diversification Constraints</h4>
         <p>To prevent concentration, we might require "no more than 80% in the top 10% of assets." Define $f(x) = \sum_{i=1}^r x_{[i]}$ (sum of $r$ largest weights). Using LP duality, this can be written as linear constraints:</p>
         $$ f(x) \le 0.8 \iff \exists (t, u): \ rt + \mathbf{1}^\top u \le 0.8, \ t\mathbf{1} + u \ge x, \ u \ge 0 $$
-        <p>This adds only $2n + 1$ linear constraints instead of $\binom{n}{r}$ explicit subset constraints.</p>
+        <p>This adds only $2n + 1$ linear constraints instead of $\binom{n}{r}$ explicit subset constraints. (See <a href="../09-duality/index.html#section-10">Lecture 09, Problem 9</a> for the detailed derivation).</p>
       </div>
 
       <h4>Constrained Least-Squares</h4>
@@ -1134,6 +1134,17 @@
             This form explains why the constraint acts as <strong>Tikhonov regularization</strong>: it adds a "ridge" $\lambda I$ to the Hessian.
         </div>
       </div>
+
+      <div class="recap-box">
+          <h4>QCQP Skill Checklist</h4>
+          <p>Given any quadratic constraint, you should be able to:</p>
+          <ul>
+              <li><b>Standardize:</b> Rewrite as $\tfrac12 x^\top P x + q^\top x + r \le 0$.</li>
+              <li><b>Verify:</b> Check $P \succeq 0$. (If $P$ has negative eigenvalues, it's non-convex).</li>
+              <li><b>Geometry:</b> Identify if it's an ellipsoid ($P \succ 0$), cylinder ($P \succeq 0$ singular), or halfspace ($P=0$).</li>
+              <li><b>Classify:</b> Decide if it suggests QP (objective only), QCQP, SOCP (norm form), or SDP (matrix variable).</li>
+          </ul>
+      </div>
     </section>
 
     <!-- NEW SECTION 5: Linear-Fractional Programming -->
@@ -1147,7 +1158,7 @@
       <h3>5.1 The Geometric Perspective</h3>
       <p>The linear-fractional function arises from the <strong>perspective map</strong>. To see this, let's start with 1D.</p>
 
-      <h4>4.1.1 The 1D Case</h4>
+      <h4>5.1.1 The 1D Case</h4>
       <p>Consider $f(x) = \frac{x}{ax + b}$ with domain $ax+b > 0$. We can visualize this construction in three steps:</p>
       <ol>
         <li><strong>Embed:</strong> Map $x \in \mathbb{R}$ to the line $(x, ax+b)$ in $\mathbb{R}^2$. (Note: $x$ is scalar here)</li>
@@ -1156,7 +1167,7 @@
       </ol>
       <p>The intersection point is $(\frac{x}{ax+b}, 1)$. The x-coordinate is exactly our function value! This geometric operation—projecting onto a plane through the origin—is the definition of the perspective map.</p>
 
-      <h4>4.1.2 The General Case</h4>
+      <h4>5.1.2 The General Case</h4>
       <p>In higher dimensions ($\mathbf{x} \in \mathbb{R}^n$), we do the same:</p>
       <ul>
           <li>Map $\mathbf{x} \in \mathbb{R}^n$ to $(\mathbf{c}^\top \mathbf{x} + d, \mathbf{e}^\top \mathbf{x} + f)$ in $\mathbb{R}^2$.</li>
@@ -1183,30 +1194,7 @@
       <h3>5.3 Reformulation as an LP</h3>
       <p>We can transform the LFP into an equivalent LP using the <strong>Charnes-Cooper transformation</strong>. This is a specific instance of the "perspective transformation" applied to the entire problem.</p>
 
-      <div class="proof-box">
-        <h4>Derivation of Charnes-Cooper Transformation</h4>
-        <div class="proof-step">
-            <strong>Step 1: Homogenization Variable.</strong>
-            Introduce a scalar variable $z = \frac{1}{e^\top x + f}$. Since the domain assumes $e^\top x + f > 0$, we have $z > 0$.
-            Define the vector $y = x z$. Note that $x = y/z$.
-        </div>
-        <div class="proof-step">
-            <strong>Step 2: Constraint Transformation.</strong>
-            Substitute $x = y/z$ into the original constraints:
-            <ul>
-                <li>$Ax = b \iff A(y/z) = b \iff Ay - bz = 0$.</li>
-                <li>$Gx \le h \iff G(y/z) \le h \iff Gy - hz \le 0$ (multiplying by $z>0$ preserves inequality).</li>
-            </ul>
-            We also need to enforce the definition of $z$:
-            $$ e^\top x + f = \frac{1}{z} \iff z(e^\top x + f) = 1 \iff e^\top (xz) + fz = 1 \iff e^\top y + fz = 1 $$
-        </div>
-        <div class="proof-step">
-            <strong>Step 3: Objective Transformation.</strong>
-            The objective function becomes:
-            $$ \frac{c^\top x + d}{e^\top x + f} = \frac{c^\top (y/z) + d}{1/z} = z(c^\top (y/z) + d) = c^\top y + dz $$
-            This is a linear function of $(y, z)$.
-        </div>
-      </div>
+      <p>We can transform the LFP into an equivalent LP using the <strong>Charnes-Cooper transformation</strong>. This is a specific instance of the "perspective transformation" applied to the entire problem. By introducing a homogenization variable $z = 1/(e^\top x + f)$ and defining $y = xz$, we linearize both the objective and constraints. See <a href="#section-appendix">Appendix A.4</a> for the derivation.</p>
 
       <p>This yields the equivalent <strong>Linear Program</strong>:</p>
       <p style="text-align: center;">
@@ -1263,8 +1251,8 @@
           </li>
       </ul>
 
-      <div class="example">
-        <h4>Case Study: Von Neumann Growth Model</h4>
+      <div class="example-box">
+        <h4>Example 7.9: Von Neumann Growth Model</h4>
         <p>Consider an economy with $n$ sectors.
         <ul>
             <li>$x \in \mathbb{R}^n$: Current activity levels.</li>
@@ -1299,7 +1287,7 @@
       </div>
       
       <div class="proof-box">
-        <h4>Phase 6.2: Bisection Algorithm for Quasiconvex Minimization</h4>
+        <h4>Bisection Algorithm for Quasiconvex Minimization</h4>
         <div class="proof-step">
           <strong>Setup:</strong> Define the feasibility oracle:
           $$ \Phi(\alpha) = \text{"Does there exist } x \in \mathcal{F} \text{ such that } f_0(x) \le \alpha\text{?"} $$
@@ -1354,7 +1342,7 @@
         </div>
       </div>
 
-      <h4>Example: Trace-Determinant Ratio</h4>
+      <h4>Example 7.10: Trace-Determinant Ratio</h4>
       <p>Consider minimizing the ratio of the arithmetic mean to the geometric mean of eigenvalues of a matrix $F(x) = F_0 + \sum x_i F_i$:</p>
       $$ \text{minimize} \quad \frac{\frac{1}{m}\text{tr}(F(x))}{\det(F(x))^{1/m}} $$
       <ul>
@@ -1389,15 +1377,25 @@
           <br><b>Proof (Step-by-Step):</b>
           <br>1. Let $x_i = e^{y_i}$. Then a monomial becomes $c \prod e^{a_{ik} y_i} = c e^{\mathbf{a}_k^\top \mathbf{y}}$.
           <br>2. A posynomial becomes a sum of exponentials: $\sum c_k e^{\mathbf{a}_k^\top \mathbf{y}} = \sum e^{\mathbf{a}_k^\top \mathbf{y} + b_k}$ (where $b_k = \log c_k$).
-          <br>3. Taking the log gives the function $g(y) = \log(\sum e^{\mathbf{a}_k^\top \mathbf{y} + b_k})$. This is the composition of the **Log-Sum-Exp** function with affine maps.
+          <br>3. Taking the log gives the function $g(y) = \log(\sum e^{\mathbf{a}_k^\top \mathbf{y} + b_k})$. This is the composition of the <b>Log-Sum-Exp</b> function with affine maps.
           <br>4. <b>Why is Log-Sum-Exp convex?</b> We prove $f(u) = \log(\sum e^{u_i})$ is convex using Hölder's inequality.
-          <br>Let $u, v \in \mathbb{R}^n$ and $\theta \in [0,1]$.
-          $$ f(\theta u + (1-\theta)v) = \log\left(\sum e^{\theta u_i} e^{(1-\theta)v_i}\right) $$
-          Applying Hölder's inequality with $p=1/\theta$ and $q=1/(1-\theta)$:
-          $$ \sum (e^{u_i})^\theta (e^{v_i})^{1-\theta} \le \left(\sum e^{u_i}\right)^\theta \left(\sum e^{v_i}\right)^{1-\theta} $$
-          Taking the log of both sides (log is monotonic increasing):
-          $$ \log\left(\sum e^{\theta u_i + (1-\theta)v_i}\right) \le \theta \log\left(\sum e^{u_i}\right) + (1-\theta) \log\left(\sum e^{v_i}\right) $$
-          Thus, $f(\theta u + (1-\theta)v) \le \theta f(u) + (1-\theta)f(v)$.
+          <br>Let $u, v \in \mathbb{R}^n$ and $\theta \in (0,1)$. We want to show:
+          $$ f(\theta u + (1-\theta)v) \le \theta f(u) + (1-\theta)f(v) $$
+          <b>Sub-step 4a: Setup the Sum.</b>
+          $$ \exp(f(\theta u + (1-\theta)v)) = \sum_i e^{\theta u_i + (1-\theta)v_i} = \sum_i (e^{u_i})^\theta (e^{v_i})^{1-\theta} $$
+          <b>Sub-step 4b: Apply Hölder's Inequality.</b>
+          Hölder's inequality states $\sum a_i b_i \le (\sum a_i^p)^{1/p} (\sum b_i^q)^{1/q}$ for $1/p + 1/q = 1$.
+          Set $a_i = (e^{u_i})^\theta$, $b_i = (e^{v_i})^{1-\theta}$.
+          Set $p = 1/\theta$, $q = 1/(1-\theta)$. Note $1/p + 1/q = \theta + (1-\theta) = 1$.
+          $$ \sum_i (e^{u_i})^\theta (e^{v_i})^{1-\theta} \le \left( \sum_i (e^{u_i})^{\theta \cdot \frac{1}{\theta}} \right)^\theta \left( \sum_i (e^{v_i})^{(1-\theta) \cdot \frac{1}{1-\theta}} \right)^{1-\theta} $$
+          Simplifying the powers:
+          $$ \sum_i e^{\theta u_i + (1-\theta)v_i} \le \left(\sum_i e^{u_i}\right)^\theta \left(\sum_i e^{v_i}\right)^{1-\theta} $$
+          <b>Sub-step 4c: Take the Logarithm.</b>
+          Since $\log$ is monotonic increasing, applying it preserves the inequality:
+          $$ \log\left(\sum e^{\theta u_i + (1-\theta)v_i}\right) \le \log\left( \left(\sum e^{u_i}\right)^\theta \left(\sum e^{v_i}\right)^{1-\theta} \right) $$
+          Using properties of log:
+          $$ \text{LHS} \le \theta \log\left(\sum e^{u_i}\right) + (1-\theta) \log\left(\sum e^{v_i}\right) $$
+          $$ f(\theta u + (1-\theta)v) \le \theta f(u) + (1-\theta)f(v) $$
           <br>5. Since Log-Sum-Exp is convex and affine composition preserves convexity, the transformed posynomial is convex.</p>
       </div>
 
@@ -1421,6 +1419,19 @@
           <li>Equalities $h_j$: Must be <b>Monomial</b> $= 1$. (Posynomial equality is generally non-convex).</li>
       </ul></p>
 
+      <div class="theorem-box">
+        <h4>Deep Dive: Why Monomial Equalities?</h4>
+        <p>Why is $h(x) = 1$ restricted to monomials? Why can't we have posynomial equalities?
+        <br><b>Reason:</b> We need the transformed constraint $\log h(e^y) = 0$ to be <b>affine</b>.
+        <ul>
+            <li>If $h$ is a <b>monomial</b>, $\log h(e^y)$ is a linear function ($a^\top y + b$). Thus $\log h = 0$ is a linear equality (affine).</li>
+            <li>If $h$ is a <b>posynomial</b> (sum of terms), $\log h(e^y)$ is a Log-Sum-Exp function, which is <b>convex</b> but not linear.</li>
+        </ul>
+        A constraint "Convex Function = 0" defines a non-convex set (unless the function is affine).
+        <br><b>Example:</b> $x^2 + y^2 = 1$ (Convex function = 1) is a circle boundary (non-convex). $x + y = 1$ (Affine function = 1) is a line (convex).
+        <br>Thus, GP rules strictly forbid posynomial equalities to preserve convexity.</p>
+      </div>
+
       <h3>6.3 The Convex Reformulation (Log-Log)</h3>
       <p>We transform the problem by changing variables to $y_i = \log x_i$ (so $x_i = e^{y_i}$) and taking the logarithm of the objective and constraints.</p>
 
@@ -1435,6 +1446,25 @@
       The constraint $f(x) \le 1$ becomes $\log f(e^y) \le 0$:
       $$ \log \left( \sum_{k=1}^K \exp(\mathbf{a}_k^\top y + b_k) \right) \le 0 $$
       This is a convex constraint because the <b>Log-Sum-Exp</b> function is convex.</p>
+
+      <div class="proof-box">
+        <h4>Deep Dive: Dual of a Geometric Program (Entropy Maximization)</h4>
+        <p>The dual of a GP reveals a beautiful connection to entropy maximization.
+        <br>Consider the unconstrained GP approximation $\min \log \sum e^{a_i^\top y + b_i}$.
+        <br>This is the conjugate of the negative entropy function restricted to the simplex.
+        <br><b>Dual Derivation:</b>
+        <br>Primal: $\min_y \log \sum_{i=1}^m \exp(a_i^\top y + b_i)$.
+        <br>Introduce variables $z_i = a_i^\top y + b_i$.
+        <br>Problem: $\min \log \sum e^{z_i}$ s.t. $z = Ay + b$.
+        <br>Lagrangian: $L(y, z, \nu) = \log \sum e^{z_i} + \nu^\top (Ay + b - z)$.
+        <br>Minimize $L$ over $y$: $\nabla_y L = A^\top \nu = 0$. (Constraint on dual variables).
+        <br>Minimize $L$ over $z$: This is the conjugate of the Log-Sum-Exp function!
+        $$ \inf_z (\log \sum e^{z_i} - \nu^\top z) = -(\log \sum e^{z})^*(\nu) $$
+        From Lecture 06, the conjugate of LSE is the negative entropy $\sum \nu_i \log \nu_i$ on the simplex $\mathbf{1}^\top \nu = 1, \nu \ge 0$.
+        <br><b>Dual Problem:</b>
+        $$ \max_{\nu} \ b^\top \nu - \sum \nu_i \log \nu_i \quad \text{s.t.} \quad A^\top \nu = 0, \ \mathbf{1}^\top \nu = 1, \ \nu \ge 0 $$
+        This interprets the dual variables as a probability distribution over the monomial terms.</p>
+      </div>
 
       <h4>3. The Resulting Convex Problem</h4>
       <p style="text-align: center;">
@@ -1465,8 +1495,8 @@
           </ol>
       </div>
 
-      <div class="example">
-        <h4>Example: Box Volume Maximization</h4>
+      <div class="example-box">
+        <h4>Example 7.11: Box Volume Maximization</h4>
         <p>We want to maximize the volume of a box ($xyz$) subject to area limits.
         <br><b>Objective:</b> Maximize $xyz \iff$ Minimize $x^{-1}y^{-1}z^{-1}$ (Monomial).
         <br><b>Constraints:</b>
@@ -1493,9 +1523,51 @@
       </div>
     </section>
 
-<!-- NEW SECTION 7: Summary Pattern Library -->
+    <!-- NEW SECTION 7: Matrix Viewpoint -->
     <section class="section-card" id="section-7">
-      <h2>7. Summary: The Convex Optimization Pattern Library</h2>
+      <h2>7. Matrix Viewpoint: The Algebra of QPs</h2>
+      <p>Throughout this lecture, we've used block matrices and quadratic forms to construct optimization problems. Let's formalize the linear algebra that makes this work.</p>
+
+      <h3>7.1 Congruence and PSD Matrices</h3>
+      <p>When we write a quadratic form in a new coordinate system $x = Bz$ (where $B$ is invertible), the expression transforms as:</p>
+      $$ x^\top A x = (Bz)^\top A (Bz) = z^\top (B^\top A B) z $$
+      <p>The transformation $A \mapsto B^\top A B$ is called a <strong>congruence transform</strong>.</p>
+      <div class="insight">
+        <h4>Key Property: Preservation of Definiteness</h4>
+        <p><strong>Sylvester's Law of Inertia:</strong> Congruence transforms preserve the number of positive, negative, and zero eigenvalues.
+        <br>Specifically, $A \succeq 0 \iff B^\top A B \succeq 0$.
+        <br>This is why we can build complex QPs using block matrices. For example, the distance matrix $Q = \begin{bmatrix} I & -I \\ -I & I \end{bmatrix}$ represents squared distance $\|x-y\|^2$. Since squared distance is non-negative in <em>any</em> coordinate system, $Q$ must be PSD.</p>
+      </div>
+
+      <h3>7.2 Similarity and Eigenvalues</h3>
+      <p>Contrast congruence with <strong>similarity transforms</strong> $A \mapsto B^{-1} A B$, which arise in eigen-analysis.</p>
+      $$ Ax = \lambda x \iff (B^{-1}AB)(B^{-1}x) = \lambda (B^{-1}x) $$
+      <ul>
+          <li><strong>Similarity</strong> preserves the <strong>values</strong> of the eigenvalues (spectrum).</li>
+          <li><strong>Congruence</strong> preserves the <strong>signs</strong> of the eigenvalues (inertia).</li>
+      </ul>
+      <p>In Convex Optimization:</p>
+      <ul>
+          <li>We use <strong>Congruence</strong> to check if a problem formulation is convex (is the Hessian PSD?).</li>
+          <li>We use <strong>Similarity</strong> (diagonalization) to understand the geometry (shape of ellipsoids) and conditioning of the problem.</li>
+      </ul>
+    </section>
+
+    <!-- NEW SECTION 8: Summary & Cheat Sheet -->
+    <section class="section-card" id="section-8">
+      <h2>8. Summary & Cheat Sheet</h2>
+
+      <div class="recap-box" style="margin-bottom: 24px;">
+        <h3 style="margin-top: 0; font-size: 1.1em;">Key Takeaways</h3>
+        <ul style="margin: 0 0 0 20px;">
+          <li><b>Standard form is a checklist:</b> convex objective, convex inequalities, affine equalities.</li>
+          <li><b>LP geometry:</b> linear objectives push level sets until they hit a face/vertex of a polyhedron.</li>
+          <li><b>Reformulation patterns:</b> epigraph variables, slack variables, and perspective/linear-fractional transforms turn “weird” models into standard form.</li>
+          <li><b>Problem classes are reusable:</b> once you can recognize LP/QP/LFP/GP structure, you can model faster and solve reliably.</li>
+        </ul>
+      </div>
+
+      <h3>The Convex Optimization Pattern Library</h3>
       <p>We have encountered three fundamental patterns that translate geometric or analytic descriptions into standard convex problems. Internalizing these is key to mastering formulation.</p>
 
       <div class="proof-box">
@@ -1526,36 +1598,9 @@
         <p><strong>Result:</strong> Turns multiplicative structure into additive convex structure (Log-Sum-Exp).</p>
       </div>
 
-    </section>
-
-    <!-- NEW SECTION 8: Matrix Viewpoint -->
-    <section class="section-card" id="section-8">
-      <h2>8. Matrix Viewpoint: The Algebra of QPs</h2>
-      <p>Throughout this lecture, we've used block matrices and quadratic forms to construct optimization problems. Let's formalize the linear algebra that makes this work.</p>
-
-      <h3>8.1 Congruence and PSD Matrices</h3>
-      <p>When we write a quadratic form in a new coordinate system $x = Bz$ (where $B$ is invertible), the expression transforms as:</p>
-      $$ x^\top A x = (Bz)^\top A (Bz) = z^\top (B^\top A B) z $$
-      <p>The transformation $A \mapsto B^\top A B$ is called a <strong>congruence transform</strong>.</p>
-      <div class="insight">
-        <h4>Key Property: Preservation of Definiteness</h4>
-        <p><strong>Sylvester's Law of Inertia:</strong> Congruence transforms preserve the number of positive, negative, and zero eigenvalues.
-        <br>Specifically, $A \succeq 0 \iff B^\top A B \succeq 0$.
-        <br>This is why we can build complex QPs using block matrices. For example, the distance matrix $Q = \begin{bmatrix} I & -I \\ -I & I \end{bmatrix}$ represents squared distance $\|x-y\|^2$. Since squared distance is non-negative in <em>any</em> coordinate system, $Q$ must be PSD.</p>
+      <div class="interpretation-box">
+        <p style="margin: 0;"><b>Forward look:</b> <a href="../08-convex-problems-conic/index.html">Lecture 08</a> shows how many constraints can be written as membership in a cone (SOCP/SDP), expanding what you can model while keeping convexity. <a href="../09-duality/index.html">Lecture 09</a> explains why solvers can certify optimality and how dual variables interpret constraints.</p>
       </div>
-
-      <h3>8.2 Similarity and Eigenvalues</h3>
-      <p>Contrast congruence with <strong>similarity transforms</strong> $A \mapsto B^{-1} A B$, which arise in eigen-analysis.</p>
-      $$ Ax = \lambda x \iff (B^{-1}AB)(B^{-1}x) = \lambda (B^{-1}x) $$
-      <ul>
-          <li><strong>Similarity</strong> preserves the <strong>values</strong> of the eigenvalues (spectrum).</li>
-          <li><strong>Congruence</strong> preserves the <strong>signs</strong> of the eigenvalues (inertia).</li>
-      </ul>
-      <p>In Convex Optimization:</p>
-      <ul>
-          <li>We use <strong>Congruence</strong> to check if a problem formulation is convex (is the Hessian PSD?).</li>
-          <li>We use <strong>Similarity</strong> (diagonalization) to understand the geometry (shape of ellipsoids) and conditioning of the problem.</li>
-      </ul>
     </section>
 
     <!-- SECTION 9: EXERCISES -->
@@ -1564,7 +1609,7 @@
 
       <div class="problem">
         <h3>P7.1 — Diet Problem (LP)</h3>
-        <p>Formulate the classic diet problem as an LP. (See Example 2.1 for the derivation).
+        <p>Formulate the classic diet problem as an LP. (See Example 7.5 for the derivation).
         Is the feasible set bounded?</p>
         <div class="recap-box">
           <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
@@ -1575,14 +1620,36 @@
         </div>
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>Matrix Form: $\min c^\top x$ s.t. $Ax \ge b, x \ge 0$.
-          The feasible set is generally unbounded (you can eat infinite food), but the cost is bounded below by 0.</p>
+          <div class="proof-step">
+            <strong>Step 1: Variables and Costs.</strong>
+            Let $x_j$ be the amount of food $j$ for $j=1,\dots,n$.
+            The total cost is $c_1 x_1 + \dots + c_n x_n = c^\top x$.
+            We must have $x_j \ge 0$ (cannot eat negative food).
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Nutritional Constraints.</strong>
+            Let $a_{ij}$ be the amount of nutrient $i$ in food $j$.
+            Let $b_i$ be the minimum required amount of nutrient $i$.
+            For each nutrient $i$: $\sum_{j=1}^n a_{ij} x_j \ge b_i$.
+            In matrix form: $Ax \ge b$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Standard Form LP.</strong>
+            $$
+            \begin{aligned}
+            \min \quad & c^\top x \\
+            \text{s.t.} \quad & Ax \ge b \\
+            & x \ge 0
+            \end{aligned}
+            $$
+            <b>Boundedness:</b> The feasible set is generally <b>unbounded</b>. If $x$ is a healthy diet, then $x + \Delta$ is also healthy for any $\Delta \ge 0$. Geometrically, this is an unbounded polyhedron (like an inverted pyramid). However, the cost function is bounded below by 0 (since $c \ge 0, x \ge 0$), so an optimal solution exists.
+          </div>
         </div>
       </div>
 
       <div class="problem">
         <h3>P7.2 — Transportation Problem (LP)</h3>
-        <p>Supply $s_i$ at sources, demand $d_j$ at destinations. Cost $C_{ij}$. Formulate as LP.</p>
+        <p>Supply $s_i$ at source $i$ ($i=1\dots m$), demand $d_j$ at destination $j$ ($j=1\dots n$). Cost to ship unit from $i$ to $j$ is $C_{ij}$. Formulate as LP.</p>
         <div class="recap-box">
           <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
           <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
@@ -1592,7 +1659,26 @@
         </div>
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>$\min \sum C_{ij} x_{ij}$ s.t. $\sum_j x_{ij} \le s_i$, $\sum_i x_{ij} = d_j$, $x_{ij} \ge 0$.</p>
+          <div class="proof-step">
+            <strong>Step 1: Variables.</strong>
+            Let $x_{ij} \ge 0$ be the quantity shipped from source $i$ to destination $j$.
+            Total variables: $m \times n$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Supply Constraints.</strong>
+            Total amount leaving source $i$ cannot exceed supply $s_i$:
+            $$ \sum_{j=1}^n x_{ij} \le s_i \quad \forall i=1\dots m $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Demand Constraints.</strong>
+            Total amount arriving at destination $j$ must meet demand $d_j$:
+            $$ \sum_{i=1}^m x_{ij} = d_j \quad \forall j=1\dots n $$
+            (Assuming exact demand fulfillment. If "at least", use $\ge$).
+          </div>
+          <div class="proof-step">
+            <strong>Step 4: Objective.</strong>
+            Minimize total shipping cost: $\sum_{i,j} C_{ij} x_{ij}$.
+          </div>
         </div>
       </div>
 
@@ -1608,18 +1694,23 @@
         </div>
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>We want to find $B$ such that $z^\top Q z = \|Bz\|^2$.
-          <br>Recall the objective function for distance: $f(x,y) = \|x - y\|^2$.
-          Let $z = (x, y)$. Then:
-          $$ \|x - y\|^2 = \|\begin{bmatrix} I & -I \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix}\|^2 = \|B z\|^2 $$
-          So $B = \begin{bmatrix} I & -I \end{bmatrix}$.
-          <br><strong>Verification:</strong>
-          $$ B^\top B = \begin{bmatrix} I \\ -I \end{bmatrix} \begin{bmatrix} I & -I \end{bmatrix} = \begin{bmatrix} I & -I \\ -I & I \end{bmatrix} = Q $$
-          Since $Q$ can be written as $B^\top B$, it is Positive Semidefinite.
-          <br><strong>Schur Complement Connection:</strong>
-          Alternatively, we can use the Schur complement. For $Q = \begin{bmatrix} A & B_{block} \\ B_{block}^\top & C \end{bmatrix} = \begin{bmatrix} I & -I \\ -I & I \end{bmatrix}$:
-          $$ S = C - B_{block}^\top A^{-1} B_{block} = I - (-I)^\top (I)^{-1} (-I) = I - I = 0 $$
-          Since $A=I \succ 0$ and $S=0 \succeq 0$, the matrix $Q$ is PSD.</p>
+          <div class="proof-step">
+            <strong>Step 1: Identification.</strong>
+            We suspect $Q$ represents a squared difference.
+            Let $z = [x; y]$. Then $z^\top Q z = x^\top I x - x^\top I y - y^\top I x + y^\top I y = \|x\|^2 - 2x^\top y + \|y\|^2 = \|x-y\|^2$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Factorization.</strong>
+            Since $\|x-y\|^2 = \| [I \ -I] z \|^2$, we can choose $B = [I \ -I]$.
+            $$ B^\top B = \begin{bmatrix} I \\ -I \end{bmatrix} \begin{bmatrix} I & -I \end{bmatrix} = \begin{bmatrix} I & -I \\ -I & I \end{bmatrix} = Q $$
+            Since $Q = B^\top B$, it is PSD.
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Schur Complement Check.</strong>
+            $Q = \begin{bmatrix} A & B_{blk} \\ B_{blk}^\top & C \end{bmatrix}$ with $A=I, B_{blk}=-I, C=I$.
+            Schur complement $S = C - B_{blk}^\top A^{-1} B_{blk} = I - (-I)^\top I^{-1} (-I) = I - I = 0$.
+            Since $A \succ 0$ and $S \succeq 0$, $Q \succeq 0$.
+          </div>
         </div>
       </div>
 
@@ -1635,7 +1726,31 @@
         </div>
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>Standard slack variable trick: $-t \le Ax - b \le t$. Constraints on $x$ become $-\mathbf{1} \le x \le \mathbf{1}$. Minimize $\mathbf{1}^\top t$.</p>
+          <div class="proof-step">
+            <strong>Step 1: L1 Objective.</strong>
+            Let $r = Ax - b$. We want to minimize $\sum |r_i|$.
+            Introduce slack variables $t_i$ such that $|r_i| \le t_i$.
+            This splits into two linear inequalities per component:
+            $$ -t_i \le (Ax - b)_i \le t_i \quad \forall i $$
+            Objective becomes: $\min \sum t_i$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: L-infinity Constraint.</strong>
+            $\|x\|_\infty \le 1$ is equivalent to $|x_j| \le 1$ for all $j$.
+            $$ -1 \le x_j \le 1 \quad \forall j $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Final LP.</strong>
+            $$
+            \begin{aligned}
+            \min_{x, t} \quad & \mathbf{1}^\top t \\
+            \text{s.t.} \quad & Ax - t \le b \\
+            & -Ax - t \le -b \\
+            & x \le \mathbf{1} \\
+            & -x \le \mathbf{1}
+            \end{aligned}
+            $$
+          </div>
         </div>
       </div>
 
@@ -1740,16 +1855,23 @@
         </p>
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>Introduce $t$ such that $|x_i| \le t_i$.
-          The problem becomes:
-          $$
-          \begin{aligned}
-          \min_{x, t} \quad & \frac{1}{2}\|Ax - b\|_2^2 + \lambda \sum t_i \\
-          \text{subject to} \quad & -t_i \le x_i \le t_i
-          \end{aligned}
-          $$
-          The objective is quadratic in $x$ and linear in $t$. Constraints are linear.
-          This is a QP.</p>
+          <div class="proof-step">
+            <strong>Step 1: Reformulate L1 Penalty.</strong>
+            We replace the non-smooth term $\|x\|_1 = \sum |x_i|$ using slack variables $t_i$.
+            $$ |x_i| \le t_i \iff -t_i \le x_i \le t_i $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Objective and Constraints.</strong>
+            Minimize the convex quadratic function plus linear costs:
+            $$ \min_{x, t} \frac{1}{2} x^\top (A^\top A) x - (A^\top b)^\top x + \frac{1}{2}b^\top b + \lambda \mathbf{1}^\top t $$
+            Subject to linear inequality constraints:
+            $$ \begin{bmatrix} I & -I \\ -I & -I \end{bmatrix} \begin{bmatrix} x \\ t \end{bmatrix} \le \begin{bmatrix} 0 \\ 0 \end{bmatrix} $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: QP Identification.</strong>
+            The objective is quadratic in $(x,t)$. The Hessian with respect to the stacked vector is $\begin{bmatrix} A^\top A & 0 \\ 0 & 0 \end{bmatrix}$, which is PSD.
+            The constraints are linear. Thus, it is a QP.
+          </div>
         </div>
       </div>
 
@@ -1763,10 +1885,28 @@
         </p>
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>The objective is quadratic (in $w$) plus linear (in $\xi$).
-          The constraints are affine inequalities.
-          $$ \frac{1}{2} \begin{bmatrix} w \\ b \\ \xi \end{bmatrix}^\top \begin{bmatrix} I & 0 & 0 \\ 0 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix} \begin{bmatrix} w \\ b \\ \xi \end{bmatrix} + \begin{bmatrix} 0 \\ 0 \\ C\mathbf{1} \end{bmatrix}^\top \begin{bmatrix} w \\ b \\ \xi \end{bmatrix} $$
-          This is a standard QP.</p>
+          <div class="proof-step">
+            <strong>Step 1: Identify Variables.</strong>
+            The optimization variables are $w \in \mathbb{R}^n$, $b \in \mathbb{R}$, and $\xi \in \mathbb{R}^m$.
+            Let $z = [w^\top, b, \xi^\top]^\top \in \mathbb{R}^{n+1+m}$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Construct Objective Matrix.</strong>
+            We want to minimize $\frac{1}{2} w^\top I w + 0 \cdot b + 0 \cdot \xi + C \mathbf{1}^\top \xi$.
+            This corresponds to a quadratic form $z^\top P z + q^\top z$ with:
+            $$ P = \begin{bmatrix} I_n & 0 & 0 \\ 0 & 0 & 0 \\ 0 & 0 & 0_m \end{bmatrix}, \quad q = \begin{bmatrix} 0_n \\ 0 \\ C \mathbf{1}_m \end{bmatrix} $$
+            $P$ is diagonal with 1s and 0s, so it is PSD.
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Construct Constraints.</strong>
+            The margin constraints $y_i(w^\top x_i + b) \ge 1 - \xi_i$ are affine in $z$.
+            To see this, rewrite them as:
+            $$ y_i (x_i^\top w) + y_i b + \xi_i \ge 1 $$
+            This is a linear inequality in the variables $w, b, \xi$ because $y_i$ and $x_i$ are constants (data).
+            The non-negativity constraints $\xi_i \ge 0$ are also affine.
+            All constraints are linear inequalities.
+            Therefore, this is a Convex QP.
+          </div>
         </div>
       </div>
 
@@ -1915,28 +2055,73 @@
       </div>
     </section>
 
+<!-- SECTION 11: APPENDIX -->
+<section class="section-card" id="section-appendix">
+  <h2>Appendix: Detailed Derivations</h2>
+
+  <h3>A.1 Geometric Programming Reformulation</h3>
+  <div class="proof-box">
+    <h4>Log-Transformation of Posynomials</h4>
+    <p>A GP minimizes a posynomial subject to posynomial inequalities.
+    $$ \min \sum c_k \prod x_i^{a_{ik}} \quad \text{s.t.} \quad \sum d_j \prod x_i^{b_{ij}} \le 1 $$
+    Let $y_i = \log x_i$ (so $x_i = e^{y_i}$).
+    <br>A monomial becomes: $c \prod x_i^{a_i} = c \exp(\sum a_i y_i) = \exp(a^\top y + \tilde{c})$.
+    <br>A posynomial becomes a sum of exponentials: $\sum \exp(a_k^\top y + b_k)$.
+    <br>The objective (min posynomial) becomes: $\min \sum \exp(\dots)$. Taking log gives $\min \log(\sum \exp(\dots))$, which is convex (LSE).
+    <br>The constraint (posynomial $\le 1$) becomes: $\sum \exp(\dots) \le 1 \iff \log(\sum \exp(\dots)) \le 0$.
+    This transforms the GP into a convex problem in $y$.</p>
+  </div>
+
+  <h3>A.2 Chebyshev Center Derivation</h3>
+  <div class="proof-box">
+    <h4>From Robustness to LP</h4>
+    <p>We maximize $r$ such that the ball $B(x_c, r) \subseteq \{x \mid a_i^\top x \le b_i\}$.
+    This requires that for every $i$, $\sup_{u \in B(0,1)} a_i^\top (x_c + ru) \le b_i$.
+    $$ a_i^\top x_c + r \sup_{u \in B(0,1)} a_i^\top u \le b_i $$
+    The support function of the unit ball is the dual norm. For Euclidean norm, dual is Euclidean.
+    $$ a_i^\top x_c + r \|a_i\|_2 \le b_i $$
+    This is a linear constraint in $(x_c, r)$ since $\|a_i\|_2$ is a constant data parameter.</p>
+  </div>
+
+  <h3>A.3 Dual of Max-of-Affines</h3>
+  <div class="proof-box">
+    <h4>Derivation via Lagrangian</h4>
+    <div class="proof-step">
+        <strong>Step 1: LP Lagrangian.</strong>
+        Problem: $\min t$ s.t. $a_i^\top x + b_i - t \le 0$.
+        $$ \mathcal{L}(x, t, \lambda) = t + \sum \lambda_i (a_i^\top x + b_i - t) = (1 - \mathbf{1}^\top \lambda)t + (\sum \lambda_i a_i)^\top x + \sum \lambda_i b_i $$
+    </div>
+    <div class="proof-step">
+        <strong>Step 2: Dual Function.</strong>
+        Minimizing over $t$ requires $\mathbf{1}^\top \lambda = 1$. Minimizing over $x$ requires $\sum \lambda_i a_i = 0$.
+        Under these conditions, the minimum is $b^\top \lambda$.
+    </div>
+    <div class="proof-step">
+        <strong>Step 3: Dual Problem.</strong>
+        $\max b^\top \lambda$ s.t. $A\lambda = 0, \mathbf{1}^\top \lambda = 1, \lambda \ge 0$.
+    </div>
+  </div>
+
+  <h3>A.4 Charnes-Cooper Transformation</h3>
+  <div class="proof-box">
+    <h4>Linearizing Fractional Programs</h4>
+    <p>Problem: $\min \frac{c^\top x + d}{e^\top x + f}$ s.t. $Ax \le b, e^\top x + f > 0$.
+    <br>Let $z = \frac{1}{e^\top x + f}$ and $y = xz$.
+    <br><b>Constraints:</b> $Ax \le b \implies A(y/z) \le b \implies Ay - bz \le 0$.
+    <br><b>Normalization:</b> $e^\top x + f = 1/z \implies e^\top (y/z) + f = 1/z \implies e^\top y + fz = 1$.
+    <br><b>Objective:</b> $(c^\top x + d)z = c^\top y + dz$.
+    <br>Result is an LP in $(y, z)$.</p>
+  </div>
+</section>
+
     <!-- SECTION 10: READINGS -->
     <section class="section-card" id="section-10">
-      <h2>10. Readings & Resources</h2>
+      <h2>Readings & Resources</h2>
       <ul class="link-list">
         <li><strong>Required Reading:</strong> Boyd & Vandenberghe, Chapter 4.</li>
       </ul>
     </section>
 
-    <section class="section-card" id="section-11">
-      <h2>11. Recap &amp; What's Next</h2>
-      <div class="recap-box">
-        <ul style="margin: 0 0 0 20px;">
-          <li><b>Standard form is a checklist:</b> convex objective, convex inequalities, affine equalities.</li>
-          <li><b>LP geometry:</b> linear objectives push level sets until they hit a face/vertex of a polyhedron.</li>
-          <li><b>Reformulation patterns:</b> epigraph variables, slack variables, and perspective/linear-fractional transforms turn “weird” models into standard form.</li>
-          <li><b>Problem classes are reusable:</b> once you can recognize LP/QP/LFP/GP structure, you can model faster and solve reliably.</li>
-        </ul>
-      </div>
-      <div class="interpretation-box">
-        <p style="margin: 0;"><b>Forward look:</b> <a href="../08-convex-problems-conic/index.html">Lecture 08</a> shows how many constraints can be written as membership in a cone (SOCP/SDP), expanding what you can model while keeping convexity. <a href="../09-duality/index.html">Lecture 09</a> explains why solvers can certify optimality and how dual variables interpret constraints.</p>
-      </div>
-    </section>
 
     </article>
 
@@ -1948,7 +2133,7 @@
   </main></div>
 
   <!-- Load Pyodide for Python widgets (optional) -->
-  <script defer src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script defer src="../../static/lib/pyodide/pyodide.js"></script>
 
   <!-- Widget loaders -->
   <script type="module">
@@ -1969,4 +2154,3 @@
 <script src="../../static/js/progress-tracker.js"></script>
 </body>
 </html>
-<!-- Verified Phase 3 Content -->

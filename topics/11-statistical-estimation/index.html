@@ -5,49 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>11. Applications II: Statistical Estimation & Machine Learning — Convex Optimization</title>
   <link rel="stylesheet" href="../../static/css/convex-unified.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" />
+  <script src="../../static/lib/katex/katex.min.js"></script>
+  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
-  <!-- Header with navigation -->
-  <header class="site-header">
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="site-header sticky" role="banner">
     <div class="container header-inner">
       <div class="brand">
         <a href="../../index.html">Convex Optimization</a>
       </div>
-      <nav class="nav">
-        <a href="../../index.html">All Lectures</a>
-        <a href="#widgets">Interactive</a>
-        <a href="#readings">Readings</a>
+      <nav class="nav" role="navigation" aria-label="Lecture Navigation">
+        <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
+        <a href="../10-approximation-fitting/index.html"><i data-feather="arrow-left"></i> Previous</a>
+        <a href="../12-geometric-problems/index.html">Next <i data-feather="arrow-right"></i></a>
       </nav>
     </div>
   </header>
 
-  <!-- Main content -->
-  <main class="container" style="padding: 32px 0 60px;">
-    <!-- Lecture header -->
-    <article class="section-card" style="margin-bottom: 32px;">
-      <h1 style="margin-top: 0;">11. Applications II: Statistical Estimation & Machine Learning</h1>
-      <div class="meta">
-        Date: 2025-12-02 · Duration: 90 min · Tags: applications, ml, statistics
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
+    <header class="lecture-header section-card">
+      <h1>11. Applications II: Statistical Estimation & Machine Learning</h1>
+      <div class="lecture-meta">
+        <span>Date: 2026-01-13</span>
+        <span>Duration: 90 min</span>
+        <span>Tags: applications, ml, statistics</span>
       </div>
-
-      <!-- Brief introduction -->
-      <section style="margin-top: 16px;">
+      <div class="lecture-summary">
         <p><strong>Overview:</strong> MLE, logistic regression, SVM, experiment design—convex optimization at the heart of ML.</p>
         <p><strong>Prerequisites:</strong> <a href="../10-approximation-fitting/index.html">Lecture 10</a></p>
-      </section>
-    </article>
+      </div>
+    </header>
 
     <!-- Learning objectives -->
     <section class="section-card" style="margin-bottom: 32px;">
       <h2>Learning Objectives</h2>
-      <p>After this lecture, you should understand:</p>
+      <p>After this lecture, you will be able to:</p>
       <ul style="line-height: 1.8;">
-        <li>How to formulate maximum likelihood estimation (MLE) as a convex optimization problem, particularly for exponential families.</li>
-        <li>The mathematical derivations of logistic regression, support vector machines (SVM), and their duals.</li>
-        <li>The application of convex optimization in experiment design (A-opt, D-opt, E-opt).</li>
+        <li>Formulate maximum likelihood estimation (MLE) as a convex optimization problem, particularly for exponential families.</li>
+        <li>Derive the mathematical formulations of logistic regression, support vector machines (SVM), and their duals.</li>
+        <li>Apply convex optimization to experiment design (A-opt, D-opt, E-opt).</li>
       </ul>
     </section>
 
@@ -58,37 +57,17 @@
       <h3>1. Maximum Likelihood Estimation (MLE)</h3>
       <p>MLE seeks parameters $\theta$ that maximize the probability of observed data. For an exponential family with density $p(y|\theta) = \exp(y^\top \theta - \psi(\theta))$, the negative log-likelihood is convex because the log-partition function $\psi(\theta)$ is convex. Minimizing $-\log L(\theta)$ is therefore a convex problem.</p>
 
-      <h3>2. Logistic Regression</h3>
-      <p>For binary classification $y \in \{0,1\}$, we model $p(y=1|x) = \sigma(w^\top x + b)$. The negative log-likelihood is:
-      $$ \ell(w,b) = \sum_{i=1}^n \left( \log(1 + e^{w^\top x_i + b}) - y_i(w^\top x_i + b) \right) $$
-      This function is convex. Its Hessian is $X^\top D X$ where $D$ is a diagonal matrix of variances $p_i(1-p_i)$, ensuring positive semidefiniteness.</p>
+      <h3>2. Logistic Regression and GLMs</h3>
+      <p><b>Logistic Regression</b> models binary outcomes using the sigmoid function. The negative log-likelihood is a sum of softplus functions, which is convex. This framework extends to <b>Generalized Linear Models (GLMs)</b>, where the canonical link function ensures convexity of the negative log-likelihood for distributions like Poisson and Exponential.</p>
 
       <h3>3. Support Vector Machines (SVM)</h3>
-      <p>The hard-margin SVM maximizes the margin $2/\|w\|_2$ separating two classes. This is equivalent to minimizing $\frac{1}{2}\|w\|_2^2$ subject to $y_i(w^\top x_i + b) \ge 1$. The soft-margin variant minimizes $\frac{1}{2}\|w\|_2^2 + C \sum_i \xi_i$ with slack variables, equivalent to minimizing the hinge loss $\sum_i \max(0, 1-y_i(w^\top x_i+b))$.</p>
+      <p>SVMs find the hyperplane that separates classes with the maximum margin. The soft-margin SVM minimizes a trade-off between the $\ell_2$ norm of the weights (regularization) and the hinge loss (classification error). This is a convex quadratic program.</p>
 
-      <h3>4. Regularized Maximum Likelihood</h3>
-      <p>Adding a convex regularizer $R(\theta)$ (like $\|w\|_2^2$ or $\|w\|_1$) to the negative log-likelihood defines a MAP estimate or regularized MLE. This controls overfitting and can induce sparsity (LASSO) or smoothness (Ridge).</p>
+      <h3>4. Regularization and MAP Estimation</h3>
+      <p>Regularization adds a penalty term $R(\theta)$ to the negative log-likelihood, interpreting it as a prior in Bayesian <b>Maximum A Posteriori (MAP)</b> estimation. $\ell_2$ regularization corresponds to a Gaussian prior (Ridge), while $\ell_1$ corresponds to a Laplacian prior (LASSO), inducing sparsity.</p>
 
-      <h3>5. Generalized Linear Models (GLMs)</h3>
-      <p>GLMs extend linear regression to other distributions (Poisson, Exponential) using a link function $g(\mu) = w^\top x$. With the canonical link, the negative log-likelihood is convex. For Poisson regression, $\log(\lambda) = w^\top x$, leading to loss $\sum_i (e^{w^\top x_i} - y_i w^\top x_i)$.</p>
-
-      <h3>6. Multi-Class Classification</h3>
-      <p>Softmax regression handles $K$ classes. The probability of class $k$ is $e^{w_k^\top x} / \sum_j e^{w_j^\top x}$. The cross-entropy loss is convex in the concatenated weight vector. The Hessian is block-structured, facilitating Newton's method.</p>
-
-      <h3>7. Robust Estimation</h3>
-      <p>Standard MLE (like Least Squares) is sensitive to outliers. Robust estimation replaces the quadratic loss with a robust loss like the Huber loss (quadratic near zero, linear far away) or the $\ell_1$ loss. These remain convex but limit the influence of outliers.</p>
-
-      <h3>8. Empirical Risk Minimization (ERM)</h3>
-      <p>Modern ML is often framed as ERM: $\min_\theta \frac{1}{n}\sum_i L(f_\theta(x_i), y_i) + \lambda R(\theta)$. If the loss $L$ is convex (Hinge, Logistic, Exponential) and the model is linear in parameters, the problem is convex.</p>
-
-      <h3>9. Experiment Design</h3>
-      <p>We choose measurement vectors $v_i$ to estimate a vector $x$ from $y_i = v_i^\top x + \epsilon_i$. The error covariance is proportional to $(\sum v_i v_i^\top)^{-1}$. We maximize this "information matrix" in various senses:
-      <ul>
-          <li><strong>D-optimal:</strong> Maximize $\det(\sum v_i v_i^\top)$ (minimize ellipsoid volume).</li>
-          <li><strong>E-optimal:</strong> Maximize $\lambda_{\min}(\sum v_i v_i^\top)$ (minimize worst-case diameter).</li>
-          <li><strong>A-optimal:</strong> Minimize $\text{tr}((\sum v_i v_i^\top)^{-1})$ (minimize average variance).</li>
-      </ul>
-      These can be relaxed to convex problems over the probability simplex of experiment weights.</p>
+      <h3>5. Experiment Design</h3>
+      <p>In experiment design, we choose measurement vectors $v_i$ to minimize the variance of our estimator. This leads to optimizing the information matrix $\sum \lambda_i v_i v_i^\top$. Different scalarizations lead to different designs: <b>D-optimal</b> (determinant) minimizes the confidence ellipsoid volume, while <b>E-optimal</b> (eigenvalue) minimizes the worst-case error. These are convex problems over the probability simplex.</p>
     </section>
 
     <!-- Interactive widgets -->
@@ -124,6 +103,40 @@
       </div>
     </section>
 
+<!-- SECTION 12: APPENDIX -->
+<section class="section-card" id="section-appendix">
+  <h2>Appendix: Detailed Derivations</h2>
+
+  <h3>A.1 Logistic Regression Hessian</h3>
+  <div class="proof-box">
+    <h4>Proof of Convexity</h4>
+    <p>Loss: $J(w) = \sum \log(1+e^{z_i}) - y_i z_i$ where $z_i = w^\top x_i$.
+    <br>Gradient: $\nabla J = \sum (\sigma(z_i) - y_i) x_i$.
+    <br>Hessian: $\nabla^2 J = \sum \sigma'(z_i) x_i x_i^\top = \sum \sigma(z_i)(1-\sigma(z_i)) x_i x_i^\top$.
+    <br>Since $\sigma(1-\sigma) > 0$, the Hessian is a sum of rank-1 PSD matrices, so it is PSD.</p>
+  </div>
+
+  <h3>A.2 SVM Dual Problem</h3>
+  <div class="proof-box">
+    <h4>Derivation</h4>
+    <p>Lagrangian: $L = \frac{1}{2}\|w\|^2 + C\sum \xi_i - \sum \alpha_i(y_i(w^\top x_i+b)-1+\xi_i) - \sum \mu_i \xi_i$.
+    <br>Stationarity ($w$): $w = \sum \alpha_i y_i x_i$.
+    <br>Stationarity ($b$): $\sum \alpha_i y_i = 0$.
+    <br>Stationarity ($\xi$): $C - \alpha_i - \mu_i = 0 \implies \alpha_i \le C$.
+    <br>Substitute back: $\max \sum \alpha_i - \frac{1}{2}\sum \alpha_i \alpha_j y_i y_j x_i^\top x_j$ subject to $0 \le \alpha_i \le C, \sum \alpha_i y_i = 0$.</p>
+  </div>
+
+  <h3>A.3 Experiment Design (A-Optimal)</h3>
+  <div class="proof-box">
+    <h4>SDP Formulation</h4>
+    <p>Minimize $\text{tr}((\sum \lambda_i v_i v_i^\top)^{-1})$.
+    <br>Using epigraph variables $u_k$: $\min \sum u_k$ s.t. $e_k^\top (\sum \lambda_i v_i v_i^\top)^{-1} e_k \le u_k$.
+    <br>By Schur complement, this is equivalent to:
+    $$ \begin{bmatrix} \sum \lambda_i v_i v_i^\top & e_k \\ e_k^\top & u_k \end{bmatrix} \succeq 0 $$
+    This is an SDP in $\lambda$ and $u$.</p>
+  </div>
+</section>
+
     <!-- Readings -->
     <section class="section-card" id="readings" style="margin-bottom: 32px;">
       <h2>Readings & Resources</h2>
@@ -137,8 +150,8 @@
     <section class="section-card" style="margin-bottom: 32px;">
       <h2>Example Problems</h2>
 
-      <div class="example-problem">
-        <h3>Example 11.1: MLE for Gaussian Distribution</h3>
+      <div class="example-box">
+        <h4>Example 11.1: MLE for Gaussian Distribution</h4>
         <p><strong>Problem:</strong> Given $n$ i.i.d. samples $y_1, \ldots, y_n$ from $\mathcal{N}(\mu, \Sigma)$, formulate the MLE problem for estimating $\mu$ and $\Sigma$. Show it is convex in terms of natural parameters.</p>
         <p><strong>Solution:</strong></p>
         <p>The log-likelihood is:
@@ -147,40 +160,25 @@
         $$ (y - \mu)^\top \Sigma^{-1} (y - \mu) = y^\top P y - 2 y^\top q + q^\top P^{-1} q $$
         The log-likelihood becomes (ignoring constants):
         $$ \mathcal{L}(P, q) = \frac{n}{2}\log\det(P) - \frac{1}{2}\sum_i (y_i^\top P y_i - 2 y_i^\top q + q^\top P^{-1} q) $$
-        This involves concave term $\log\det(P)$ and convex term $q^\top P^{-1} q$ (matrix fractional). We want to maximize $\mathcal{L}$, which means minimizing $-\mathcal{L}$.
-        Wait, for Gaussian, usually we fix mean or covariance. If both vary, the problem is not jointly convex in standard parameters. However, optimizing $\mu$ gives $\hat{\mu} = \bar{y}$. Then optimizing $\Sigma$ gives $\hat{\Sigma} = \frac{1}{n}\sum (y_i-\bar{y})(y_i-\bar{y})^\top$. The problem is convex in $P = \Sigma^{-1}$ if $\mu$ is known.</p>
+        This involves the concave term $\log\det(P)$ and the convex term $q^\top P^{-1} q$ (matrix fractional function). We want to maximize $\mathcal{L}$, which means minimizing $-\mathcal{L}$.
+        <br><b>Key subtlety:</b> The joint problem over both $\mu$ and $\Sigma$ is not jointly convex in the standard parameterization. However, we can decouple the estimation:
+        <br>(1) Optimizing over $\mu$ in closed form gives $\hat{\mu} = \bar{y}$ (the sample mean).
+        <br>(2) Substituting $\hat{\mu}$ back, optimizing over $P = \Sigma^{-1}$ gives $\hat{\Sigma} = \frac{1}{n}\sum (y_i-\bar{y})(y_i-\bar{y})^\top$.
+        <br>If $\mu$ is known (or fixed at $\hat{\mu}$), the negative log-likelihood in $P$ is $-\frac{n}{2}\log\det(P) + \frac{1}{2}\text{tr}(SP)$ where $S = \frac{1}{n}\sum(y_i-\mu)(y_i-\mu)^\top$. This is convex in $P \succ 0$ (since $-\log\det$ is convex on the PSD cone and the trace term is linear).</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.2: Logistic Regression Gradient</h3>
-        <p><strong>Problem:</strong> Derive the gradient of the negative log-likelihood for logistic regression.</p>
-        <p><strong>Solution:</strong></p>
-        <p>Loss function: $J(w) = \sum_{i=1}^n \left( -y_i \log(\sigma(z_i)) - (1-y_i) \log(1-\sigma(z_i)) \right)$ where $z_i = w^\top x_i$.
-        Simplify to $J(w) = \sum_{i=1}^n \left( \log(1+e^{z_i}) - y_i z_i \right)$.
-        Differentiate with respect to $w$:
-        $$ \nabla J(w) = \sum_{i=1}^n \left( \frac{e^{z_i}}{1+e^{z_i}} x_i - y_i x_i \right) = \sum_{i=1}^n (\sigma(z_i) - y_i) x_i $$
-        In matrix form: $\nabla J(w) = X^\top (\sigma(Xw) - y)$.
-        The Hessian is $\nabla^2 J(w) = X^\top \text{diag}(\sigma(z_i)(1-\sigma(z_i))) X$, which is PSD.</p>
+      <div class="example-box">
+        <h4>Example 11.2: Logistic Regression Gradient</h4>
+        <p>The gradient of the logistic loss is $\nabla J(w) = \sum (\sigma(w^\top x_i) - y_i) x_i$. This intuitive result says that we update weights based on the correlation between the input $x_i$ and the prediction error $(\hat{y}_i - y_i)$. For the derivation of the Hessian and proof of convexity, see <a href="#section-appendix">Appendix A.1</a>.</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.3: Hard-Margin SVM Dual</h3>
-        <p><strong>Problem:</strong> Derive the dual of $\min \frac{1}{2}\|w\|_2^2$ s.t. $y_i(w^\top x_i + b) \ge 1$.</p>
-        <p><strong>Solution:</strong></p>
-        <p>Lagrangian: $L(w,b,\alpha) = \frac{1}{2}\|w\|^2 - \sum_i \alpha_i [y_i(w^\top x_i + b) - 1]$ with $\alpha_i \ge 0$.
-        Minimize w.r.t $w, b$:
-        $$ \nabla_w L = w - \sum_i \alpha_i y_i x_i = 0 \implies w = \sum_i \alpha_i y_i x_i $$
-        $$ \nabla_b L = -\sum_i \alpha_i y_i = 0 \implies \sum_i \alpha_i y_i = 0 $$
-        Substitute $w$ back:
-        $$ L = \frac{1}{2}\|\sum \alpha_i y_i x_i\|^2 - \sum_i \alpha_i y_i (\sum_j \alpha_j y_j x_j)^\top x_i - b\sum \alpha_i y_i + \sum \alpha_i $$
-        $$ = \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j - \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j + \sum \alpha_i $$
-        Dual Problem:
-        $$ \max_\alpha \sum_{i=1}^n \alpha_i - \frac{1}{2} \sum_{i,j=1}^n \alpha_i \alpha_j y_i y_j x_i^\top x_j $$
-        Subject to: $\alpha_i \ge 0$, $\sum \alpha_i y_i = 0$. This is a QP.</p>
+      <div class="example-box">
+        <h4>Example 11.3: Hard-Margin SVM Dual</h4>
+        <p>The dual of the Hard-Margin SVM is a Quadratic Program (QP) that maximizes $\sum \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j$ subject to $\alpha_i \ge 0$ and $\sum \alpha_i y_i = 0$. This formulation depends only on dot products $x_i^\top x_j$, enabling the "Kernel Trick". The full derivation parallels the Soft-Margin case in <a href="#section-appendix">Appendix A.2</a> (set $C=\infty$).</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.4: Soft-Margin SVM as Unconstrained Problem</h3>
+      <div class="example-box">
+        <h4>Example 11.4: Soft-Margin SVM as Unconstrained Problem</h4>
         <p><strong>Problem:</strong> Show that soft-margin SVM is equivalent to minimizing hinge loss + L2 regularization.</p>
         <p><strong>Solution:</strong></p>
         <p>Primal: $\min \frac{1}{2}\|w\|^2 + C \sum \xi_i$ s.t. $y_i(w^\top x_i + b) \ge 1 - \xi_i, \xi_i \ge 0$.
@@ -192,8 +190,8 @@
         This is unconstrained minimization of (Regularizer + $C \times$ Hinge Loss).</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.5: Poisson Regression</h3>
+      <div class="example-box">
+        <h4>Example 11.5: Poisson Regression</h4>
         <p><strong>Problem:</strong> Derive the loss function for Poisson regression.</p>
         <p><strong>Solution:</strong></p>
         <p>Model: $y \sim \text{Poisson}(\lambda)$ with $\lambda = e^{w^\top x}$.
@@ -205,8 +203,8 @@
         This is convex.</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.6: Softmax Regression Gradient</h3>
+      <div class="example-box">
+        <h4>Example 11.6: Softmax Regression Gradient</h4>
         <p><strong>Problem:</strong> Compute gradient for cross-entropy loss with softmax.</p>
         <p><strong>Solution:</strong></p>
         <p>Softmax: $p_k = \frac{e^{z_k}}{\sum_j e^{z_j}}$ where $z_k = w_k^\top x$.
@@ -218,8 +216,8 @@
         This leads to the standard update rule.</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.7: Regularized Logistic (L1)</h3>
+      <div class="example-box">
+        <h4>Example 11.7: Regularized Logistic (L1)</h4>
         <p><strong>Problem:</strong> Formulate L1-regularized logistic regression.</p>
         <p><strong>Solution:</strong></p>
         <p>Objective: $f(w) = \sum \log(1+e^{-y_i w^\top x_i}) + \lambda \|w\|_1$.
@@ -231,8 +229,8 @@
         This induces sparsity in $w$.</p>
       </div>
 
-      <div class="example-problem">
-        <h3>Example 11.8: Robust MLE with Huber Loss</h3>
+      <div class="example-box">
+        <h4>Example 11.8: Robust MLE with Huber Loss</h4>
         <p><strong>Problem:</strong> Define the Huber loss and its use in robust regression.</p>
         <p><strong>Solution:</strong></p>
         <p>Huber loss $H_\delta(u)$:
@@ -245,64 +243,84 @@
 
     <!-- Exercises -->
     <section class="section-card" style="margin-bottom: 32px;">
-      <h2>Exercises</h2>
-      <ol style="line-height: 2;">
-        <li>
-          <strong>SVM Dual Derivation (Soft Margin):</strong><br>
-          Derive the dual of the soft-margin SVM: $\min \frac{1}{2}\|w\|^2 + C \sum \xi_i$ s.t. $y_i(w^\top x_i + b) \ge 1-\xi_i, \xi_i \ge 0$.
-          <br><em>Solution:</em>
-          Lagrangian: $L = \frac{1}{2}\|w\|^2 + C \sum \xi_i - \sum \alpha_i(y_i(w^\top x_i+b)-1+\xi_i) - \sum \mu_i \xi_i$.
-          Optimality:
-          1. $\nabla_w L = w - \sum \alpha_i y_i x_i = 0 \implies w = \sum \alpha_i y_i x_i$
-          2. $\nabla_b L = -\sum \alpha_i y_i = 0 \implies \sum \alpha_i y_i = 0$
-          3. $\nabla_{\xi_i} L = C - \alpha_i - \mu_i = 0 \implies \alpha_i = C - \mu_i$. Since $\mu_i \ge 0$, we get $\alpha_i \le C$.
-          Dual: $\max_\alpha \sum \alpha_i - \frac{1}{2}\sum_{ij} \alpha_i \alpha_j y_i y_j x_i^\top x_j$ s.t. $0 \le \alpha_i \le C$ and $\sum \alpha_i y_i = 0$.
-          The only difference from Hard-Margin is the box constraint $\alpha_i \le C$.
-        </li>
-        <li>
-          <strong>Logistic Hessian Analysis:</strong><br>
-          Prove that the Hessian of the logistic loss is strictly positive definite if $X$ has full rank.
-          <br><em>Solution:</em>
-          $\nabla^2 J(w) = X^\top D X$ where $D = \text{diag}(p_i(1-p_i))$.
-          For any $v \ne 0$: $v^\top \nabla^2 J(w) v = v^\top X^\top D X v = (Xv)^\top D (Xv)$.
-          Let $u = Xv$. Since $X$ is full rank, $u \ne 0$ for $v \ne 0$.
-          The term is $\sum u_i^2 p_i(1-p_i)$.
-          Since $0 < p_i < 1$ (for finite weights), $p_i(1-p_i) > 0$.
-          Thus the sum is strictly positive. $J(w)$ is strictly convex.
-        </li>
-        <li>
-          <strong>Poisson Regression Hessian:</strong><br>
-          Derive the Hessian for Poisson regression $\ell(w) = \sum (e^{w^\top x_i} - y_i w^\top x_i)$ and show convexity.
-          <br><em>Solution:</em>
-          $\nabla \ell(w) = \sum (e^{w^\top x_i} - y_i) x_i$.
-          $\nabla^2 \ell(w) = \sum e^{w^\top x_i} x_i x_i^\top$.
-          Let $v$ be any vector. $v^\top \nabla^2 \ell(w) v = \sum e^{w^\top x_i} (x_i^\top v)^2$.
-          Since exponential is positive and squared term is non-negative, the sum is $\ge 0$.
-          Thus Hessian is PSD $\implies$ Convex.
-        </li>
-        <li>
-          <strong>Experiment Design (A-optimal):</strong><br>
-          Formulate the A-optimal experiment design problem as an SDP.
-          <br><em>Solution:</em>
-          We want to minimize $\text{tr}((\sum \lambda_i v_i v_i^\top)^{-1})$ s.t. $\sum \lambda_i = 1, \lambda_i \ge 0$.
-          Let $X = \sum \lambda_i v_i v_i^\top$. Minimize $\text{tr}(X^{-1})$.
-          Introduce variables $u_k$ to bound eigenvalues or use Schur complement.
-          More simply, cast as:
-          $\min \sum_k t_k$ s.t. $\begin{bmatrix} X & e_k \\ e_k^\top & t_k \end{bmatrix} \succeq 0$.
-          This is an SDP in $\lambda$ and auxiliary variables $t$.
-        </li>
-        <li>
-          <strong>L1 Proximal Operator:</strong><br>
-          Derive $\text{prox}_{\lambda \|\cdot\|_1}(v) = \text{argmin}_x \frac{1}{2}\|x-v\|^2 + \lambda \|x\|_1$.
-          <br><em>Solution:</em>
-          The problem separates by coordinate: $\min_{x_i} \frac{1}{2}(x_i - v_i)^2 + \lambda |x_i|$.
-          Subgradient optimality: $x_i - v_i + \lambda \partial |x_i| \ni 0$.
-          Case 1: $x_i > 0 \implies \partial = \{1\} \implies x_i - v_i + \lambda = 0 \implies x_i = v_i - \lambda$. Valid if $v_i > \lambda$.
-          Case 2: $x_i < 0 \implies \partial = \{-1\} \implies x_i - v_i - \lambda = 0 \implies x_i = v_i + \lambda$. Valid if $v_i < -\lambda$.
-          Case 3: $x_i = 0 \implies \partial = [-1, 1]$. Need $0 \in v_i - \lambda[-1, 1] \implies |v_i| \le \lambda$.
-          Combining: $x_i = \text{sign}(v_i)\max(|v_i|-\lambda, 0)$.
-        </li>
-      </ol>
+      <h2><i data-feather="edit-3"></i> Exercises</h2>
+
+      <div class="problem">
+        <h3>P11.1 — SVM Dual Derivation (Soft Margin)</h3>
+        <p>Derive the dual of the soft-margin SVM: $\min \frac{1}{2}\|w\|^2 + C \sum \xi_i$ s.t. $y_i(w^\top x_i + b) \ge 1-\xi_i, \xi_i \ge 0$.</p>
+        <div class="solution-box">
+          <h4>Solution</h4>
+          <p>Lagrangian: $L = \frac{1}{2}\|w\|^2 + C \sum \xi_i - \sum \alpha_i(y_i(w^\top x_i+b)-1+\xi_i) - \sum \mu_i \xi_i$.</p>
+          <div class="proof-step">
+            <strong>Optimality Conditions:</strong>
+            <ol>
+              <li>$\nabla_w L = w - \sum \alpha_i y_i x_i = 0 \implies w = \sum \alpha_i y_i x_i$</li>
+              <li>$\nabla_b L = -\sum \alpha_i y_i = 0 \implies \sum \alpha_i y_i = 0$</li>
+              <li>$\nabla_{\xi_i} L = C - \alpha_i - \mu_i = 0 \implies \alpha_i = C - \mu_i$. Since $\mu_i \ge 0$, we get $\alpha_i \le C$.</li>
+            </ol>
+          </div>
+          <div class="proof-step">
+            <strong>Dual Problem:</strong>
+            $$ \max_\alpha \sum \alpha_i - \frac{1}{2}\sum_{ij} \alpha_i \alpha_j y_i y_j x_i^\top x_j $$
+            Subject to: $0 \le \alpha_i \le C$ and $\sum \alpha_i y_i = 0$.
+            The only difference from Hard-Margin is the box constraint $\alpha_i \le C$.
+          </div>
+        </div>
+      </div>
+
+      <div class="problem">
+        <h3>P11.2 — Logistic Hessian Analysis</h3>
+        <p>Prove that the Hessian of the logistic loss is strictly positive definite if $X$ has full rank.</p>
+        <div class="solution-box">
+          <h4>Solution</h4>
+          <p>$\nabla^2 J(w) = X^\top D X$ where $D = \text{diag}(p_i(1-p_i))$.</p>
+          <div class="proof-step">
+            For any $v \ne 0$: $v^\top \nabla^2 J(w) v = v^\top X^\top D X v = (Xv)^\top D (Xv)$.
+            Let $u = Xv$. Since $X$ is full rank, $u \ne 0$ for $v \ne 0$.
+            The term is $\sum u_i^2 p_i(1-p_i)$.
+            Since $0 < p_i < 1$ (for finite weights), $p_i(1-p_i) > 0$.
+            Thus the sum is strictly positive. $J(w)$ is strictly convex.
+          </div>
+        </div>
+      </div>
+
+      <div class="problem">
+        <h3>P11.3 — Poisson Regression Hessian</h3>
+        <p>Derive the Hessian for Poisson regression $\ell(w) = \sum (e^{w^\top x_i} - y_i w^\top x_i)$ and show convexity.</p>
+        <div class="solution-box">
+          <h4>Solution</h4>
+          <p>$\nabla \ell(w) = \sum (e^{w^\top x_i} - y_i) x_i$.</p>
+          <div class="proof-step">
+            $\nabla^2 \ell(w) = \sum e^{w^\top x_i} x_i x_i^\top$.
+            Let $v$ be any vector. $v^\top \nabla^2 \ell(w) v = \sum e^{w^\top x_i} (x_i^\top v)^2$.
+            Since exponential is positive and squared term is non-negative, the sum is $\ge 0$.
+            Thus Hessian is PSD $\implies$ Convex.
+          </div>
+        </div>
+      </div>
+
+      <div class="problem">
+        <h3>P11.4 — Experiment Design (A-optimal)</h3>
+        <p>Formulate the A-optimal experiment design problem $\min \text{tr}((\sum \lambda_i v_i v_i^\top)^{-1})$ as an SDP. See <a href="#section-appendix">Appendix A.3</a> for the Schur Complement derivation.</p>
+      </div>
+
+      <div class="problem">
+        <h3>P11.5 — L1 Proximal Operator</h3>
+        <p>Derive $\text{prox}_{\lambda \|\cdot\|_1}(v) = \text{argmin}_x \frac{1}{2}\|x-v\|^2 + \lambda \|x\|_1$.</p>
+        <div class="solution-box">
+          <h4>Solution</h4>
+          <p>The problem separates by coordinate: $\min_{x_i} \frac{1}{2}(x_i - v_i)^2 + \lambda |x_i|$.</p>
+          <div class="proof-step">
+            Subgradient optimality: $x_i - v_i + \lambda \partial |x_i| \ni 0$.
+            <ul>
+              <li>Case 1: $x_i > 0 \implies \partial = \{1\} \implies x_i - v_i + \lambda = 0 \implies x_i = v_i - \lambda$. Valid if $v_i > \lambda$.</li>
+              <li>Case 2: $x_i < 0 \implies \partial = \{-1\} \implies x_i - v_i - \lambda = 0 \implies x_i = v_i + \lambda$. Valid if $v_i < -\lambda$.</li>
+              <li>Case 3: $x_i = 0 \implies \partial = [-1, 1]$. Need $0 \in v_i - \lambda[-1, 1] \implies |v_i| \le \lambda$.</li>
+            </ul>
+            Combining: $x_i = \text{sign}(v_i)\max(|v_i|-\lambda, 0)$.
+          </div>
+        </div>
+      </div>
     </section>
   </main></div>
 
@@ -310,14 +328,14 @@
   <footer class="site-footer">
     <div class="container">
       <p style="margin: 0;">
-        © <span id="year"></a> Convex Optimization Course ·
+        © <span id="year"></span> Convex Optimization Course ·
         <a href="../../README.md" style="color: var(--brand);">About</a>
       </p>
     </div>
   </footer>
 
   <!-- Load Pyodide for Python widgets (optional) -->
-  <script defer src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script defer src="../../static/lib/pyodide/pyodide.js"></script>
 
   <!-- Widget loaders -->
   <script type="module">
@@ -337,7 +355,7 @@
   <script src="../../static/js/math-renderer.js"></script>
 <script src="../../static/js/ui.js"></script>
 <script src="../../static/js/toc.js"></script>
-<script src="../../static/js/ui.js"></script>
+
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>

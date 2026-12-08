@@ -5,18 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>09. Duality — Convex Optimization</title>
   <link rel="stylesheet" href="../../static/css/convex-unified.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" />
-  <script src="https://unpkg.com/feather-icons"></script>
+  <script src="../../static/lib/katex/katex.min.js"></script>
+  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <script src="../../static/lib/feather/feather.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../static/lib/three/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
-  <header class="site-header sticky">
-    <div class="container">
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="site-header sticky" role="banner">
+    <div class="container header-inner">
       <div class="brand">
         <a href="../../index.html">Convex Optimization</a>
       </div>
-      <nav class="nav">
+      <nav class="nav" role="navigation" aria-label="Lecture Navigation">
         <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
         <a href="../08-convex-problems-conic/index.html"><i data-feather="arrow-left"></i> Previous</a>
         <a href="../10-approximation-fitting/index.html">Next <i data-feather="arrow-right"></i></a>
@@ -24,17 +32,16 @@
     </div>
   </header>
 
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main class="lecture-content">
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
     <header class="lecture-header section-card">
-      <h1>09. Duality Theory</h1>
+      <h1>09. Duality</h1>
       <div class="lecture-meta">
-        <span>Date: 2025-11-25</span>
+        <span>Date: 2025-12-16</span>
         <span>Duration: 90 min</span>
-        <span>Tags: duality, lagrangian, KKT, slater</span>
+        <span>Tags: duality, lagrangian, kkt, sensitivity</span>
       </div>
       <div class="lecture-summary">
-        <p><strong>Overview:</strong> This lecture presents the core of duality theory. We construct the Lagrangian dual function and prove weak and strong duality theorems. We derive the KKT conditions, interpret dual variables as shadow prices, and show how to use duality for sensitivity analysis and reformulation.</p>
-        <p><strong>Prerequisites:</strong> <a href="../04-convex-sets-cones/index.html">Lecture 04: Convex Sets Cones</a> (separating hyperplane theorem), <a href="../06-convex-functions-advanced/index.html">Lecture 06: Advanced Functions</a> (conjugate functions).</p>
+        <p>This lecture explores the powerful theory of duality in convex optimization. We learn how to construct the Lagrangian and dual function to obtain lower bounds on the optimal value. We study the conditions for Strong Duality (Slater's condition) and derive the KKT conditions—the fundamental optimality criteria for convex problems. Finally, we interpret dual variables as shadow prices and sensitivity measures.</p>
       </div>
     </header>
 
@@ -50,30 +57,138 @@
       </ul>
     </section>
 
+    <div class="insight" style="margin-bottom: 24px;">
+      <h4>The Meta-Question</h4>
+      <p>Before we begin, we must fix the central question of this lecture:</p>
+      <blockquote>
+        "How can we certify optimality without solving the primal problem directly?"
+      </blockquote>
+      <p>Everything in primal–dual theory is an answer to that question.
+      <br>$\bullet$ Dual variables are <b>prices</b>, <b>forces</b>, or <b>supporting hyperplanes</b>.
+      <br>$\bullet$ Dual objectives are <b>lower bounds</b>.
+      <br>$\bullet$ Strong duality is the miracle that the bound is <b>tight</b>.</p>
+    </div>
+
     <article>
       <section class="section-card" id="section-1">
-      <h2>1. The Engine of Duality: Conjugates (Recap)</h2>
-      <p>In <a href="../06-convex-functions-advanced/index.html">Lecture 06</a>, we defined the <b>Convex Conjugate</b> $f^*$ as the pointwise supremum of affine functions:
-      $$ f^*(\mathbf{y}) = \sup_{\mathbf{x} \in \mathrm{dom} f} (\mathbf{y}^\top \mathbf{x} - f(\mathbf{x})) $$
-      Geometric duality rests on this transformation. The conjugate $f^*(\mathbf{y})$ represents the maximum gap between the linear function $\mathbf{y}^\top \mathbf{x}$ and the function $f(\mathbf{x})$.</p>
+        <h2>1. Foundations: Geometry & Conjugates</h2>
 
-      <h3>1.1 Key Properties for Duality</h3>
-      <p>We recall two essential facts that drive the duality engine:</p>
-      <ul>
+        <div class="insight">
+          <h4>The Road to Duality</h4>
+          <p>Duality is a journey with four main stops. We will visit them in order:</p>
+          <ol>
+            <li><b>The Lagrangian</b> (§2): A tool from calculus to "soften" constraints into objective penalties.</li>
+            <li><b>The Dual Function</b> (§3): The <i>best possible</i> lower bound obtained by minimizing the Lagrangian.</li>
+            <li><b>The Dual Problem</b> (§4): The search for the optimal prices (multipliers) that maximize this lower bound.</li>
+            <li><b>Strong Duality & KKT</b> (§5): The conditions under which the bound is tight ($p^\star = d^\star$) and the "equilibrium" equations that characterize the solution.</li>
+          </ol>
+        </div>
+
+        <h3>1.1 Optimization Problem as an Object</h3>
+        <p>You must be fluent with:</p>
+        <ul>
+            <li><b>Decision variable</b> $x \in \mathbb{R}^n$: The "knob" you turn. It is not an "unknown" to be solved for algebraically, but a choice to be made.</li>
+            <li><b>Objective</b> $f_0(x)$: The cost function mapping choices to values in $\mathbb{R} \cup \{+\infty\}$.</li>
+            <li><b>Constraints:</b> $f_i(x) \le 0$ (inequality) and $h_j(x) = 0$ (equality). These define the <b>feasible set</b> $\mathcal{F}$.</li>
+        </ul>
+        <p><b>Optimal Value Definition:</b> The primary mathematical object is the optimal value $p^\star$, defined as an <b>infimum</b>:</p>
+        $$ p^\star = \inf_{x \in \mathcal{F}} f_0(x) $$
+        <p>Why infimum? Because a minimum might not be attained (e.g., $\min e^{-x}$). The infimum always exists in the extended reals.
+        <br><b>Infeasibility:</b> If $\mathcal{F} = \emptyset$, then $p^\star = +\infty$ (infimum over empty set).
+        <br><b>Unboundedness:</b> If we can drive $f_0$ to $-\infty$ inside $\mathcal{F}$, then $p^\star = -\infty$.</p>
+
+        <h3>1.2 Geometry of Constraints</h3>
+        <p>This phase explains <i>why</i> Lagrange multipliers are even a reasonable idea.</p>
+        <p><b>Constraint Geometry:</b>
+        <ul>
+            <li>Inequality constraints $f_i(x) \le 0$ define curved regions (sublevel sets).</li>
+            <li>Equality constraints $h_j(x) = 0$ define manifolds (surfaces).</li>
+            <li><b>Active constraints</b> define the boundary where the optimum lives.</li>
+        </ul>
+        </p>
+        <p><b>Normal Cone Definition:</b> For a convex set $C$ and a point $\mathbf{x} \in C$, the <b>normal cone</b> $N_C(\mathbf{x})$ describes the "outward" directions that are blocked by the boundary.
+        $$ N_C(\mathbf{x}) = \{\mathbf{g} \in \mathbb{R}^n \mid \mathbf{g}^\top (\mathbf{y} - \mathbf{x}) \le 0 \text{ for all } \mathbf{y} \in C\} $$
+        <b>Key Geometric Fact:</b> At the optimum $x^\star$, the negative gradient of the objective $-\nabla f_0(x^\star)$ points "into the wall". Formally, $-\nabla f_0(x^\star) \in N_C(x^\star)$.
+        <br>This "pressure" against the boundary is what <b>dual variables</b> (Lagrange multipliers) measure.</p>
+
+        <div class="intuition-box">
+          <h4>Visual Metaphor: Ball in a Box</h4>
+          <p>Imagine a ball rolling down a hill (minimizing potential energy $f_0(x)$) inside a box (constraints).
+          <ul>
+            <li><b>Interior:</b> If the ball stops in the middle, the ground must be flat ($\nabla f_0 = 0$). No constraints are active ($\lambda = 0$).</li>
+            <li><b>Wall:</b> If it stops against a wall, "gravity" ($-\nabla f_0$) pushes it into the wall. The wall pushes back with a normal force. This normal force is the dual variable $\lambda$.</li>
+            <li><b>Corner:</b> If it stops in a corner, the force is a sum of normal forces from each wall meeting there ($\sum \lambda_i a_i$).</li>
+          </ul>
+          The KKT condition $\nabla f_0 + \sum \lambda_i \nabla f_i = 0$ is simply Newton's First Law: forces sum to zero.</p>
+        </div>
+
+        <h3>1.3 Supporting Hyperplanes (The Skeleton)</h3>
+        <p>This is the deep geometric backbone of optimization.</p>
+        <div class="theorem-box">
+            <h4>Supporting Hyperplane Theorem</h4>
+            <p>A hyperplane $H = \{x \mid a^\top x = \alpha\}$ <b>supports</b> a set $C$ at a point $x_0 \in \partial C$ if:
+            <ol>
+                <li>$x_0$ lies on the hyperplane ($a^\top x_0 = \alpha$).</li>
+                <li>The entire set $C$ lies in one of the halfspaces defined by $H$ (e.g., $a^\top x \le \alpha$ for all $x \in C$).</li>
+            </ol>
+            <b>Key Fact:</b> If $C$ is convex, then <i>every</i> point on its boundary has at least one supporting hyperplane.</p>
+        </div>
+        <p><b>Optimality Connection:</b> In optimization, we usually minimize $f_0(x)$ over a convex set $\mathcal{F}$.
+        <br>At the optimal point $x^\star$, the level set $\{x \mid f_0(x) \le p^\star\}$ and the feasible set $\mathcal{F}$ touch but do not overlap (their interiors are disjoint).
+        <br>Thus, there exists a <b>separating hyperplane</b> between them. This hyperplane supports both sets at $x^\star$.
+        <br><b>Internalize:</b> Optimality = Existence of a hyperplane that supports the feasible set <i>and</i> the objective epigraph.</p>
+
+        <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+            <iframe src="widgets/separation_two_disks.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        </div>
+
+        <h3>1.4 The Engine of Duality: Conjugates (Recap)</h3>
+        <p>In <a href="../06-convex-functions-advanced/index.html">Lecture 06</a>, we defined the <b>Convex Conjugate</b> $f^*$ as the pointwise supremum of affine functions:
+        $$ f^*(\mathbf{y}) = \sup_{\mathbf{x} \in \mathrm{dom} f} (\mathbf{y}^\top \mathbf{x} - f(\mathbf{x})) $$
+        Geometric duality rests on this transformation. The conjugate $f^*(\mathbf{y})$ represents the maximum gap between the linear function $\mathbf{y}^\top \mathbf{x}$ and the function $f(\mathbf{x})$.</p>
+
+        <div class="example-box">
+            <h4>Example: Negative Logarithm</h4>
+            <p>For $f(x) = -\log x$ (domain $x > 0$), the conjugate is:
+            $$ f^*(y) = \sup_{x > 0} (xy - (-\log x)) = \sup_{x > 0} (xy + \log x) $$
+            Setting the derivative to zero: $y + 1/x = 0 \implies x = -1/y$. (Requires $y < 0$).
+            <br>Value: $y(-1/y) + \log(-1/y) = -1 - \log(-y)$.
+            <br>Thus, $f^*(y) = -1 - \log(-y)$ for $y < 0$. This transformation turns the "primal barrier" into a "dual barrier".</p>
+        </div>
+
+        <p>We recall two essential facts that drive the duality engine:</p>
+        <ul>
         <li><b>Convexity:</b> $f^*$ is always convex (even if $f$ is not).</li>
         <li><b>Fenchel-Young Inequality:</b> For any $\mathbf{x}, \mathbf{y}$:
         $$ f(\mathbf{x}) + f^*(\mathbf{y}) \ge \mathbf{x}^\top \mathbf{y} $$
         Equality holds if and only if $\mathbf{y} \in \partial f(\mathbf{x})$. This inequality is the algebraic source of <b>Weak Duality</b> ($p^\star \ge d^\star$).</li>
-      </ul>
+        </ul>
 
-      <h3>1.2 Support Functions</h3>
-      <p>Constraints are modeled by indicator functions $I_C(\mathbf{x})$. Their conjugates are <b>Support Functions</b>:
-      $$ \sigma_C(\mathbf{y}) = I_C^*(\mathbf{y}) = \sup_{\mathbf{x} \in C} \mathbf{y}^\top \mathbf{x} $$
-      This explains why dual problems involve maximizing linear functions over convex sets.</p>
-    </section>
+        <h3>1.5 Support Functions</h3>
+        <p>Constraints are modeled by indicator functions $I_C(\mathbf{x})$. Their conjugates are <b>Support Functions</b>:
+        $$ \sigma_C(\mathbf{y}) = I_C^*(\mathbf{y}) = \sup_{\mathbf{x} \in C} \mathbf{y}^\top \mathbf{x} $$
+        This explains why dual problems involve maximizing linear functions over convex sets.</p>
 
-    <section class="section-card" id="section-2">
-        <h2>2. The Lagrangian</h2>
+        <div class="insight">
+          <h4>Terminology Check: Dual Norm vs. Dual Problem</h4>
+          <p>We use the word "dual" for two related but distinct concepts.
+          <ul>
+            <li><b>Dual Problem ($d^*$):</b> A specific optimization problem derived from a primal problem via the Lagrangian.</li>
+            <li><b>Dual Norm ($\|z\|_*$):</b> A derived norm defined by $\sup_{\|x\|\le 1} z^\top x$.</li>
+          </ul>
+          <b>The Connection:</b> The dual problem of minimizing a norm $\|Ax-b\|$ naturally involves the dual norm constraint $\|z\|_* \le 1$. The dual norm appears because it is the "support function" of the unit ball.</p>
+        </div>
+
+        <div class="intuition-box">
+          <h4>Economic Interpretation: Prices and Budgets</h4>
+          <p>If the Primal Problem minimizes <b>Cost</b> subject to <b>Resource Constraints</b> ($f_i(x) \le 0$), then:
+          <br><b>Dual Variables $\lambda_i$ are Shadow Prices:</b> They represent the marginal value of the $i$-th resource. $\lambda_i$ is the rate at which the optimal cost would decrease if you were given one more unit of resource $i$.
+          <br><b>The Dual Problem:</b> Maximizes the total value of the resources from the perspective of a competitor offering to buy them from you.</p>
+        </div>
+      </section>
+
+      <section class="section-card" id="section-2">
+        <h2>2. The Lagrangian: Bending Constraints into the Objective</h2>
 
         <div class="insight">
           <h4>The Duality Story Arc</h4>
@@ -86,31 +201,55 @@
           </ol>
         </div>
 
-        <h3>2.1 Standard Form Primal Problem</h3>
-        <p>We consider an optimization problem in standard form (not necessarily convex):</p>
+        <div class="insight">
+          <h4>Why Penalties Alone Are Not Enough</h4>
+          <p>We want to minimize $f_0(x)$ subject to constraints. We could just add a huge penalty for violating constraints ("soft constraints"), but how huge?
+          <br>$\bullet$ If the penalty is too small, we violate the constraints.
+          <br>$\bullet$ If the penalty is too large, the problem becomes numerically ill-conditioned.
+          <br>The Lagrangian introduces <b>adaptive penalties</b> (multipliers) that are determined by the geometry of the problem itself, not by an arbitrary choice.</p>
+        </div>
+
+        <h3>2.1 Definition of the Lagrangian</h3>
+        <p>Given the standard form primal problem:</p>
         <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
           <p style="margin: 0;">
             $
             \begin{aligned}
-            \text{minimize} \quad & f_0(\mathbf{x}) \\
-            \text{subject to} \quad & f_i(\mathbf{x}) \le 0, \quad i = 1, \dots, m \\
-            & h_j(\mathbf{x}) = 0, \quad j = 1, \dots, p
+            \min_{x \in \mathbb{R}^n} \quad & f_0(x) \\
+            \text{s.t.} \quad & f_i(x) \le 0, \quad i = 1, \dots, m \\
+            & h_j(x) = 0, \quad j = 1, \dots, p
             \end{aligned}
             $
           </p>
         </div>
-        <p>Variable $\mathbf{x} \in \mathbb{R}^n$, domain $\mathcal{D} = \bigcap \mathrm{dom}\, f_i \cap \bigcap \mathrm{dom}\, h_j$. Optimal value $p^*$.</p>
-
-        <h3>2.2 The Lagrangian Function</h3>
-        <p>The <a href="#" class="definition-link">Lagrangian</a> $L: \mathbb{R}^n \times \mathbb{R}^m \times \mathbb{R}^p \to \mathbb{R}$ augments the objective with a weighted sum of constraints:</p>
+        <p>The <a href="javascript:void(0)" class="definition-link">Lagrangian</a> $\mathcal{L}: \mathbb{R}^n \times \mathbb{R}^m \times \mathbb{R}^p \to \mathbb{R}$ augments the objective with a weighted sum of constraints:</p>
         $$
-        L(\mathbf{x}, \lambda, \nu) = f_0(\mathbf{x}) + \sum_{i=1}^m \lambda_i f_i(\mathbf{x}) + \sum_{j=1}^p \nu_j h_j(\mathbf{x})
+        \mathcal{L}(x, \lambda, \nu) = f_0(x) + \sum_{i=1}^m \lambda_i f_i(x) + \sum_{j=1}^p \nu_j h_j(x)
         $$
-        <p>where $\lambda_i$ is the Lagrange multiplier associated with $f_i(\mathbf{x}) \le 0$, and $\nu_j$ with $h_j(\mathbf{x}) = 0$.
-        <br>Domain: $\mathrm{dom}\, L = \mathcal{D} \times \mathbb{R}^m \times \mathbb{R}^p$.</p>
+        <p>Key sign requirements you must internalize:</p>
+        <ul>
+            <li>$\mathbf{\lambda_i \ge 0}$ <b>is forced, not optional.</b> (Inequalities are one-sided).</li>
+            <li>$\mathbf{\nu_j \in \mathbb{R}}$ <b>is free.</b> (Equalities are two-sided).</li>
+        </ul>
 
-        <div class="example">
-          <h4>Motivating Example: Primal Dual Optimization Walkthrough</h4>
+        <h3>2.2 The Key Monotonicity Trick</h3>
+        <p>Why do we require $\lambda_i \ge 0$? To ensure the Lagrangian is a <b>lower bound</b> on the objective for feasible points.</p>
+        <p>Let $x$ be any feasible point. Then $f_i(x) \le 0$ and $h_j(x) = 0$.
+        <br>If $\lambda_i \ge 0$, then $\lambda_i f_i(x) \le 0$.
+        <br>Thus:</p>
+        $$
+        \mathcal{L}(x, \lambda, \nu) = f_0(x) + \underbrace{\sum \lambda_i f_i(x)}_{\le 0} + \underbrace{\sum \nu_j h_j(x)}_{= 0} \le f_0(x)
+        $$
+        <p>The Lagrangian is a <b>pointwise underestimator</b> of the objective function on the feasible set.</p>
+
+        <h3>2.3 The Geometric Interpretation</h3>
+        <p>Recall from <a href="../03-convex-sets-geometry/index.html">Lecture 03</a> that optimality is related to <b>supporting hyperplanes</b>. The Lagrangian is simply the algebraic representation of a hyperplane supporting the "achievable set" of objective and constraint values.
+        <br>The multipliers $(\lambda, \nu)$ are the normal vector to this hyperplane. The condition $\lambda \ge 0$ ensures the hyperplane orientation respects the "less than or equal to" direction of the inequality constraints.</p>
+
+        <img src="assets/duality_lagrangian_demo.gif" alt="Lagrangian as Lower Bound" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+
+        <div class="example-box">
+          <h4>Example 9.1: Primal Dual Optimization Walkthrough</h4>
           <p>Consider the simple problem:
           $$ \min_{x,y} x^2 + y^2 \quad \text{subject to} \quad x+y \ge 1 $$
           <br><b>1. Primal Problem:</b> The feasible region is the half-plane $x+y \ge 1$. The level sets of the objective are circles centered at the origin. Geometrically, the minimum is the point on the line $x+y=1$ closest to the origin, which is $(0.5, 0.5)$, yielding $p^* = 0.5$.</p>
@@ -124,20 +263,13 @@
           <p><b>Result:</b> $p^* = d^* = 0.5$. Strong duality holds.</p>
         </div>
 
-        <div class="insight">
-          <h4>Idea: Lower Bound Property</h4>
-          <p>For any feasible $\mathbf{x}$ and any $\lambda \succeq 0, \nu$, we have:
-          $$ \sum \lambda_i f_i(x) \le 0 \quad \text{and} \quad \sum \nu_j h_j(x) = 0 $$
-          Thus, $L(x, \lambda, \nu) \le f_0(x)$. The Lagrangian is a <b>pointwise underestimator</b> of the objective function on the feasible set.</p>
-        </div>
-
-        <h3>2.3 The Minimax (Saddle Point) Interpretation</h3>
+        <h3>2.4 The Minimax (Saddle Point) Interpretation</h3>
         <p>We can recover the primal problem from the Lagrangian by maximizing over the dual variables. Define the function:</p>
         $$
-        \sup_{\lambda \succeq 0, \nu} L(x, \lambda, \nu) = \sup_{\lambda \succeq 0, \nu} \left( f_0(x) + \sum \lambda_i f_i(x) + \sum \nu_j h_j(x) \right)
+        \sup_{\lambda \succeq 0, \nu} \mathcal{L}(x, \lambda, \nu) = \sup_{\lambda \succeq 0, \nu} \left( f_0(x) + \sum \lambda_i f_i(x) + \sum \nu_j h_j(x) \right)
         $$
         <ul>
-          <li><strong>If $\mathbf{x}$ is feasible:</strong> $f_i(\mathbf{x}) \le 0$ and $h_j(\mathbf{x})=0$. To maximize the sum, the best we can do is set $\lambda_i=0$ (since $\lambda_i \ge 0$ and $f_i(\mathbf{x}) \le 0$, any positive $\lambda$ would make the term negative). The $\nu$ term is always 0. Thus, the supremum is $f_0(\mathbf{x})$.</li>
+          <li><strong>If $\mathbf{x}$ is feasible:</strong> $f_i(\mathbf{x}) \le 0$ and $h_j(\mathbf{x})=0$. To maximize the sum, the best we can do is set $\lambda_i=0$. The $\nu$ term is always 0. Thus, the supremum is $f_0(\mathbf{x})$.</li>
           <li><strong>If $\mathbf{x}$ is infeasible:</strong>
             <ul>
               <li>If $f_i(x) > 0$, we can let $\lambda_i \to \infty$, making the sum $\infty$.</li>
@@ -145,14 +277,14 @@
             </ul>
           </li>
         </ul>
-        <p>Thus, the unconstrained problem $\min_x \sup_{\lambda \succeq 0, \nu} L(x, \lambda, \nu)$ is exactly equivalent to the original constrained primal problem.</p>
+        <p>Thus, the unconstrained problem $\min_x \sup_{\lambda \succeq 0, \nu} \mathcal{L}(x, \lambda, \nu)$ is exactly equivalent to the original constrained primal problem.</p>
+
         <div class="intuition-box">
           <p><b>Duality as a Game:</b>
-          <br><b>Primal:</b> $\min_x \max_{\lambda, \nu} L(x, \lambda, \nu)$ (Minimizer moves first, Maximizer exploits violations).
-          <br><b>Dual:</b> $\max_{\lambda, \nu} \min_x L(x, \lambda, \nu)$ (Maximizer moves first, setting prices; Minimizer optimizes given prices).
-          <br><b>Weak Duality</b> is simply the max-min inequality: $\max_{\lambda, \nu} \min_x L(x, \lambda, \nu) \le \min_x \max_{\lambda, \nu} L(x, \lambda, \nu)$. This inequality holds for <em>any</em> function, not just Lagrangians.
+          <br><b>Primal:</b> $\min_x \max_{\lambda, \nu} \mathcal{L}(x, \lambda, \nu)$ (Minimizer moves first, Maximizer exploits violations).
+          <br><b>Dual:</b> $\max_{\lambda, \nu} \min_x \mathcal{L}(x, \lambda, \nu)$ (Maximizer moves first, setting prices; Minimizer optimizes given prices).
+          <br><b>Weak Duality</b> is simply the max-min inequality: $\max_{\lambda, \nu} \min_x \mathcal{L}(x, \lambda, \nu) \le \min_x \max_{\lambda, \nu} \mathcal{L}(x, \lambda, \nu)$. This inequality holds for <em>any</em> function, not just Lagrangians.
           <br><b>Strong Duality</b> implies the existence of a <b>Saddle Point</b> where the order of play doesn't matter, i.e., we can swap min and max.</p>
-          <p>Consider a simple resource allocation example. The Primal seeks to minimize cost subject to meeting demand. The Dual sets prices for resources to maximize revenue while staying competitive. Strong duality means the minimum cost equals the maximum revenue, and the dual prices (shadow prices) reflect the true marginal value of the resources.</p>
         </div>
 
         <div class="theorem-box">
@@ -162,24 +294,35 @@
             $$ \min_{x \in \Delta} \max_{y \in \Delta} x^\top A y = \max_{y \in \Delta} \min_{x \in \Delta} x^\top A y $$
             Linear programming duality is essentially the statement that this equality holds for linear constraints. Lagrangian duality extends this logic to general convex functions.</p>
         </div>
+
+        <img src="assets/duality_saddle_path.gif" alt="Saddle Path Dynamics" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+
+        <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+            <iframe src="widgets/primal_dual_1d.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        </div>
       </section>
 
       <section class="section-card" id="section-3">
-        <h2>3. The Lagrange Dual Function</h2>
+        <h2>3. The Lagrange Dual Function: Lower Bounds from Nowhere</h2>
 
-        <h3>3.1 Definition</h3>
-        <p>The <a href="#" class="definition-link">Lagrange dual function</a> $g: \mathbb{R}^m \times \mathbb{R}^p \to \mathbb{R}$ is the minimum value of the Lagrangian over $\mathbf{x}$:
+        <div class="insight">
+          <h4>The Core Idea</h4>
+          <p>This is the first conceptual leap. We convert the Lagrangian $\mathcal{L}(x, \lambda, \nu)$ into a function of only the dual variables $(\lambda, \nu)$ by minimizing out $x$. This new function $g(\lambda, \nu)$ is the <b>engine</b> of duality.</p>
+        </div>
+
+        <h3>3.1 Dual Function Definition</h3>
+        <p>The <a href="javascript:void(0)" class="definition-link">Lagrange dual function</a> $g: \mathbb{R}^m \times \mathbb{R}^p \to \mathbb{R} \cup \{-\infty\}$ is defined as the pointwise infimum of the Lagrangian over $x$:</p>
         $$
-        g(\lambda, \nu) = \inf_{x \in \mathcal{D}} L(x, \lambda, \nu) = \inf_{x \in \mathcal{D}} \left( f_0(x) + \sum_{i=1}^m \lambda_i f_i(x) + \sum_{j=1}^p \nu_j h_j(x) \right)
+        g(\lambda, \nu) = \inf_{x \in \mathbb{R}^n} \mathcal{L}(x, \lambda, \nu) = \inf_{x \in \mathbb{R}^n} \left( f_0(x) + \sum_{i=1}^m \lambda_i f_i(x) + \sum_{j=1}^p \nu_j h_j(x) \right)
         $$
-        </p>
+        <p><b>Note:</b> The infimum is over the <i>entire domain</i> of the functions (usually $\mathbb{R}^n$), not the feasible set. We have "relaxed" the constraints.</p>
 
         <div class="theorem-box">
           <h4>Key Property: Concavity</h4>
           <p>The dual function $g(\lambda, \nu)$ is <b>concave</b>, even if the primal problem is not convex.</p>
           <div class="proof-box">
             <h4>Proof</h4>
-            <p>For each fixed $\mathbf{x}$, the function $(\lambda, \nu) \mapsto L(\mathbf{x}, \lambda, \nu)$ is affine in $(\lambda, \nu)$.
+            <p>For each fixed $\mathbf{x}$, the function $(\lambda, \nu) \mapsto \mathcal{L}(\mathbf{x}, \lambda, \nu)$ is affine in $(\lambda, \nu)$.
             <br>The dual function $g$ is the pointwise infimum of a family of affine functions.
             <br>The infimum of concave (linear) functions is concave.</p>
           </div>
@@ -194,78 +337,103 @@
             <li>The domain $\{\lambda \succeq 0\}$ is a convex set (the non-negative orthant).</li>
             <li>Maximizing a concave function is equivalent to minimizing a convex function.</li>
           </ul>
-          <p><b>The "One-Line" Proof:</b> For any $\lambda_1, \lambda_2 \ge 0$ and $\theta \in [0,1]$:
-          $$ g(\theta\lambda_1 + (1-\theta)\lambda_2) = \inf_x L(x, \theta\lambda_1 + (1-\theta)\lambda_2) = \inf_x [\theta L(x,\lambda_1) + (1-\theta) L(x,\lambda_2)] $$
-          $$ \ge \theta \inf_x L(x,\lambda_1) + (1-\theta) \inf_x L(x,\lambda_2) = \theta g(\lambda_1) + (1-\theta) g(\lambda_2) $$
-          The inequality holds because $\inf$ of a convex combination is at least the convex combination of $\inf$s.</p>
-          <p><b>Geometric Intuition:</b> For each fixed $x$, the Lagrangian is a "hyperplane" in $(\lambda, \nu)$-space. The dual function is the <b>lower envelope</b> of these hyperplanes. Lower envelopes of affine functions are always concave, regardless of the original problem's structure.</p>
+          <p><b>Geometric Intuition:</b> For each fixed $x$, the Lagrangian is a "hyperplane" in $(\lambda, \nu)$-space. The dual function is the <b>lower envelope</b> of these hyperplanes. Lower envelopes of affine functions are always concave.</p>
         </div>
-        
+
         <div class="proof-box">
-          <h4>Deep Dive: Deriving the Dual via Conjugates</h4>
-          <p>We derive the dual of $\min c^\top x$ s.t. $f(x) \le 0$ step-by-step.</p>
+          <h4>Deep Dive: The Dual of a Non-Convex Problem</h4>
+          <p>We perform a rigorous derivation of the Lagrange dual for the problem $\min c^\top x$ subject to a single inequality $f(x) \le 0$. Crucially, we do <b>not</b> assume $f$ is convex.</p>
+
           <div class="proof-step">
-            <strong>1. Lagrangian:</strong> $L(x, \lambda) = c^\top x + \lambda f(x)$. Dual function $g(\lambda) = \inf_x (c^\top x + \lambda f(x))$.
+            <strong>Step 0: The Primal Problem.</strong>
+            Given $c \ne 0$ and $f: \mathbb{R}^n \to \mathbb{R} \cup \{+\infty\}$, we minimize $c^\top x$ subject to $f(x) \le 0$.
+            $$ p^\star = \inf \{ c^\top x \mid f(x) \le 0 \} $$
           </div>
+
           <div class="proof-step">
-            <strong>2. Factor out $\lambda > 0$:</strong>
-            $$ g(\lambda) = \lambda \inf_x \left( f(x) + \frac{1}{\lambda}c^\top x \right) $$
+            <strong>Step 1: The Lagrangian.</strong>
+            We introduce a multiplier $\lambda \ge 0$. The Lagrangian is:
+            $$ L(x, \lambda) = c^\top x + \lambda f(x) $$
           </div>
+
           <div class="proof-step">
-            <strong>3. Apply Conjugate Identity:</strong>
-            Use the identity $\inf_z (f(z) + y^\top z) = -f^*(-y)$.
-            Here $y = c/\lambda$.
-            $$ \inf_x \left( f(x) + \frac{c^\top x}{\lambda} \right) = -f^*\left(-\frac{c}{\lambda}\right) $$
+            <strong>Step 2: The Dual Function.</strong>
+            The dual function is the best lower bound certified by $\lambda$:
+            $$ g(\lambda) = \inf_x L(x, \lambda) = \inf_x (c^\top x + \lambda f(x)) $$
           </div>
+
           <div class="proof-step">
-            <strong>4. Result:</strong>
-            $$ \boxed{g(\lambda) = -\lambda f^*\left(-\frac{c}{\lambda}\right)} $$
-            This is the (negative) perspective of the conjugate function $f^*$. Since $f^*$ is convex, its perspective is convex. Thus $g(\lambda)$ is concave.
+            <strong>Step 3: Introducing the Conjugate.</strong>
+            We rewrite the infimum using the conjugate $f^*(y) = \sup_x (y^\top x - f(x))$.
+            Recall the key identity: $\inf_x (f(x) + a^\top x) = -f^*(-a)$.
+            <br>For $\lambda > 0$:
+            $$ g(\lambda) = \lambda \inf_x \left( f(x) + \frac{c^\top x}{\lambda} \right) = \lambda \left[ -f^*\left(-\frac{c}{\lambda}\right) \right] $$
+          </div>
+
+          <div class="proof-step">
+            <strong>Step 4: The Dual Problem.</strong>
+            We maximize $g(\lambda)$ over $\lambda > 0$:
+            $$ \boxed{ \text{maximize } -\lambda f^*\left(-\frac{c}{\lambda}\right) \quad \text{subject to } \lambda > 0 } $$
           </div>
         </div>
 
-        <h3>3.2 Lower Bound on Optimal Value</h3>
-        <p>For any $\lambda \succeq 0$ and any $\nu$, we have:</p>
-        $$ g(\lambda, \nu) \le p^* $$
-        <div class="proof-box">
-          <h4>Proof</h4>
-          <p>Let $x^*$ be an optimal feasible solution. By definition of the infimum:
-          $$ g(\lambda, \nu) = \inf_x L(x, \lambda, \nu) \le L(x^*, \lambda, \nu) $$
-          Expanding the Lagrangian at the optimal point:
-          $$ L(x^*, \lambda, \nu) = f_0(x^*) + \sum_{i=1}^m \lambda_i f_i(x^*) + \sum_{j=1}^p \nu_j h_j(x^*) $$
-          Since $x^*$ is feasible, $h_j(x^*) = 0$ for all $j$. Also $f_i(x^*) \le 0$. Given $\lambda_i \ge 0$, we have $\lambda_i f_i(x^*) \le 0$. Thus:
-          $$ L(x^*, \lambda, \nu) \le f_0(x^*) + 0 + 0 = p^* $$
-          Combining the inequalities gives $g(\lambda, \nu) \le p^*$.</p>
+        <h3>3.2 Weak Duality (The Universal Inequality)</h3>
+        <p>The fundamental property of the dual function is that it yields lower bounds on the optimal value $p^\star$.</p>
+
+        <div class="theorem-box">
+          <h4>Theorem (Weak Duality)</h4>
+          <p>For <b>any</b> optimization problem (convex or not), and any $\lambda \succeq 0, \nu$:</p>
+          $$
+          g(\lambda, \nu) \le p^\star
+          $$
+          <div class="proof-box">
+            <h4>Proof</h4>
+            <p>For any feasible $\tilde{x}$ and any $\lambda \succeq 0$:</p>
+            $$
+            \begin{aligned}
+            g(\lambda, \nu) &= \inf_x \mathcal{L}(x, \lambda, \nu) \le \mathcal{L}(\tilde{x}, \lambda, \nu) \quad \text{(infimum is } \le \text{ value at } \tilde{x}) \\
+            &\le f_0(\tilde{x}) \quad \text{(by the Monotonicity Trick from §2.2)}
+            \end{aligned}
+            $$
+            <p>Since this holds for <i>every</i> feasible $\tilde{x}$, it holds for the infimum of the right side: $g(\lambda, \nu) \le \inf \{f_0(\tilde{x})\} = p^\star$.</p>
+          </div>
+        </div>
+
+        <div class="intuition-box">
+          <h4>Game Theory Analogy</h4>
+          <p>Consider a zero-sum game between a Minimizer (Primal) and a Maximizer (Dual).
+          <br><b>Weak Duality</b> says: The best score the Minimizer can guarantee (knowing the Maximizer will play optimally against them) is always worse than or equal to the score the Maximizer can guarantee (moving first).
+          <br>$\max_\lambda \min_x L \le \min_x \max_\lambda L$.
+          <br>This is logically equivalent to saying "seeing your opponent's move first is an advantage."</p>
         </div>
 
         <h3>3.3 Examples of Dual Functions</h3>
+        <p>Calculating the dual function means solving an unconstrained minimization problem parameterized by $\lambda, \nu$. There are three main patterns:</p>
 
-        <div class="example">
-          <h4>1. Least Squares (Quadratic)</h4>
+        <div class="example-box">
+          <h4>Example 9.5: Least Squares (Quadratic)</h4>
           <p>Primal: $\min x^\top x$ subject to $Ax = b$.
           <br>Lagrangian: $L(x, \nu) = x^\top x + \nu^\top (Ax - b)$.
           <br>Minimize over $\mathbf{x}$: $\nabla_{\mathbf{x}} L = 2\mathbf{x} + A^\top \nu = 0 \implies \mathbf{x} = -A^\top \nu / 2$.
           <br>Substitute back:
-          $$ g(\nu) = L(-A^\top \nu / 2, \nu) = \frac{1}{4} \nu^\top A A^\top \nu + \nu^\top (A(-A^\top \nu / 2) - b) $$
-          $$ = \frac{1}{4} \|\nu^\top A\|^2 - \frac{1}{2} \|\nu^\top A\|^2 - \nu^\top b = -\frac{1}{4} \nu^\top A A^\top \nu - b^\top \nu $$
+          $$ g(\nu) = L(-A^\top \nu / 2, \nu) = -\frac{1}{4} \nu^\top A A^\top \nu - b^\top \nu $$
           This is a concave quadratic function of $\nu$.
           <br>Dual Problem: Maximize $g(\nu)$. Unconstrained quadratic maximization.</p>
         </div>
 
-        <div class="example">
-          <h4>2. Linear Program (Standard Form)</h4>
+        <div class="example-box">
+          <h4>Example 9.6: Linear Program (Standard Form)</h4>
           <p>Primal: $\min c^\top x$ s.t. $Ax = b, x \ge 0$.
-          <br>Constraints: $h(x) = Ax - b$, $f(x) = -x$.
           <br>Lagrangian: $L(x, \lambda, \nu) = c^\top x - \sum \lambda_i x_i + \nu^\top (Ax - b) = -b^\top \nu + (c + A^\top \nu - \lambda)^\top x$.
           <br>Dual function:
           $$ g(\lambda, \nu) = \inf_{x} L(x, \lambda, \nu) = \begin{cases} -b^\top \nu & \text{if } c + A^\top \nu - \lambda = 0 \\ -\infty & \text{otherwise} \end{cases} $$
           Dual Problem: Maximize $-b^\top \nu$ subject to $A^\top \nu + c = \lambda, \lambda \ge 0$.
-          <br>Eliminating $\lambda$: Maximize $-b^\top \nu$ subject to $A^\top \nu + c \ge 0$ (i.e., $A^\top (-\nu) \le c$).
+          <br>Eliminating $\lambda$: Maximize $-b^\top \nu$ subject to $A^\top \nu + c \ge 0$.
           <br>Usually written with $y = -\nu$: Maximize $b^\top y$ s.t. $A^\top y \le c$. Standard LP dual.</p>
         </div>
 
-        <div class="example">
-          <h4>3. Conjugate Functions</h4>
+        <div class="example-box">
+          <h4>Example 9.7: Conjugate Functions</h4>
           <p>Primal: $\min f(x)$ subject to $x = 0$ (constraint $x=0$).
           <br>Lagrangian: $L(x, \nu) = f(x) + \nu^\top x$.
           <br>Dual function: $g(\nu) = \inf_x (f(x) + \nu^\top x) = -\sup_x ((-\nu)^\top x - f(x)) = -f^*(-\nu)$.
@@ -273,47 +441,33 @@
         </div>
 
         <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
-          <iframe src="widgets/conjugate_function.html" width="100%" height="520" style="border:none; background:#0b0d12;"></iframe>
+          <iframe src="widgets/logsumexp_conjugate_widget.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        </div>
+
+        <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+            <iframe src="widgets/equality_dual_projection_2d.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
         </div>
       </section>
 
-      <section class="section-card" id="section-3">
-        <h2>4. The Dual Problem</h2>
+      <section class="section-card" id="section-4">
+        <h2>4. The Dual Problem and Strong Duality</h2>
 
-        <h3>4.1 Definition</h3>
-        <p>The <a href="#" class="definition-link">Lagrange dual problem</a> is to find the best lower bound on $p^*$:</p>
+        <h3>4.1 The Dual Problem</h3>
+        <p>The <a href="javascript:void(0)" class="definition-link">Lagrange dual problem</a> is to find the best lower bound on $p^*$:</p>
         <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
           <p style="margin: 0;">
             $
-            \begin{aligned}
-            \text{maximize} \quad & g(\lambda, \nu) \\
-            \text{subject to} \quad & \lambda \succeq 0
-            \end{aligned}
+        \begin{aligned}
+        \text{maximize} \quad & g(\lambda, \nu) \\
+        \text{subject to} \quad & \lambda \succeq 0
+        \end{aligned}
             $
           </p>
         </div>
-        <p>This is a <b>convex optimization problem</b> (concave maximization is equivalent to convex minimization), regardless of the primal's properties.</p>
+        <p>This is a <b>convex optimization problem</b>, regardless of the primal's properties.</p>
 
-        <h3>4.2 Weak Duality</h3>
-        <p>Let $d^*$ be the optimal value of the dual problem. The weak duality theorem states:</p>
-        $$ \boxed{ d^* \le p^* } $$
-        <p>This holds for <b>any</b> optimization problem. The difference $p^* - d^*$ is called the <b>duality gap</b>.</p>
-
-        <div class="insight">
-          <h4>Bridge to Algorithms: The Stopping Criterion</h4>
-          <p>The duality gap is the <b>universal speedometer</b> for optimization algorithms.
-          <br>If you have a feasible primal point $x$ and a feasible dual point $(\lambda, \nu)$, then:
-          $$ f_0(x) - g(\lambda, \nu) \ge p^* - d^* \ge 0 $$
-          The quantity $f_0(x) - g(\lambda, \nu)$ is an upper bound on the suboptimality $f_0(x) - p^*$.
-          <br><b>Algorithm Strategy:</b> Primal-dual algorithms (like Interior Point Methods) maintain feasible $x$ and $(\lambda, \nu)$ and iterate until the gap drops below a tolerance $\epsilon$. This provides a <b>certifiable guarantee</b> of near-optimality.</p>
-        </div>
-
-        <div style="margin: 24px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
-          <iframe src="widgets/primal_dual_1d.html" width="100%" height="520" style="border:none; background:#0b0d12;"></iframe>
-        </div>
-
-        <div class="example">
-            <h4>Example: Non-Convex Problem with Duality Gap</h4>
+        <div class="example-box">
+            <h4>Example 9.2: Non-Convex Problem with Duality Gap</h4>
             <p>We illustrate the duality gap with a simple discrete optimization problem where the feasible set is not convex.</p>
             <p><b>Primal Problem:</b>
             $$ \min x \quad \text{s.t.} \quad 2x = 1, \ x \in \{0, 1\} $$
@@ -326,15 +480,17 @@
             <p><b>Dual Function:</b>
             The dual function minimizes the Lagrangian over the domain $D=\{0, 1\}$:
             $$ g(\nu) = \inf_{x \in \{0, 1\}} ((1-2\nu)x + \nu) = \min((1-2\nu)(0) + \nu, (1-2\nu)(1) + \nu) = \min(\nu, 1-\nu) $$
-            </p>
+          </p>
 
             <p><b>Dual Problem:</b>
             Maximize $g(\nu) = \min(\nu, 1-\nu)$. The maximum occurs at $\nu = 0.5$, yielding $d^* = 0.5$.</p>
 
-            <p><b>Result:</b> $p^* - d^* = \infty - 0.5 = \infty$. The duality gap is infinite, demonstrating that strong duality can fail for non-convex problems.</p>
+            <p><b>Result:</b> $p^* - d^* = \infty - 0.5 = \infty$. The duality gap is infinite.</p>
         </div>
 
-        <h3>4.3 Strong Duality and Slater's Condition</h3>
+        <img src="assets/duality_gap_convergence.gif" alt="Duality Gap Convergence" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+
+        <h3>4.2 Strong Duality and Slater's Condition</h3>
         <p>Strong duality means $d^* = p^*$ (zero duality gap). It does not hold generally but usually holds for convex problems under mild conditions.</p>
 
         <div class="theorem-box">
@@ -343,566 +499,327 @@
           $$ \min f_0(x) \quad \text{s.t.} \quad f_i(x) \le 0, \quad Ax = b $$
           If there exists a point $x \in \mathrm{relint}(\mathcal{D})$ such that:
           $$ f_i(x) < 0, \quad i=1,\dots,m, \quad Ax = b $$
-          (strictly feasible for non-affine inequalities), then <b>strong duality holds</b> ($d^* = p^*$) and the dual optimal value is attained (if $p^* > -\infty$).</p>
+          (strictly feasible for non-affine inequalities), then <b>strong duality holds</b> ($d^* = p^*$) and the dual optimal value is attained (if $p^* > -\infty$).
+          <br><b>Note on Relative Interior:</b> We require $x \in \mathrm{relint}(\mathcal{D})$ rather than the interior to handle equality constraints. For example, if $Ax=b$, the feasible set has empty interior in $\mathbb{R}^n$, but may have a non-empty relative interior within the affine subspace.</p>
+        </div>
+
+        <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+            <iframe src="widgets/slater_failure_dual_attainment.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
         </div>
 
         <div class="proof-box">
           <h4>Geometric Proof via Separation</h4>
-          <p>This proof constructs the dual variables as the coefficients of a separating hyperplane in the space of (constraints, objective).</p>
-          <div class="proof-step">
-            <strong>Step 1: The Set of Achievable Values $\mathcal{A}$.</strong>
-            Consider the set of triplets $(u, v, t)$ that are "worse" than some feasible point $\mathbf{x}$:
-            $$ \mathcal{A} = \{ (u, v, t) \mid \exists x \in \mathcal{D}, f_i(x) \le u_i, h_j(x) = v_j, f_0(x) \le t \} $$
-            This set is convex (it's the projection of the epigraph of the problem).
-          </div>
-          <div class="proof-step">
-            <strong>Step 2: Separation.</strong>
-            The point $(0, 0, p^*)$ is on the boundary of $\mathcal{A}$. The set $\mathcal{A}$ does not contain any point with $u \le 0, v=0, t < p^*$.
-            By the <a href="../03-convex-sets-geometry/index.html#section-3">Separating Hyperplane Theorem</a>, there exists a non-zero vector $(\lambda, \nu, \mu)$ such that for all $(u, v, t) \in \mathcal{A}$:
-            $$ \lambda^\top u + \nu^\top v + \mu t \ge \lambda^\top 0 + \nu^\top 0 + \mu p^* = \mu p^* $$
-            Analyzing directions $u \to \infty$ and $t \to \infty$ implies $\lambda \succeq 0$ and $\mu \ge 0$.
-          </div>
-          <div class="proof-step">
-            <strong>Step 3: Slater's Condition implies Non-Verticality ($\mu > 0$).</strong>
-            Suppose $\mu = 0$. The inequality becomes $\sum \lambda_i f_i(\mathbf{x}) + \sum \nu_j h_j(\mathbf{x}) \ge 0$ for all $\mathbf{x}$.
-            Applying this to the Slater point $\tilde{x}$ (where $f_i(\tilde{x}) < 0$):
-            $$ \sum \lambda_i \underbrace{f_i(\tilde{x})}_{< 0} + 0 \ge 0 $$
-            Since $\lambda_i \ge 0$, this forces $\lambda = 0$.
-            If $\lambda=0, \mu=0$, then $\nu^\top (A\mathbf{x}-\mathbf{b}) \ge 0$ for all $\mathbf{x}$, which implies $A^\top \nu = 0$. If $A$ is full rank, $\nu=0$.
-            This contradicts $(\lambda, \nu, \mu) \ne 0$. Thus $\mu > 0$.
-          </div>
-          <div class="proof-step">
-            <strong>Step 4: Recovering Strong Duality.</strong>
-            Divide the separation inequality by $\mu$. Let $\tilde{\lambda} = \lambda/\mu, \tilde{\nu} = \nu/\mu$.
-            $$ f_0(x) + \sum \tilde{\lambda}_i f_i(x) + \sum \tilde{\nu}_j h_j(x) \ge p^* \quad \forall x \in \mathcal{D} $$
-            Taking the infimum over $\mathbf{x}$, we get $g(\tilde{\lambda}, \tilde{\nu}) \ge p^*$.
-            Thus the dual optimal value $d^*$ is at least $p^*$. Since $d^* \le p^*$ always (weak duality), we conclude $d^* = p^*$.
-          </div>
+          <p>The proof relies on constructing a separating hyperplane for the set of achievable constraint and objective values in $\mathbb{R}^{m+p+1}$. The normal vector to this hyperplane yields the dual multipliers. Slater's condition ensures this hyperplane is not vertical, allowing us to recover a finite Lagrange multiplier. For the step-by-step geometric construction, see <a href="#section-appendix">Appendix A.1</a>.</p>
         </div>
       </section>
 
-      <section class="section-card" id="section-4">
-        <h2>5. KKT Conditions</h2>
+      <section class="section-card" id="section-5">
+        <h2>5. KKT Conditions: Optimality as Equilibrium</h2>
 
         <p>The Karush-Kuhn-Tucker (KKT) conditions provide a unified framework for optimality. For convex problems, they are necessary and sufficient.</p>
 
         <div class="theorem-box">
           <h4>Theorem (KKT Conditions)</h4>
           <p>Given a convex problem with differentiable functions that satisfies Slater's condition. $x^*$ and $(\lambda^*, \nu^*)$ are primal and dual optimal <b>if and only if</b>:</p>
-          <ol>
+        <ol>
             <li><b>Primal Feasibility:</b> $f_i(x^*) \le 0$, $h_j(x^*) = 0$.</li>
             <li><b>Dual Feasibility:</b> $\lambda^* \succeq 0$.</li>
             <li><b>Complementary Slackness:</b> $\lambda_i^* f_i(x^*) = 0$ for all $i$.</li>
-            <li><b>Stationarity (Lagrangian Gradient):</b> $\nabla_x L(x^*, \lambda^*, \nu^*) = 0$:
+            <li><b>Stationarity (Lagrangian Gradient):</b> $\nabla_x \mathcal{L}(x^*, \lambda^*, \nu^*) = 0$:
               $$ \nabla f_0(x^*) + \sum \lambda_i^* \nabla f_i(x^*) + \sum \nu_j^* \nabla h_j(x^*) = 0 $$
             </li>
-          </ol>
-        </div>
-
-        <div class="insight">
-          <h4>Geometric Interpretation via Normal Cones</h4>
-          <p>The stationarity condition $0 \in \nabla f_0(x^*) + \sum \lambda_i \nabla f_i(x^*) + \sum \nu_j \nabla h_j(x^*)$ has a deep geometric meaning:
-          $$ -\nabla f_0(x^*) \in N_{\mathcal{F}}(x^*) $$
-          The negative gradient of the objective must lie in the <b>normal cone</b> of the feasible set at the optimal point. KKT simply expresses this normal vector as a linear combination of constraint gradients, provided a constraint qualification (like Slater's) holds.</p>
+        </ol>
         </div>
 
         <div class="insight">
           <h4>The Grand Unification: KKT as the Algorithm's Goal</h4>
           <p>The entire journey from Lagrangian $\to$ Dual Function $\to$ Dual Problem culminates here. The KKT conditions are the <b>necessary and sufficient conditions</b> for optimality in convex problems. This means solving an optimization problem is equivalent to solving the KKT system of equations.</p>
-          <p>Most algorithms are just different ways of hunting for a KKT point:</p>
-          <ul>
-            <li><b>Gradient Descent</b> hunts for Stationarity ($\nabla f_0 = 0$) in unconstrained problems.</li>
-            <li><b>Simplex Method</b> maintains Stationarity and Feasibility while fixing Complementary Slackness, iteratively improving the objective.</li>
-            <li><b>Interior-Point Methods</b> attack Complementary Slackness ($\lambda_i f_i(x) = 0$) directly. They replace the "hard zero" with a "soft target" $\lambda_i f_i(x) = -1/t$ (Central Path) and drive $t \to \infty$. This smooths the KKT system into something Newton's method can solve.</li>
-          </ul>
         </div>
+
+        <h3>5.2 Algorithms: Solving via Duality</h3>
+        <p>Why do we care about KKT conditions? Because they are the blueprint for modern solvers.</p>
+        <p><b>1. Primal-Dual Interior-Point Methods:</b>
+        <br>Solvers like CVXPY (using ECOS or SCS) solve the <b>Primal</b> and <b>Dual</b> problems simultaneously. They maintain a primal point $x$ and dual points $(\lambda, \nu)$ and try to satisfy the KKT conditions.
+        <br>Specifically, they relax the <b>Complementary Slackness</b> condition:
+        $$ \lambda_i f_i(x) = -1/t $$
+        This defines the "Central Path". As $t \to \infty$, the solution converges to the true KKT point.</p>
+
+        <p><b>2. The Duality Gap as a Stopping Criterion:</b>
+        <br>How does a solver know when to stop? It computes the duality gap:
+        $$ \text{Gap} = f_0(x) - g(\lambda, \nu) $$
+        If the gap is $\le \epsilon$, we are guaranteed to be $\epsilon$-close to the global optimum. No other method gives this <b>certificate of optimality</b>.</p>
 
         <div class="proof-box">
           <h4>Derivation from Strong Duality</h4>
-          <p>Assume strong duality holds ($p^* = d^*$) and let $x^*$ and $(\lambda^*, \nu^*)$ be primal and dual optimal.</p>
-          <div class="proof-step">
-            <strong>The Duality Sandwich:</strong>
-            We construct a chain of inequalities starting from the optimal dual value and ending at the optimal primal value.
-            $$
-            \begin{aligned}
-            d^* &= g(\lambda^*, \nu^*) \quad \text{(Definition of Dual Optimal)} \\
-            &= \inf_x \left( f_0(x) + \sum \lambda_i^* f_i(x) + \sum \nu_j^* h_j(x) \right) \quad \text{(Definition of Dual Function)} \\
-            &\le f_0(x^*) + \sum \lambda_i^* f_i(x^*) + \sum \nu_j^* h_j(x^*) \quad \text{(Infimum is } \le \text{ value at } x^*) \\
-            &\le f_0(x^*) \quad \text{(Since } \lambda^* \ge 0 \text{ and } f_i(x^*) \le 0 \text{, the sum is } \le 0) \\
-            &= p^* \quad \text{(Definition of Primal Optimal)}
-            \end{aligned}
-            $$
-            Because Strong Duality holds ($d^* = p^*$), the start and end of this chain are equal. This forces <b>every inequality in the middle to be an equality</b>.
-          </div>
-          <div class="proof-step">
-            <strong>Conclusion 1: Stationarity.</strong>
-            The inequality $\inf_x L(x, \lambda^*, \nu^*) \le L(x^*, \lambda^*, \nu^*)$ becomes an equality.
-            This implies that $\mathbf{x}^*$ is a global minimizer of the Lagrangian function $L(\mathbf{x}, \lambda^*, \nu^*)$ with respect to $\mathbf{x}$.
-            If the functions are differentiable, the gradient at a global minimizer (of an unconstrained problem) must be zero:
-            $$ \nabla_x L(x^*, \lambda^*, \nu^*) = 0 $$
-          </div>
-          <div class="proof-step">
-            <strong>Conclusion 2: Complementary Slackness.</strong>
-            The inequality $L(x^*, \lambda^*, \nu^*) \le f_0(x^*)$ is also an equality. This means:
-            $$ \sum_{i=1}^m \lambda_i^* f_i(x^*) = 0 $$
-            Since every term $\lambda_i^* f_i(x^*)$ is non-positive (product of $\ge 0$ and $\le 0$), the sum can only be zero if <b>every single term is zero</b>.
-            $$ \lambda_i^* f_i(x^*) = 0, \quad \forall i $$
-          </div>
+          <p>If $p^*=d^*$, the "duality gap" vanishes. We can write a chain of inequalities $d^* \le \dots \le p^*$ where every step must be an equality. This forces two conditions: the Lagrangian gradient must vanish at the optimum (stationarity), and the penalty terms must be zero (complementary slackness). For the full "Duality Sandwich" derivation, see <a href="#section-appendix">Appendix A.2</a>.</p>
         </div>
 
-        <div class="example">
-          <h4>Application: Water-Filling (Channel Capacity)</h4>
+        <img src="assets/duality_kkt_2d_fast.gif" alt="KKT Geometry" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+        <img src="assets/duality_comp_slack_switch.gif" alt="Complementary Slackness Switch" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+
+        <div class="insight">
+          <h4>Geometric Interpretation via Normal Cones</h4>
+          <p>The stationarity condition $0 \in \nabla f_0(x^*) + \sum \lambda_i \nabla f_i(x^*) + \sum \nu_j \nabla h_j(x^*)$ has a deep geometric meaning:
+          $$ -\nabla f_0(x^*) \in N_{\mathcal{F}}(x^*) $$
+          The negative gradient of the objective (the "gravity" pulling the ball downhill) must be balanced by the reaction forces from the active constraints. The vector $\sum \lambda_i \nabla f_i(x^*)$ represents the normal force exerted by the "walls" of the feasible set. Optimality is simply <b>static equilibrium</b>: Net Force = 0.</p>
+        </div>
+
+        <div class="example-box">
+          <h4>Example 9.3: Water-Filling (Channel Capacity)</h4>
           <p>Problem: $\min -\sum \log(\alpha_i + x_i)$ subject to $x \ge 0, \sum x_i = 1$.
           <br>Lagrangian: $L = -\sum \log(\alpha_i + x_i) - \sum \lambda_i x_i + \nu (\sum x_i - 1)$.
           <br>Stationarity: $\frac{-1}{\alpha_i + x_i} - \lambda_i + \nu = 0 \implies \alpha_i + x_i = \frac{1}{\nu - \lambda_i}$.
           <br>Complementary Slackness: $\lambda_i x_i = 0$.
           <ul>
             <li>If $x_i > 0$, then $\lambda_i = 0 \implies \alpha_i + x_i = 1/\nu$.</li>
-            <li>If $x_i = 0$, then $\alpha_i = 1/(\nu-\lambda_i)$. Since $\lambda_i \ge 0$, $\nu - \lambda_i \le \nu$, so $1/(\nu-\lambda_i) \ge 1/\nu$. Thus $\alpha_i \ge 1/\nu$.</li>
+            <li>If $x_i = 0$, then $\alpha_i = 1/(\nu-\lambda_i)$. Thus $\alpha_i \ge 1/\nu$.</li>
           </ul>
           Result: $x_i = \max(0, 1/\nu - \alpha_i)$. This is "water-filling" on the levels $\alpha_i$. We solve for $\nu$ such that $\sum x_i = 1$.</p>
         </div>
+
+        <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+          <iframe src="widgets/kkt_vector_balance.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        </div>
       </section>
 
-      <section class="section-card" id="section-5">
+      <section class="section-card" id="section-6">
         <h2>6. Perturbation and Sensitivity Analysis</h2>
 
         <p>Duality provides powerful insights into how the optimal value changes when constraints are perturbed.</p>
 
         <h3>6.1 The Value Function (Perturbation Function)</h3>
-        <p>Consider the perturbed primal problem with optimal value $p^*(u, v)$:</p>
+        <p>We define the optimal value function $p^*(u, v)$ as the minimum cost achievable when the constraints are relaxed by amounts $u$ and $v$:</p>
         $$
         \begin{aligned}
-        \min \quad & f_0(x) \\
+        p^*(u, v) = \inf_x \quad & f_0(x) \\
         \text{s.t.} \quad & f_i(x) \le u_i, \quad i=1\dots m \\
         & h_j(x) = v_j, \quad j=1\dots p
         \end{aligned}
         $$
-        <p>Here $u \in \mathbb{R}^m$ relaxes the inequalities, and $v \in \mathbb{R}^p$ shifts the equalities. The original optimal value is $p^*(0, 0)$.
-        <br><b>Domain Honesty:</b> This is an extended-real function $p^*: \mathbb{R}^{m+p} \to \mathbb{R} \cup \{+\infty, -\infty\}$. If perturbations make the problem infeasible, $p^*(u, v) = +\infty$.</p>
+        <p><b>Interpretation:</b> If $u_i > 0$, we have loosened the $i$-th constraint (making it easier to satisfy). If $u_i < 0$, we have tightened it. The function $p^*(u, v)$ maps "resource availability" to "optimal cost".</p>
 
         <h3>6.2 Convexity of the Value Function</h3>
         <p>If the original problem is convex (convex $f_0, f_i$, affine $h_j$), then $p^*(u, v)$ is a <b>convex function</b> of $(u, v)$.</p>
-        <div class="proof-box">
-          <h4>Proof: Epigraph as Projection</h4>
-          <p>The epigraph of $p^*$ is defined as $\text{epi } p^* = \{(u, v, t) \mid p^*(u, v) \le t\}$.
-          <br>By definition of the infimum, $p^*(u, v) \le t$ if and only if there exists some $\mathbf{x}$ such that:
-          $$ f_0(x) \le t, \quad f_i(x) \le u_i, \quad Ax - b = v $$
-          Thus, the epigraph is the <b>projection</b> onto $(u, v, t)$ of the set:
-          $$ \mathcal{S} = \{(x, u, v, t) \mid f_0(x) \le t, \ f_i(x) \le u_i, \ Ax - b = v\} $$
-          Since $f_i$ are convex, the inequalities define convex sets. The equality is affine. Thus $\mathcal{S}$ is a convex set.
-          <br>Since the projection of a convex set is convex, $\text{epi } p^*$ is convex. Therefore $p^*(u, v)$ is a convex function.</p>
-        </div>
 
         <h3>6.3 Global Inequality (Subgradient Interpretation)</h3>
-        <p>We derive a global lower bound on the value function using the dual function of the perturbed problem.</p>
-        <div class="proof-box">
-          <h4>Derivation via Perturbed Lagrangian</h4>
-          <div class="proof-step">
-            <strong>Step 1: Perturbed Lagrangian.</strong>
-            $$ L(x, \lambda, \nu; u, v) = f_0(x) + \sum \lambda_i (f_i(x) - u_i) + \sum \nu_j (h_j(x) - v_j) $$
-            $$ = L(x, \lambda, \nu) - \lambda^\top u - \nu^\top v $$
-          </div>
-          <div class="proof-step">
-            <strong>Step 2: Perturbed Dual Function.</strong>
-            Taking the infimum over $\mathbf{x}$:
-            $$ g(\lambda, \nu; u, v) = g(\lambda, \nu) - \lambda^\top u - \nu^\top v $$
-          </div>
-          <div class="proof-step">
-            <strong>Step 3: Weak Duality.</strong>
-            For any dual feasible $(\lambda, \nu)$ ($\lambda \ge 0$), weak duality applies to the perturbed problem:
-            $$ p^*(u, v) \ge g(\lambda, \nu; u, v) = g(\lambda, \nu) - \lambda^\top u - \nu^\top v $$
-          </div>
-          <div class="proof-step">
-            <strong>Step 4: Strong Duality.</strong>
-            If strong duality holds for the original problem at $u=0, v=0$, then $p^*(0, 0) = g(\lambda^*, \nu^*)$.
-            Substituting the optimal dual variables into the inequality:
-            $$ p^*(u, v) \ge p^*(0, 0) - \lambda^{*\top} u - \nu^{*\top} v $$
-          </div>
-        </div>
-
         <div class="theorem-box">
           <h4>Theorem: Optimal Multipliers as Subgradients</h4>
-          <p>The inequality derived above is exactly the definition of a subgradient for the convex function $p^*(u, v)$ at $(0, 0)$. Thus:</p>
-          $$ \boxed{ (-\lambda^*, -\nu^*) \in \partial p^*(0, 0) } $$
-          <p><b>Shadow Price Interpretation:</b>
-          <ul>
-            <li>Since $p^*(u, v)$ is convex, a subgradient gives a global lower bound.</li>
-            <li>$\lambda_i^* \ge 0$. Relaxing constraint $i$ ($u_i > 0$) lowers the optimal value. $\lambda_i^*$ is the rate of this improvement.</li>
-            <li>If $p^*$ is differentiable, then $\frac{\partial p^*}{\partial u_i} = -\lambda_i^*$ and $\frac{\partial p^*}{\partial v_j} = -\nu_j^*$. The Lagrange multipliers are exactly the <strong>sensitivity</strong> of the optimal value to constraint perturbations.</li>
-          </ul>
-          </p>
+          <p>The optimal dual variables act as negative subgradients of the perturbed optimal value function $p^*(u,v)$. Specifically, the inequality $p^*(u, v) \ge p^*(0, 0) - \lambda^{*\top} u - \nu^{*\top} v$ holds globally for convex problems. This means the dual variables provide a guaranteed bound on how much the objective can improve if constraints are relaxed. For the subgradient derivation, see <a href="#section-appendix">Appendix A.3</a>.</p>
+
+          <div class="example-box">
+            <h4>Example 9.4: Resource Limits</h4>
+            <p>Maximize Profit $c^\top x$ subject to Resource Limit $Ax \le b$.
+            <br>Dual variable $\lambda_i^*$ corresponds to the resource constraint $a_i^\top x \le b_i$.
+            <br><b>Interpretation:</b> $\lambda_i^*$ is the <b>marginal value</b> of resource $i$. If you could buy $\epsilon$ more units of resource $i$, your profit would increase by $\lambda_i^* \epsilon$.
+            <br>This tells you exactly how much you should be willing to pay for extra resources. If the market price is $<\lambda_i^*$, buy more!</p>
+          </div>
         </div>
 
         <h3>6.4 Local Sensitivity</h3>
         <p>If $p^*(u, v)$ is differentiable at $(0, 0)$, then:</p>
         $$ \frac{\partial p^*(0, 0)}{\partial u_i} = -\lambda_i^*, \quad \frac{\partial p^*(0, 0)}{\partial v_j} = -\nu_j^* $$
         <p>Relaxing constraint $i$ ($u_i > 0$) improves the objective by approximately $\lambda_i^* u_i$. Tightening it ($u_i < 0$) worsens it.</p>
-      </section>
 
-      <section class="section-card" id="section-6">
-        <h2>7. Examples of Dual Problems</h2>
-
-        <h3>7.1 Linear Programming</h3>
-        <p>Primal: $\min c^\top x$ s.t. $Ax \le b, x \ge 0$.
-        <br>Dual: $\max -b^\top \lambda$ s.t. $A^\top \lambda + c \ge 0, \lambda \ge 0$. (See Sec 2.3).</p>
-
-        <h3>7.2 Quadratic Programming</h3>
-        <p>Primal: $\min \frac{1}{2}x^\top P x + q^\top x$ s.t. $Ax \le b$. ($P \succ 0$).
-        <br>Lagrangian: $L(x, \lambda) = \frac{1}{2}x^\top P x + q^\top x + \lambda^\top (Ax - b)$.
-        <br>Minimize over $\mathbf{x}$: $P\mathbf{x} + \mathbf{q} + A^\top \lambda = 0 \implies \mathbf{x} = -P^{-1}(\mathbf{q} + A^\top \lambda)$.
-        <br>Dual Function (after algebra):
-        $$ g(\lambda) = -\frac{1}{2} \lambda^\top (A P^{-1} A^\top) \lambda - (b + A P^{-1} q)^\top \lambda - \frac{1}{2} q^\top P^{-1} q $$
-        This is a concave quadratic maximization (since $A P^{-1} A^\top \succeq 0$).</p>
-
-      <figure class="animation-figure">
-        <div class="animation-container">
-          <img src="assets/supporting_hyperplanes_l1_linf_three_panels.gif" alt="Dual Norm Geometry Animation" loading="lazy">
-        </div>
-        <figcaption><i>Animation:</i> Supporting hyperplanes $u^\top x = \|u\|_*$ for the $\ell_1$ and $\ell_\infty$ balls. The dual norm determines how far the hyperplane can be pushed before touching the ball.</figcaption>
-      </figure>
-
-        <h3>7.3 Semidefinite Programming</h3>
-        <p>Primal: $\min \mathrm{tr}(CX)$ s.t. $\mathrm{tr}(A_i X) = b_i, X \succeq 0$.
-        <br>We derive the dual using the generalized Lagrangian with matrix inner product.
-        <br>Lagrangian: $L(X, \nu) = \mathrm{tr}(CX) + \sum \nu_i (b_i - \mathrm{tr}(A_i X))$. We minimize this over the cone $X \succeq 0$.
-        <br>Grouping terms by $X$: $L(X, \nu) = \sum \nu_i b_i + \mathrm{tr}( (C - \sum \nu_i A_i) X )$.
-        <br>The infimum of $\mathrm{tr}(MX)$ over $X \succeq 0$ is $-\infty$ unless $M \succeq 0$ (otherwise we can align $X$ with a negative eigenvector). If $M \succeq 0$, the infimum is 0.
-        <br>Thus, the dual function is finite only if $C - \sum \nu_i A_i \succeq 0$.
-        <br>Dual:
-        $$
-        \begin{aligned}
-        \text{maximize} \quad & b^\top \nu \\
-        \text{subject to} \quad & \sum_{i=1}^m \nu_i A_i \preceq C
-        \end{aligned}
-        $$
-        This is another SDP.</p>
+        <img src="assets/duality_sensitivity_supporting_line_fast.gif" alt="Sensitivity Analysis" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
 
         <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
-          <iframe src="widgets/psd_cone_2x2.html" width="100%" height="520" style="border:none; background:#0b0d12;"></iframe>
+          <iframe src="widgets/value_function_support.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
         </div>
+
+        <h3>6.5 Certificates of Infeasibility</h3>
+        <p>Duality can also prove that a problem is infeasible (primal) or unbounded below.</p>
+        <div class="insight">
+          <h4>The Core Pattern: Dual Rays</h4>
+          <p>If the primal problem is infeasible, the dual problem is typically unbounded. We can find a "dual ray" (direction) along which the dual objective goes to $+\infty$.
+          <br><b>Farkas' Lemma:</b> The system $Ax \le b$ is infeasible if and only if there exists $y \ge 0$ such that $A^\top y = 0$ and $b^\top y < 0$.
+          <br>This vector $y$ is a <b>certificate of infeasibility</b>.</p>
+        </div>
+        <img src="assets/duality_farkas_xy_infeasible.gif" alt="Farkas Certificate" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
       </section>
 
       <section class="section-card" id="section-7">
-        <h2>8. Generalized Inequalities and Conic Duality</h2>
+        <h2>7. Examples of Dual Problems</h2>
 
         <div class="insight">
-          <h4>Why Conic Duality Matters</h4>
-          <p>The componentwise inequality $x \le 0$ (meaning $x \in -\mathbb{R}_+^n$) is just one special case of a <b>generalized inequality</b> $x \preceq_K 0$ (meaning $x \in -K$) where $K$ is a proper cone. Conic duality theory shows that <b>all convex optimization problems</b>—linear, quadratic, second-order cone, semidefinite, and beyond—are instances of the same unified framework. This unification yields:</p>
+          <h4>Micro-Toolbox for Deriving Duals</h4>
+          <p>Before diving into specific problems, keep these three tools handy. They handle 90% of the derivations.</p>
           <ul>
-            <li>A single duality theorem that covers LP, SOCP, and SDP</li>
-            <li>Elegant complementary slackness conditions via inner products</li>
-            <li>Efficient interior-point methods that exploit cone geometry</li>
+            <li><b>Lemma A1 (Linear Term):</b> $\inf_x a^\top x = 0$ if $a=0$, else $-\infty$.
+            <br><i>Use:</i> Generates equality constraints ($A^\top \nu + c = 0$).</li>
+            <li><b>Lemma A2 (Quadratic Min):</b> $\inf_x (\frac{1}{2}x^\top P x + q^\top x) = -\frac{1}{2}q^\top P^{-1} q$ (if $P \succ 0$).
+            <br><i>Use:</i> Handles QP terms.</li>
+            <li><b>Lemma A3 (Conjugate of Norm):</b> $\sup_x (y^\top x - \|x\|) = 0$ if $\|y\|_* \le 1$, else $\infty$.
+            <br><i>Use:</i> Generates dual norm constraints.</li>
           </ul>
         </div>
 
-        <h3>8.1 Proper Cones and Dual Cones: A Quick Review</h3>
-        <p>Recall from Lecture 04 that a <b>proper cone</b> $K \subseteq \mathbb{R}^n$ is a closed, convex, pointed cone with nonempty interior. The <b>dual cone</b> is:
-        $$ K^* = \{ y \mid x^\top y \ge 0 \text{ for all } x \in K \} $$
-        The dual cone encodes which directions have nonnegative inner product with all elements of $K$.</p>
+        <h3>7.1 Linear Programming (Standard Inequality Form)</h3>
+        <p><b>Primal:</b> $\min c^\top x$ subject to $Ax \le b$.
+        <br><b>Dual:</b> $\max -b^\top \lambda$ subject to $A^\top \lambda + c = 0, \lambda \ge 0$.
+        <br><b>Derivation:</b> The Lagrangian is linear in $x$. Minimizing it requires the gradient $c + A^\top \lambda$ to vanish, otherwise the value is $-\infty$. If the gradient vanishes, the value is $-b^\top \lambda$.</p>
 
-        <div class="example-box">
-          <h4>Standard Proper Cones and Their Duals</h4>
-          <ul>
-            <li><b>Nonnegative Orthant:</b> $\mathbb{R}_+^n = \{x \mid x_i \ge 0\}$. Self-dual: $(\mathbb{R}_+^n)^* = \mathbb{R}_+^n$.</li>
-            <li><b>Second-Order Cone (Lorentz Cone):</b> $\mathcal{Q}^n = \{(t, x) \in \mathbb{R} \times \mathbb{R}^{n-1} \mid \|x\|_2 \le t\}$. Self-dual: $(\mathcal{Q}^n)^* = \mathcal{Q}^n$.</li>
-            <li><b>Positive Semidefinite Cone:</b> $\mathbb{S}_+^n = \{X \in \mathbb{S}^n \mid X \succeq 0\}$. Self-dual: $(\mathbb{S}_+^n)^* = \mathbb{S}_+^n$ (under trace inner product).</li>
-          </ul>
+        <h3>7.2 Quadratic Programming</h3>
+        <p><b>Primal:</b> $\min \frac{1}{2}x^\top P x + q^\top x$ subject to $Ax \le b$ ($P \succ 0$).
+        <br><b>Dual:</b> $\max_{\lambda \ge 0} -\frac{1}{2}(q + A^\top \lambda)^\top P^{-1} (q + A^\top \lambda) - b^\top \lambda$.
+        <br><b>Derivation:</b> The Lagrangian is a strictly convex quadratic in $x$. The minimum is found by setting the gradient $Px + q + A^\top \lambda = 0$ and substituting back.</p>
+
+        <figure class="animation-figure">
+          <div class="animation-container">
+            <img src="assets/supporting_hyperplanes_l1_linf_three_panels.gif" alt="Dual Norm Geometry Animation" loading="lazy" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+          </div>
+          <figcaption><i>Animation:</i> Supporting hyperplanes $u^\top x = \|u\|_*$ for the $\ell_1$ and $\ell_\infty$ balls. The dual norm determines how far the hyperplane can be pushed before touching the ball.</figcaption>
+        </figure>
+
+        <h3>7.3 Semidefinite Programming</h3>
+        <p><b>Primal:</b> $\min \mathrm{tr}(CX)$ subject to $\mathrm{tr}(A_i X) = b_i$, $X \succeq 0$.
+        <br><b>Dual:</b> $\max b^\top \nu$ subject to $\sum \nu_i A_i \preceq C$.
+        <br><b>Derivation:</b> The Lagrangian term $\mathrm{tr}((C - \sum \nu_i A_i - S)X)$ must vanish for the infimum to be finite, implying the dual slack $S = C - \sum \nu_i A_i$ must be PSD.</p>
+
+        <h3>7.4 Problem 1: Least Squares (Residual Form)</h3>
+        <p><b>Primal:</b> $\min \frac{1}{2} \|Ax - b\|_2^2$.
+        <br><i>Strategy:</i> Introduce a new variable $y = Ax - b$ to decouple the norm from the matrix.</p>
+        <div class="solution-box">
+          <h4>Derivation</h4>
+          <div class="proof-step">
+            <strong>Step 1: Reformulate.</strong>
+            $$ \min_{x,y} \frac{1}{2}\|y\|_2^2 \quad \text{s.t.} \quad y = Ax - b $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Lagrangian.</strong>
+            $$ L(x, y, \nu) = \frac{1}{2}\|y\|^2 + \nu^\top (Ax - b - y) = (\frac{1}{2}\|y\|^2 - \nu^\top y) + (A^\top \nu)^\top x - b^\top \nu $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Minimize over $x$.</strong>
+            Requires $A^\top \nu = 0$ (otherwise $-\infty$).
+          </div>
+          <div class="proof-step">
+            <strong>Step 4: Minimize over $y$.</strong>
+            $\inf_y (\frac{1}{2}\|y\|^2 - \nu^\top y)$. Gradient: $y - \nu = 0 \implies y = \nu$.
+            Value: $\frac{1}{2}\|\nu\|^2 - \|\nu\|^2 = -\frac{1}{2}\|\nu\|^2$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 5: Dual Problem.</strong>
+            $$ \max_\nu \ -\frac{1}{2}\|\nu\|^2 - b^\top \nu \quad \text{s.t.} \quad A^\top \nu = 0 $$
+          </div>
         </div>
 
-        <h3>8.2 The Generalized Lagrangian</h3>
-        <p>Consider the primal problem with generalized inequality constraints:
-        $$
-        \begin{aligned}
-        \text{minimize} \quad & f_0(x) \\
-        \text{subject to} \quad & f_i(x) \preceq_{K_i} 0, \quad i=1,\ldots,m \\
-        & h_j(x) = 0, \quad j=1,\ldots,p
-        \end{aligned}
-        $$
-        where $f_i: \mathbb{R}^n \to \mathbb{R}^{k_i}$ and $K_i \subseteq \mathbb{R}^{k_i}$ is a proper cone.</p>
-
-        <p>The <b>generalized Lagrangian</b> replaces componentwise products with inner products:
-        $$ L(x, \lambda, \nu) = f_0(x) + \sum_{i=1}^m \lambda_i^\top f_i(x) + \sum_{j=1}^p \nu_j h_j(x) $$
-        where $\lambda_i \in K_i^*$ (the dual cone) ensures $\lambda_i^\top f_i(x) \le 0$ when $f_i(x) \preceq_{K_i} 0$.</p>
-
-        <div class="theorem-box">
-          <h4>Conic Duality: Dual Variables Live in the Dual Cone</h4>
-          <p>For the Lagrangian to satisfy weak duality, we require $\lambda_i \in K_i^*$. This generalizes the constraint $\lambda_i \ge 0$ for componentwise inequalities:
-          <ul>
-            <li>If $K = \mathbb{R}_+$, then $\lambda \in K^* = \mathbb{R}_+$ means $\lambda \ge 0$ (standard LP).</li>
-            <li>If $K = \mathcal{Q}^n$, then $\lambda \in K^* = \mathcal{Q}^n$ (SOCP).</li>
-            <li>If $K = \mathbb{S}_+^n$, then $\lambda \in K^* = \mathbb{S}_+^n$ means $\lambda \succeq 0$ (SDP).</li>
-          </ul>
-          </p>
+        <h3>7.5 Problem 2: Ridge Regression</h3>
+        <p><b>Primal:</b> $\min \frac{1}{2}\|Ax - b\|_2^2 + \frac{\lambda}{2}\|x\|_2^2$.
+        <br><i>Strategy:</i> Again, let $y = Ax - b$. The penalty term stays with $x$.</p>
+        <div class="solution-box">
+          <h4>Derivation</h4>
+          <div class="proof-step">
+            <strong>Step 1: Lagrangian.</strong>
+            $$ L(x, y, \nu) = \frac{1}{2}\|y\|^2 + \frac{\lambda}{2}\|x\|^2 + \nu^\top(Ax - b - y) $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Minimize over $y$.</strong>
+            Same as above: $-\frac{1}{2}\|\nu\|^2$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Minimize over $x$.</strong>
+            $$ \inf_x \left( \frac{\lambda}{2}\|x\|^2 + (A^\top \nu)^\top x \right) $$
+            Gradient: $\lambda x + A^\top \nu = 0 \implies x = -\frac{1}{\lambda} A^\top \nu$.
+            Value: $\frac{\lambda}{2} \frac{1}{\lambda^2} \|A^\top \nu\|^2 - \frac{1}{\lambda} \|A^\top \nu\|^2 = -\frac{1}{2\lambda} \|A^\top \nu\|^2$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 4: Dual Problem.</strong>
+            $$ \max_\nu \ -b^\top \nu - \frac{1}{2}\|\nu\|^2 - \frac{1}{2\lambda}\|A^\top \nu\|^2 $$
+            This is an unconstrained quadratic maximization!
+          </div>
         </div>
 
-        <div style="margin: 24px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
-          <iframe src="widgets/soc_dual_cone.html" width="100%" height="520" style="border:none; background:#0b0d12;"></iframe>
+        <h3>7.6 Problem 3: LASSO</h3>
+        <p><b>Primal:</b> $\min \frac{1}{2}\|Ax - b\|_2^2 + \rho \|x\|_1$. (Using $\rho$ to distinguish from multiplier).</p>
+        <div class="solution-box">
+          <h4>Derivation</h4>
+          <div class="proof-step">
+            <strong>Step 1: Lagrangian.</strong>
+            With $y = Ax - b$:
+            $$ L(x, y, \nu) = \frac{1}{2}\|y\|^2 + \rho \|x\|_1 + \nu^\top(Ax - b - y) $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Minimize over $y$.</strong>
+            Result: $-\frac{1}{2}\|\nu\|^2$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Minimize over $x$.</strong>
+            $$ \inf_x \left( \rho \|x\|_1 + (A^\top \nu)^\top x \right) = - \sup_x \left( -(A^\top \nu)^\top x - \rho \|x\|_1 \right) $$
+            This is related to the conjugate of the L1 norm. The term is 0 if $\|A^\top \nu\|_\infty \le \rho$, else $-\infty$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 4: Dual Problem.</strong>
+            $$ \max_\nu \ -b^\top \nu - \frac{1}{2}\|\nu\|^2 \quad \text{s.t.} \quad \|A^\top \nu\|_\infty \le \rho $$
+            The dual constraints are box constraints on the correlation vector $A^\top \nu$.
+          </div>
         </div>
 
-        <h3>8.3 The Standard Conic Form</h3>
-        <p>All conic programs can be written in a canonical form that makes the duality symmetric. The <b>primal</b> is:
-        $$
-        \begin{aligned}
-        \text{minimize} \quad & c^\top x \\
-        \text{subject to} \quad & Ax = b \\
-        & x \in K
-        \end{aligned}
-        $$
-        The <b>dual</b> is:
-        $$
-        \begin{aligned}
-        \text{maximize} \quad & b^\top y \\
-        \text{subject to} \quad & c - A^\top y = s \\
-        & s \in K^*
-        \end{aligned}
-        $$
-        This unifies <b>LP</b> ($K=\mathbb{R}_+^n$), <b>SOCP</b> ($K = \mathcal{Q}^{n_1} \times \cdots \times \mathcal{Q}^{n_k}$), and <b>SDP</b> ($K=\mathbb{S}_+^n$).</p>
-
-        <div class="proof-box">
-          <h4>Derivation of the Standard Conic Dual</h4>
-          <p>The Lagrangian for the primal is:
-          $$ L(x, y, s) = c^\top x + y^\top (b - Ax) = b^\top y + (c - A^\top y)^\top x $$
-          The dual function is:
-          $$ g(y, s) = \inf_{x \in K} L(x, y, s) = b^\top y + \inf_{x \in K} s^\top x $$
-          where $s = c - A^\top y$. The infimum $\inf_{x \in K} s^\top x$ is:
-          <ul>
-            <li>$0$ if $s^\top x \ge 0$ for all $x \in K$ (i.e., $s \in K^*$)</li>
-            <li>$-\infty$ otherwise (we can pick $x \in K$ with $s^\top x < 0$ and scale arbitrarily)</li>
-          </ul>
-          Thus, the dual problem maximizes $b^\top y$ subject to $s = c - A^\top y \in K^*$.</p>
-        </div>
-
-        <h3>8.4 Example: Second-Order Cone Programming (SOCP)</h3>
-        <p>Consider the SOCP problem:
-        $$
-        \begin{aligned}
-        \text{minimize} \quad & c^\top x \\
-        \text{subject to} \quad & \|A_i x + b_i\|_2 \le c_i^\top x + d_i, \quad i=1,\ldots,m \\
-        & Fx = g
-        \end{aligned}
-        $$
-        Each SOC constraint can be written as $(c_i^\top x + d_i, A_i x + b_i) \in \mathcal{Q}^{n_i+1}$.</p>
-
-        <div class="example-box">
-          <h4>SOCP Dual: Robust Least Squares</h4>
-          <p>For the robust least squares problem:
-          $$
-          \text{minimize} \quad \|Ax - b\|_2 + \gamma \|x\|_2
-          $$
-          we can reformulate as an SOCP:
-          $$
-          \begin{aligned}
-          \text{minimize} \quad & t + \gamma s \\
-          \text{subject to} \quad & \|Ax - b\|_2 \le t \\
-          & \|x\|_2 \le s
-          \end{aligned}
-          $$
-          which is equivalent to $(t, Ax - b) \in \mathcal{Q}$ and $(s, x) \in \mathcal{Q}$.</p>
-
-          <p>The <b>dual problem</b> (derived using the standard conic form) is:
-          $$
-          \begin{aligned}
-          \text{maximize} \quad & -b^\top u \\
-          \text{subject to} \quad & A^\top u + v = 0 \\
-          & \|u\|_2 \le 1, \quad \|v\|_2 \le \gamma
-          \end{aligned}
-          $$
-          The dual multipliers $(1, u)$ and $(\gamma, v)$ live in the dual cone $\mathcal{Q}^* = \mathcal{Q}$ (self-dual!).</p>
-        </div>
-
-        <h3>8.5 Example: Semidefinite Programming (SDP) Revisited</h3>
-        <p>Recall from Section 7.3 that the SDP primal-dual pair is:
-        $$
-        \begin{aligned}
-        \text{Primal:} \quad & \min \mathrm{tr}(CX) \text{ s.t. } \mathrm{tr}(A_i X) = b_i, \, X \succeq 0 \\
-        \text{Dual:} \quad & \max b^\top \nu \text{ s.t. } \sum \nu_i A_i \preceq C
-        \end{aligned}
-        $$
-        This fits the standard conic form with $K = \mathbb{S}_+^n$ and inner product $\langle X, Y \rangle = \mathrm{tr}(X^\top Y)$.</p>
-
-        <div class="insight">
-          <h4>Why SDP is Self-Dual</h4>
-          <p>The positive semidefinite cone $\mathbb{S}_+^n$ is self-dual under the trace inner product: $(\mathbb{S}_+^n)^* = \mathbb{S}_+^n$. This means:
-          $$ \mathrm{tr}(XY) \ge 0 \text{ for all } X \succeq 0 \iff Y \succeq 0 $$
-          This beautiful symmetry mirrors the self-duality of $\mathbb{R}_+$ and $\mathcal{Q}$ and is the foundation of primal-dual interior-point methods for SDP.</p>
-        </div>
-
-        <h3>8.6 Complementary Slackness for Conic Programs</h3>
-        <p>For the standard conic form, complementary slackness states:
-        $$ s^\top x = 0 $$
-        where $x \in K$ (primal feasible) and $s \in K^*$ (dual feasible). This generalizes to:
-        <ul>
-          <li><b>LP:</b> $\lambda_i (c_i - a_i^\top y) = 0$ for each component (componentwise product).</li>
-          <li><b>SOCP:</b> $\lambda^\top x = 0$ where $\lambda, x \in \mathcal{Q}$ (inner product in the cone).</li>
-          <li><b>SDP:</b> $\mathrm{tr}(SX) = 0$ where $S, X \succeq 0$ (trace inner product). Equivalently, $SX = 0$ (zero matrix product).</li>
-        </ul>
-        </p>
-
-        <div class="example-box">
-          <h4>Geometric Interpretation: Orthogonal Complementarity</h4>
-          <p>Since $x \in K$ and $s \in K^*$, we always have $s^\top x \ge 0$ (by definition of dual cone). Complementary slackness $s^\top x = 0$ means the vectors are <b>orthogonal</b> despite both being "nonnegative" in their respective cones.
-          <br><br>For SDP: If $X \succeq 0$ and $S \succeq 0$, then $\mathrm{tr}(SX) = 0$ implies that $S$ and $X$ have <b>complementary support</b>: whenever $X$ has a positive eigenvalue in direction $v$, $S$ must have zero component in that direction, and vice versa. This gives $SX = XS = 0$.</p>
-        </div>
-
-        <h3>8.7 Applications: Why Conic Duality is Powerful</h3>
-        <div class="insight">
-          <h4>Practical Impact</h4>
-          <ul>
-            <li><b>Interior-Point Methods:</b> Modern solvers (MOSEK, SeDuMi, CVXOPT) use primal-dual path-following algorithms that exploit the symmetric structure of conic duality. The central path $\{(x, s) \mid xs = \tau e, x \in K, s \in K^*\}$ guides the solver to optimality.</li>
-            <li><b>Approximation Algorithms:</b> SDP relaxations of combinatorial problems (Max-Cut, graph coloring) derive approximation guarantees from the duality gap and rounding schemes.</li>
-            <li><b>Robust Optimization:</b> Uncertainty sets defined by cones (ellipsoidal, polyhedral) lead to tractable robust counterparts via conic duality.</li>
-            <li><b>Control Theory:</b> Lyapunov stability conditions (LMIs) are SDPs; the dual variables provide certificates of stability.</li>
-          </ul>
-        </div>
-
-      </section>
-
-      <section class="section-card" id="section-8">
-        <h2>9. Review & Cheat Sheet</h2>
-        <h3>Key Definitions</h3>
-        <ul>
-          <li><b>Lagrangian:</b> $L(x, \lambda, \nu) = f_0(x) + \lambda^\top f(x) + \nu^\top h(x)$.</li>
-          <li><b>Dual Function:</b> $g(\lambda, \nu) = \inf_x L(x, \lambda, \nu)$. (Always Concave).</li>
-          <li><b>Weak Duality:</b> $d^* \le p^*$. (Always true).</li>
-          <li><b>Strong Duality:</b> $d^* = p^*$. (Usually true for convex via Slater).</li>
-        </ul>
-
-        <h3>KKT Conditions (Convex + Slater $\iff$ Optimal)</h3>
-        <ol>
-          <li>$f_i(x) \le 0, h_j(x) = 0$ (Primal Feas)</li>
-          <li>$\lambda_i \ge 0$ (Dual Feas)</li>
-          <li>$\lambda_i f_i(x) = 0$ (Comp. Slackness)</li>
-          <li>$\nabla f_0 + \sum \lambda_i \nabla f_i + \sum \nu_j \nabla h_j = 0$ (Stationarity)</li>
-        </ol>
-
-        <h3>Algorithms Preview</h3>
-        <p>Duality is the foundation for many modern algorithms:</p>
-        <ul>
-          <li><b>Dual Ascent:</b> Maximize $g(\lambda)$ via gradient ascent: $\lambda^{k+1} = (\lambda^k + \alpha \nabla g(\lambda^k))_+$. Useful for distributed optimization.</li>
-          <li><b>Augmented Lagrangian:</b> Adds a quadratic penalty $\frac{\rho}{2}\|Ax-b\|^2$ to the Lagrangian. Smoothes the dual function and improves convergence.</li>
-          <li><b>ADMM (Alternating Direction Method of Multipliers):</b> Splits problems into smaller subproblems ($x$-update, $z$-update) coordinated by a dual update.</li>
-        </ul>
-      </section>
-
-    <section class="section-card" id="section-canonical-duals">
-      <h2>10. Canonical Duals: A Problem Pack</h2>
-      <p>This section provides a "micro-toolbox" of derivations for standard problems. Mastering these specific derivations builds the pattern-matching skills needed for general duality.</p>
-
-      <div class="insight">
-        <h4>Micro-Toolbox</h4>
-        <ul>
-          <li><b>Lemma A1 (Linear Term):</b> $\inf_x a^\top x = 0$ if $a=0$, else $-\infty$. This generates equality constraints ($A^\top \nu + c = 0$).</li>
-          <li><b>Lemma A2 (Quadratic Min):</b> $\inf_x (\frac{1}{2}x^\top P x + q^\top x) = -\frac{1}{2}q^\top P^{-1} q$ (if $P \succ 0$). This handles QP terms.</li>
-          <li><b>Lemma A3 (Conjugate of Norm):</b> $\sup_x (y^\top x - \|x\|) = 0$ if $\|y\|_* \le 1$, else $\infty$. This generates dual norm constraints.</li>
-        </ul>
-      </div>
-
-      <figure class="animation-figure">
-        <div class="animation-container">
-          <img src="assets/l1_linf_polar_swap.gif" alt="Polar Duality Animation" loading="lazy">
-        </div>
-        <figcaption><i>Animation:</i> The polar of the $\ell_1$ ball is the $\ell_\infty$ ball, and vice versa. This geometric duality underpins the relationship between sparse primal solutions and box-constrained dual variables.</figcaption>
-      </figure>
-
-      <div class="problem">
-        <h3>Problem 1: Least Squares (Residual Form)</h3>
-        <p><b>Primal:</b> $\min \frac{1}{2} \|Ax - b\|_2^2$. Rewrite as $\min \frac{1}{2}\|y\|_2^2$ s.t. $y = Ax - b$.</p>
-        <p><b>Lagrangian:</b> $L(x, y, \nu) = \frac{1}{2}\|y\|^2 + \nu^\top (Ax - b - y) = (\frac{1}{2}\|y\|^2 - \nu^\top y) + (A^\top \nu)^\top x - b^\top \nu$.</p>
-        <p><b>Dual Function:</b>
-        <br>1. Min over $\mathbf{x}$: Requires $A^\top \nu = 0$ (Lemma A1).
-        <br>2. Min over $\mathbf{y}$: $\inf (\frac{1}{2}\|\mathbf{y}\|^2 - \nu^\top \mathbf{y}) = -\frac{1}{2}\|\nu\|^2$ (Lemma A2 with $P=I$).
-        <br><b>Dual Problem:</b> $\max -\frac{1}{2}\|\nu\|^2 - b^\top \nu$ s.t. $A^\top \nu = 0$.
-        </p>
-      </div>
-
-      <div class="problem">
-        <h3>Problem 2: Ridge Regression</h3>
-        <p><b>Primal:</b> $\min \frac{1}{2}\|Ax - b\|_2^2 + \frac{\lambda}{2}\|x\|_2^2$. Rewrite with $y = Ax - b$.</p>
-        <p><b>Lagrangian:</b> $L(x, y, \nu) = \frac{1}{2}\|y\|^2 + \frac{\lambda}{2}\|x\|^2 + \nu^\top(Ax - b - y)$.</p>
-        <p><b>Dual Function:</b>
-        <br>1. Min over $\mathbf{y}$: same as above, $-\frac{1}{2}\|\nu\|^2$.
-        <br>2. Min over $\mathbf{x}$: $\inf (\frac{\lambda}{2}\|\mathbf{x}\|^2 + (A^\top \nu)^\top \mathbf{x}) = -\frac{1}{2\lambda}\|A^\top \nu\|^2$.
-        <br><b>Dual Problem:</b> $\max -b^\top \nu - \frac{1}{2}\|\nu\|^2 - \frac{1}{2\lambda}\|A^\top \nu\|^2$. (Unconstrained!)
-        </p>
-      </div>
-
-      <div class="problem">
-        <h3>Problem 3: LASSO</h3>
-        <p><b>Primal:</b> $\min \frac{1}{2}\|Ax - b\|_2^2 + \lambda \|x\|_1$. Rewrite with $y = Ax - b$.</p>
-        <p><b>Lagrangian:</b> $L(x, y, \nu) = \frac{1}{2}\|y\|^2 + \lambda \|x\|_1 + \nu^\top(Ax - b - y)$.</p>
-        <p><b>Dual Function:</b>
-        <br>1. Min over $\mathbf{y}$: $-\frac{1}{2}\|\nu\|^2$.
-        <br>2. Min over $\mathbf{x}$: $\inf_{\mathbf{x}} (\lambda \|\mathbf{x}\|_1 + (A^\top \nu)^\top \mathbf{x}) = -\sup_{\mathbf{x}} (-(A^\top \nu)^\top \mathbf{x} - \lambda \|\mathbf{x}\|_1)$.
-        This is finite (0) only if $\|A^\top \nu\|_\infty \le \lambda$ (Lemma A3 scaled).
-        <br><b>Dual Problem:</b> $\max -b^\top \nu - \frac{1}{2}\|\nu\|^2$ s.t. $\|A^\top \nu\|_\infty \le \lambda$.
-        </p>
-      </div>
-
-      <div class="problem">
-        <h3>Problem 4: Basis Pursuit (Problem 5.3)</h3>
+        <h3>7.7 Problem 4: Basis Pursuit</h3>
         <p><b>Primal:</b> $\min \|x\|_1$ s.t. $Ax = b$.</p>
-        <p><b>Lagrangian:</b> $L(x, \nu) = \|x\|_1 + \nu^\top(b - Ax) = b^\top \nu + (\|x\|_1 - (A^\top \nu)^\top x)$.</p>
-        <p><b>Dual Function:</b>
-        <br>The term $\inf_x (\|x\|_1 - z^\top x)$ is related to the conjugate of the L1 norm. It is finite (zero) iff the dual norm condition holds: $\|z\|_\infty \le 1$.
-        <br>Here $z = A^\top \nu$.
-        <br><b>Dual Problem:</b> $\max b^\top \nu$ s.t. $\|A^\top \nu\|_\infty \le 1$.
-        <br><b>KKT Insight:</b> At optimum, $A^\top \nu \in \partial \|x\|_1$. Dual variables certify the support of the sparse solution.
-        </p>
-        <div class="proof-box">
-          <h4>Deep Dive: Dual of $\min c^\top x$ s.t. $f(x) \le 0$ via Conjugates</h4>
-          <p>We derive the general dual for a single inequality constraint using conjugates.</p>
+        <div class="solution-box">
+          <h4>Derivation</h4>
           <div class="proof-step">
-            <strong>1. Lagrangian:</strong> $L(x, \lambda) = c^\top x + \lambda f(x)$ with $\lambda \ge 0$.
+            <strong>Step 1: Lagrangian.</strong>
+            $$ L(x, \nu) = \|x\|_1 + \nu^\top (b - Ax) = b^\top \nu + (\|x\|_1 - (A^\top \nu)^\top x) $$
           </div>
           <div class="proof-step">
-            <strong>2. Dual Function $g(\lambda) = \inf_x L(x, \lambda)$.</strong>
-            If $\lambda = 0$, $\inf c^\top x = -\infty$ unless $c=0$. Assume $\lambda > 0$.
-            $$ g(\lambda) = \lambda \inf_x \left( f(x) + \frac{c^\top x}{\lambda} \right) = -\lambda \sup_x \left( \left(-\frac{c}{\lambda}\right)^\top x - f(x) \right) = -\lambda f^*\left(-\frac{c}{\lambda}\right) $$
+            <strong>Step 2: Minimize over $x$.</strong>
+            Using the conjugate relation for L1 norm: $\inf_x (\|x\|_1 - z^\top x) = 0$ iff $\|z\|_\infty \le 1$.
+            Here $z = A^\top \nu$.
           </div>
           <div class="proof-step">
-            <strong>3. Convexity.</strong>
-            The function $g(\lambda) = -\lambda f^*(-c/\lambda)$ is concave because it is the perspective of the (negative) conjugate function. Thus the dual problem is convex.
+            <strong>Step 3: Dual Problem.</strong>
+            $$ \max_\nu \ b^\top \nu \quad \text{s.t.} \quad \|A^\top \nu\|_\infty \le 1 $$
           </div>
         </div>
-      </div>
 
-      <div class="problem">
-        <h3>Problem 5: LP Dual via Relaxed Problems (Problem 5.4)</h3>
-        <p><b>Primal:</b> $\min c^\top x$ s.t. $Ax \le b$.</p>
-        <p><b>Interpretation:</b> Instead of enforcing all constraints, consider a non-negative weighted sum $w^\top A x \le w^\top b$.
+        <h3>7.8 Problem 5: LP Dual via Relaxed Problems</h3>
+        <p><b>Primal:</b> $\min c^\top x$ s.t. $Ax \le b$.
+        <br><b>Interpretation:</b> Instead of enforcing all constraints, consider a non-negative weighted sum $w^\top A x \le w^\top b$.
         $$ \tilde{p}(w) = \min c^\top x \quad \text{s.t.} \quad (A^\top w)^\top x \le b^\top w $$
         The set of points satisfying the weighted constraint contains the original feasible set, so $\tilde{p}(w)$ is a lower bound.
         <br>The minimization $\min c^\top x$ s.t. $a^\top x \le \beta$ is finite only if $c$ is a multiple of $a$ (specifically $c = -ka$ for $k \ge 0$) or if $a=0$.
         <br>Setting the gradient to match: $c = -A^\top w$ (implies the objective is supported by the constraint).
         <br>The value is $-b^\top w$.
         <br>The best lower bound is $\max -b^\top w$ s.t. $A^\top w + c = 0, w \ge 0$. This recovers the standard LP dual.</p>
-      </div>
 
-      <div class="problem">
-        <h3>Problem 6: Support Vector Machine (Hinge Loss)</h3>
+        <h3>7.9 Problem 6: Support Vector Machine (Hinge Loss)</h3>
         <p><b>Primal:</b> $\min \frac{1}{2}\|w\|^2 + C \sum \max(0, 1 - y_i w^\top x_i)$.
         <br>Rewrite: $\min \frac{1}{2}\|w\|^2 + C \sum \xi_i$ s.t. $\xi_i \ge 1 - y_i w^\top x_i, \xi_i \ge 0$.</p>
-        <p><b>Dual Derivation:</b>
-        <br>Lagrangian involves multipliers $\alpha_i, \mu_i$. Minimizing over $\mathbf{w}$ gives $\mathbf{w} = \sum \alpha_i y_i \mathbf{x}_i$.
-        <br>Minimizing over $\xi$ gives constraint $0 \le \alpha_i \le C$.
-        <br><b>Dual Problem:</b> $\max \sum \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j$ s.t. $0 \le \alpha_i \le C, \sum \alpha_i y_i = 0$.
-        </p>
-      </div>
+        <div class="solution-box">
+          <h4>Derivation</h4>
+          <div class="proof-step">
+            <strong>Step 1: Lagrangian.</strong>
+            Multipliers $\alpha_i \ge 0$ for hinge constraints, $\mu_i \ge 0$ for non-negativity.
+            $$ L = \frac{1}{2}\|w\|^2 + \sum (C - \alpha_i - \mu_i)\xi_i + \sum \alpha_i (1 - y_i w^\top x_i) $$
+          </div>
+          <div class="proof-step">
+            <strong>Step 2: Minimize over $\xi$.</strong>
+            Coefficient must vanish: $C - \alpha_i - \mu_i = 0 \implies \alpha_i \le C$ (since $\mu_i \ge 0$).
+          </div>
+          <div class="proof-step">
+            <strong>Step 3: Minimize over $w$.</strong>
+            $\nabla_w L = w - \sum \alpha_i y_i x_i = 0 \implies w = \sum \alpha_i y_i x_i$.
+          </div>
+          <div class="proof-step">
+            <strong>Step 4: Dual Problem.</strong>
+            $$ \max_\alpha \ \sum \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j \quad \text{s.t.} \quad 0 \le \alpha_i \le C $$
+            (Note: if bias $b$ is included, we also get constraint $\sum \alpha_i y_i = 0$).
+          </div>
+        </div>
 
-      <div class="problem">
-        <h3>Problem 7: Trust-Region QCQP (Nonconvex with Strong Duality)</h3>
+        <h3>7.10 Problem 7: Trust-Region QCQP (Nonconvex with Strong Duality)</h3>
         <p><b>Primal:</b> $\min x^\top A x + 2 b^\top x$ s.t. $x^\top x \le 1$.</p>
         <p>This is the classic <b>trust-region subproblem</b>. Even if $A \not\succeq 0$ (making the objective nonconvex), strong duality still holds.</p>
-        
+
         <div class="insight">
           <h4>Why It Matters</h4>
           <p>This problem arises in Newton-type methods when optimizing within a trusted region. The constraint $\|x\|_2 \le 1$ is the unit ball—the "trust region" where a quadratic approximation is valid.</p>
         </div>
-        
+
         <p><b>Lagrangian:</b></p>
         $$ L(x, \lambda) = x^\top A x + 2 b^\top x + \lambda(x^\top x - 1) = x^\top (A + \lambda I) x + 2 b^\top x - \lambda $$
-        
+
         <div class="proof-box">
           <h4>Deep Dive: Zero-to-Hero Derivation of the Dual</h4>
           <p>We derive the dual function $g(\lambda) = \inf_x L(x, \lambda)$ from first principles, showing why this nonconvex problem behaves nicely.</p>
@@ -929,17 +846,8 @@
             <br>The optimal value is obtained by completing the square or using the pseudoinverse $H(\lambda)^\dagger$:
             $$ g(\lambda) = -b^\top H(\lambda)^\dagger b - \lambda $$
           </div>
-
-          <div class="proof-step">
-            <strong>4. Eigen-Decomposition Form.</strong>
-            Let $A = Q \Lambda Q^\top$. In the eigenbasis, $H(\lambda)$ is diagonal with entries $\lambda_i + \lambda$. Let $\beta = Q^\top b$ be the coordinates of $b$.
-            The quadratic form becomes a sum:
-            $$ g(\lambda) = -\sum_{i=1}^n \frac{\beta_i^2}{\lambda_i + \lambda} - \lambda $$
-            <b>Convention:</b> If $\lambda_i + \lambda = 0$, the term is $0$ if $\beta_i=0$, and $-\infty$ if $\beta_i \neq 0$ (enforcing the range condition).
-            <br>This explicitly displays $g(\lambda)$ as a concave function to be maximized over $\lambda \ge \max(0, -\lambda_{\min}(A))$.
-          </div>
         </div>
-        
+
         <div class="theorem-box">
           <h4>Strong Duality Theorem</h4>
           <p><b>Theorem:</b> For the Trust Region Subproblem, $p^\star = d^\star$ even if non-convex.</p>
@@ -947,112 +855,128 @@
           The joint range of $(x^\top x, x^\top A x + 2b^\top x)$ is a convex set in $\mathbb{R}^2$ (this is specific to having only <i>one</i> quadratic constraint).
           Because the image is convex, we can separate the optimal point from the infeasible region with a hyperplane. The normal vector to this hyperplane corresponds to the dual variable $\lambda$. Thus, a linear combination of the objective and constraint supports the optimal value exactly.</p>
         </div>
-        
-        <div class="insight">
-          <h4>Recovering the Primal Solution</h4>
-          <p>Solve the 1D dual problem $\max_{\lambda} g(\lambda)$. Let $\lambda^*$ be the optimum.</p>
-          <ul>
-            <li><b>Easy Case ($H(\lambda^*) \succ 0$):</b> $x^* = -(A + \lambda^* I)^{-1} b$.</li>
-            <li><b>Hard Case ($H(\lambda^*)$ singular):</b> This happens if $\lambda^* = -\lambda_{\min}(A)$. The system $(A + \lambda^* I)x = -b$ has infinitely many solutions. We must choose the specific solution $x = x_{base} + \alpha v_{null}$ such that $\|x\|_2 = 1$.</li>
-          </ul>
-        </div>
-      </div>
 
-      <div class="problem">
-        <h3>Problem 8: Sum of Largest Elements (Constructive Duality)</h3>
-        <p>Consider the function $f(x) = \sum_{i=1}^r x_{[i]}$, the sum of the $r$ largest components of $x$. Derive a compact LP formulation for the constraint $f(x) \le \alpha$.</p>
+        <h3>7.11 Problem 8: Sum of Largest Elements (The Deep Dive)</h3>
+        <p><strong>Context:</strong> This problem is a masterclass in "Constructive Duality"—using duality to convert a combinatorial object (sum of sorted components) into a clean set of linear inequalities.
+        <br>Let $f(x) = \sum_{i=1}^r x_{[i]}$ be the sum of the $r$ largest components of $x \in \mathbb{R}^n$, where $x_{[1]} \ge \cdots \ge x_{[n]}$ and $r \in \{0,\dots,n\}$. For $r=0$, the empty sum is zero.
+        <br><strong>Goal:</strong> Prove that $f(x) \le \alpha$ is equivalent to a small system of linear inequalities.</p>
         <div class="solution-box">
           <h4>Solution</h4>
+
           <div class="proof-step">
-            <strong>Step 1: The Combinatorial Identity.</strong>
-            First, we establish that $f(x)$ is the maximum sum over all subsets of size $r$:
-            $$ f(x) = \max_{S: |S|=r} \sum_{i \in S} x_i $$
-            <i>Proof:</i> Let $S^\star$ be the set of indices of the $r$ largest components. For any other set $S$ of size $r$, if we sort the elements $x_{i_1} \ge \dots \ge x_{i_r}$, we must have $x_{i_k} \le x_{[k]}$ for all $k$. Summing these inequalities gives $\sum_{i \in S} x_i \le \sum x_{[k]} = f(x)$.
+            <strong>Step 1: The Variational Identity (Max over Subsets).</strong>
+            First, we establish what $f(x)$ is combinatorially.
+            $$ f(x) = \max \left\{ \sum_{i \in S} x_i \mid S \subseteq \{1,\dots,n\}, |S|=r \right\} $$
+            <b>Proof:</b> Let $S^\star$ be the indices of the $r$ largest components. Then $\sum_{S^\star} x_i = f(x)$. For any other set $S$ of size $r$, order its selected entries as $x_{i_1} \ge \cdots \ge x_{i_r}$. Each satisfies $x_{i_k} \le x_{[k]}$. Thus $\sum_S x_i \le f(x)$.
+            <br><i>Implication:</i> The constraint $f(x) \le \alpha$ is equivalent to $\binom{n}{r}$ linear inequalities. We want to reduce this to $O(n)$.
           </div>
 
           <div class="proof-step">
-            <strong>Step 2: The LP Representation (Continuous Relaxation).</strong>
-            We relax the combinatorial maximization to a linear program over the probability simplex-like set $\mathcal{Y} = \{ y \in \mathbb{R}^n \mid 0 \le y \le \mathbf{1}, \mathbf{1}^\top y = r \}$.
-            $$ f(x) = \max_{y} \{ x^\top y \mid 0 \le y \le \mathbf{1}, \mathbf{1}^\top y = r \} $$
-            <div class="intuition-box">
-              <p><b>Why this is exact (Two Views):</b></p>
-              <ul>
-                <li><b>Extreme Points:</b> The feasible set $\mathcal{Y}$ is a polytope. Its extreme points are exactly the vectors with $r$ ones and $n-r$ zeros (subset indicators). Since linear functions maximize at extreme points, the LP max equals the combinatorial max.</li>
-                <li><b>Exchange Argument:</b> Suppose an optimal $y$ has $y_j > 0$ (small component selected) and $y_i < 1$ (large component ignored) with $x_i > x_j$. We can swap mass $\epsilon$ from $j$ to $i$ to increase the objective by $\epsilon(x_i - x_j)$. Thus, optimal $y$ must fill the "buckets" of the largest $x_i$ first.</li>
-              </ul>
-            </div>
+            <strong>Step 2: The LP Representation (Primal).</strong>
+            We relax the discrete subset choice to a continuous LP. Let $\mathcal{Y} = \{ y \in \mathbb{R}^n \mid 0 \le y \le \mathbf{1}, \mathbf{1}^\top y = r \}$.
+            $$ f(x) = \max_{y \in \mathcal{Y}} x^\top y $$
+            <p>We provide two rigorous proofs for why this relaxation is exact.</p>
+
+            <p><b>Proof 1: Extreme Points (The Geometry).</b></p>
+            <ul>
+              <li>The feasible set $\mathcal{Y}$ is a bounded polyhedron (a polytope). Linearity of the objective implies the maximum is attained at an extreme point (vertex).</li>
+              <li><b>Claim:</b> $\mathrm{ext}(\mathcal{Y}) = \{v \in \{0,1\}^n : \mathbf{1}^\top v = r\}$. (The vertices are exactly the subset indicators).</li>
+              <li><b>Reasoning:</b> Suppose $y \in \mathcal{Y}$ has two fractional components $0 < y_i, y_j < 1$. We can perturb $y$ by adding/subtracting $\epsilon(e_i - e_j)$ while staying feasible. This shows $y$ is the midpoint of two distinct points in $\mathcal{Y}$, so it cannot be a vertex. Thus, vertices have at most one fractional component. But since $\sum y_i = r$ is integer, there cannot be exactly one fractional component. Therefore, all vertices are binary. Conversely, every binary feasible point is a vertex: if it were a strict convex combination of two feasible points, each coordinate at 0 or 1 would force both points to have that same coordinate.</li>
+            </ul>
+
+            <p><b>Proof 2: The Exchange Argument (The Mechanics).</b></p>
+            <p>Suppose an optimal $y$ puts positive weight on a "small" entry $x_j$ ($y_j > 0$) while a "large" entry $x_i$ ($x_i > x_j$) is not fully selected ($y_i < 1$).
+            <br>We can define a new vector $y'$ by shifting $\epsilon = \min(y_j, 1-y_i)$ mass from $j$ to $i$.
+            $$ y'_i = y_i + \epsilon, \quad y'_j = y_j - \epsilon $$
+            The change in objective is $\epsilon(x_i - x_j) > 0$. This contradicts optimality. Thus, the optimal $y$ must fill the buckets corresponding to the largest $x_i$'s first, which recovers the "sum of largest" logic.</p>
           </div>
 
           <div class="proof-step">
             <strong>Step 3: Deriving the Dual.</strong>
-            We want to express $f(x) \le \alpha$. We convert the LP to a minimization problem via duality.
-            <br><b>Primal (Minimization form):</b> $\min -x^\top y$ s.t. $y \le \mathbf{1}, -y \le 0, \mathbf{1}^\top y - r = 0$.
-            <br><b>Lagrangian:</b> $L(y, u, v, t) = -x^\top y + u^\top(y-\mathbf{1}) + v^\top(-y) + t(\mathbf{1}^\top y - r)$.
-            <br>Grouping terms by $y$: $L = (-x + u - v + t\mathbf{1})^\top y - \mathbf{1}^\top u - rt$.
-            <br>The dual function is finite only if the coefficient of $y$ vanishes: $u - v + t\mathbf{1} = x$.
-            <br><b>Dual Problem:</b> Minimize $\mathbf{1}^\top u + rt$ subject to $u - v + t\mathbf{1} = x, u \ge 0, v \ge 0$.
-            <br>Eliminating $v$ (using $v = u + t\mathbf{1} - x \ge 0$) gives the compact form:
-            $$ f(x) = \min_{t, u} \{ rt + \mathbf{1}^\top u \mid t\mathbf{1} + u \ge x, u \ge 0 \} $$
+            We transform the maximization LP into a minimization problem to expose the hidden variables.
+            <br><b>Primal (P):</b> $\max x^\top y$ s.t. $y \le \mathbf{1}$, $y \ge 0$, $\mathbf{1}^\top y = r$.
+            <br><b>Lagrangian Construction:</b> To use the standard minimization-form Lagrangian, negate the objective: $\min -x^\top y$, whose optimal value is $-f(x)$.
+            $$ L(y, u, v, t) = -x^\top y + u^\top(y-\mathbf{1}) + v^\top(-y) + t(\mathbf{1}^\top y - r) $$
+            Here $u \ge 0$ handles the upper bound, $v \ge 0$ handles the lower bound, and $t \in \mathbb{R}$ handles the sum.
+            $$ L = (-x + u - v + t\mathbf{1})^\top y - \mathbf{1}^\top u - rt $$
+            <br><b>Dual Function:</b> The infimum over $y$ is finite only if the gradient vanishes (Stationarity):
+            $$ -x + u - v + t\mathbf{1} = 0 \iff u - v + t\mathbf{1} = x $$
+            If this holds, $g(u, v, t) = -\mathbf{1}^\top u - rt$.
+            <br><b>Dual Problem (D):</b> Maximize the dual function (or minimize its negation):
+            $$ \min_{t, u, v} \ rt + \mathbf{1}^\top u \quad \text{s.t.} \quad u - v + t\mathbf{1} = x, \ u, v \ge 0 $$
+            <b>Simplification:</b> Eliminate $v$. From stationarity, $v = u + t\mathbf{1} - x$. The constraint $v \ge 0$ becomes $u + t\mathbf{1} \ge x$.
+            $$ f(x) = \min_{t, u} \left\{ rt + \mathbf{1}^\top u \mid t\mathbf{1} + u \ge x, \ u \ge 0 \right\} $$
           </div>
 
           <div class="proof-step">
-            <strong>Step 4: Deep Dive - The Threshold Interpretation.</strong>
-            Let's analyze the dual variables. The constraint $u_i \ge x_i - t$ combined with $u_i \ge 0$ implies $u_i \ge \max(0, x_i - t)$. To minimize the objective, we choose the smallest possible $u_i$:
-            $$ u_i^*(t) = (x_i - t)_+ $$
-            Substituting this back, the dual becomes a 1D optimization over $t$:
-            $$ f(x) = \min_{t \in \mathbb{R}} \left( rt + \sum_{i=1}^n (x_i - t)_+ \right) $$
-            Here, $t$ acts as a <b>threshold</b>.
+            <strong>Step 4: The Compact Constraint.</strong>
+            The primal LP is feasible and compact for every allowed $r$. Its finite optimum implies dual attainment by strong LP duality, so $f(x) \le \alpha$ if and only if there exists a feasible dual point with objective $\le \alpha$.
+            $$ \boxed{ rt + \sum_{i=1}^n u_i \le \alpha, \quad t + u_i \ge x_i, \quad u_i \ge 0 \quad (\forall i) } $$
+            This uses $2n+1$ inequalities instead of $\binom{n}{r}$.
+          </div>
+
+          <div class="proof-step">
+            <strong>Step 5: The "Threshold" Interpretation via KKT.</strong>
+            The KKT conditions reveal the mechanical role of the dual variables.
+            From stationarity ($u_i - v_i = x_i - t$) and complementary slackness ($u_i(y_i-1)=0, v_iy_i=0$), we can deduce the behavior of the optimal primal $y^*$ based on the threshold $t$:
             <ul>
-                <li>If $x_i > t$, the term $(x_i - t)$ is active, representing the "excess" over the threshold.</li>
-                <li>The term $rt$ balances the threshold level.</li>
+                <li><b>Case A ($x_i > t$):</b> Then $u_i - v_i > 0 \implies u_i > 0 \implies y_i = 1$. (Must select).</li>
+                <li><b>Case B ($x_i < t$):</b> Then $u_i - v_i < 0 \implies v_i > 0 \implies y_i = 0$. (Must reject).</li>
+                <li><b>Case C ($x_i = t$):</b> Then $u_i = v_i = 0$ by complementary slackness. The budget constraint determines how much weight to allocate among tied entries, with $y_i \in [0,1]$.</li>
             </ul>
-            At optimality, $t^*$ corresponds to the $r$-th largest element $x_{[r]}$. This formula is widely used in risk management (CVaR).
-          </div>
-
-          <div class="proof-step">
-            <strong>Step 5: Compact Constraints.</strong>
-            Finally, the condition $f(x) \le \alpha$ is equivalent to the existence of dual variables satisfying the dual constraints:
-            $$ \exists t \in \mathbb{R}, u \in \mathbb{R}^n : \quad rt + \mathbf{1}^\top u \le \alpha, \quad u \ge x - t\mathbf{1}, \quad u \ge 0 $$
-            This replaces the $\binom{n}{r}$ subset inequalities with just $2n+1$ linear constraints.
+            <p>Thus, $t^*$ acts as a <b>cutoff value</b>. We select all elements strictly above $t^*$ and fill the remainder of our budget $r$ from the elements equal to $t^*$. For $1 \le r &lt; n$, the full set of minimizing thresholds is $[x_{[r+1]},x_{[r]}]$; for $r=0$ it is $t\ge x_{[1]}$, and for $r=n$ it is $t\le x_{[n]}$. The $r$-th largest value is one possible cutoff, not necessarily the unique one.</p>
+            <p><b>Connection to Hinge Loss:</b> Minimizing over $u$ explicitly gives $u_i = \max(0, x_i - t)$. The dual problem reduces to a 1D convex minimization:
+            $$ f(x) = \min_{t \in \mathbb{R}} \left( rt + \sum_{i=1}^n \max(0, x_i - t) \right) $$
+            This formula is widely used in risk management (CVaR) and regression (SVR), avoiding the need for sorting in the optimization loop.</p>
           </div>
         </div>
-      </div>
 
-      <div class="problem">
-        <h3>Problem 9: Markowitz Portfolio with Diversification</h3>
-        <p>Add a constraint to the Markowitz problem to ensure "no more than 80% of capital in any 10% of assets".</p>
+        <h3>7.12 Problem 9: Markowitz Portfolio with Diversification</h3>
+        <p><strong>Context:</strong> Modern Portfolio Theory often yields solutions that are too concentrated in a few assets.
+        <br><strong>Goal:</strong> Add a diversification constraint: "No more than 80% of the total budget can be invested in the top 10% of assets."
+        <br><strong>Setup:</strong> Variables $x \in \mathbb{R}^n$, $\Sigma \succeq 0$, return vector $\bar{p}$.</p>
+
         <div class="solution-box">
           <h4>Solution</h4>
-          <p>This real-world constraint protects against concentration risk. We model "top 10% of assets" using the order statistic function $f(x)$.</p>
-
           <div class="proof-step">
-            <strong>Step 1: Modeling the Constraint.</strong>
-            Let $n$ be the number of assets. Define $r = \lfloor 0.1n \rfloor$.
-            The constraint is that the sum of the largest $r$ weights must not exceed 0.8:
-            $$ \sum_{i=1}^r x_{[i]} \le 0.8 \iff f(x) \le 0.8 $$
-            <i>Sanity Check:</i> In a uniform portfolio, $x_i = 1/n$. The top $r$ sum to $r/n \approx 0.1$, which is well below 0.8. The constraint only kicks in when the portfolio is highly concentrated.
+            <strong>Step 1: The Constraint.</strong>
+            For a literal limit on subsets containing at most 10% of the assets, let $r = \lfloor 0.1 n \rfloor$. The "top 10% mass" is then $f(x) = \sum_{i=1}^r x_{[i]}$. For $n &lt; 10$ this constraint is vacuous; use a different rounding convention explicitly if a concentration cap is intended even for small portfolios.
+            The constraint is $f(x) \le 0.8$.
+            <br><i>Sanity Check:</i> Is this feasible? If we invest uniformly ($x_i = 1/n$), the top $r$ sum is $r/n \approx 0.1$, which is well below $0.8$. Thus the concentration constraint is compatible with the budget and long-only constraints; feasibility of the full QP still depends on the return target.
           </div>
 
           <div class="proof-step">
-            <strong>Step 2: The Full QP Formulation.</strong>
-            Using the compact dual representation from Problem 8, we augment the standard Markowitz QP with variables $t \in \mathbb{R}, u \in \mathbb{R}^n$:
+            <strong>Step 2: Substitution.</strong>
+            We cannot plug $f(x)$ directly into a standard QP solver because of the sorting.
+            Instead, we introduce auxiliary variables $t \in \mathbb{R}$ and $u \in \mathbb{R}^n$ and use the compact linear form derived in Problem 8.
+          </div>
+
+          <div class="proof-step">
+            <strong>Step 3: The Full QP.</strong>
             $$
             \begin{aligned}
-            \text{minimize}_{x, t, u} \quad & x^\top \Sigma x \\
-            \text{subject to} \quad & \bar{p}^\top x \ge r_{\min} & \text{(Return target)} \\
-            & \mathbf{1}^\top x = 1, \quad x \ge 0 & \text{(Budget & Long-only)} \\
-            & rt + \mathbf{1}^\top u \le 0.8 & \text{(Diversification bound)} \\
-            & t\mathbf{1} + u \ge x & \text{(Dual coupling)} \\
-            & u \ge 0 & \text{(Dual feasibility)}
+            \text{minimize}_{x, u, t} \quad & x^\top \Sigma x \\
+            \text{subject to} \quad & \bar{p}^\top x \ge r_{\min} \quad (\text{Target Return}) \\
+            & \mathbf{1}^\top x = 1, \quad x \ge 0 \quad (\text{Budget}) \\
+            & rt + \mathbf{1}^\top u \le 0.8 \quad (\text{Diversification}) \\
+            & t + u_i \ge x_i \quad \forall i \\
+            & u_i \ge 0 \quad \forall i
             \end{aligned}
             $$
-            <b>Convexity:</b> The objective $x^\top \Sigma x$ is convex ($\Sigma \succeq 0$). All constraints are linear inequalities or equalities. Thus, this is a standard <b>Convex Quadratic Program (QP)</b>, solvable efficiently.
+          </div>
+
+          <div class="proof-step">
+            <strong>Step 4: Convexity & Solvability.</strong>
+            <ul>
+                <li><b>Objective:</b> Convex quadratic (since $\Sigma \succeq 0$).</li>
+                <li><b>Constraints:</b> All linear inequalities and equalities.</li>
+            </ul>
+            This is a standard convex QP. We successfully modeled a complex order-statistic constraint using duality!
+            <br><b>Solver Note:</b> In a standard solver (like OSQP or SCS), the state vector is $z = [x, u, t]^\top$. For the solver convention $\frac{1}{2}z^\top Pz+q^\top z$, the $P$ matrix has $2\Sigma$ in the top-left block and zeros elsewhere; $q=0$.
           </div>
         </div>
-      </div>
 
-      <div class="problem">
-        <h3>Problem 10: Simplex Projection</h3>
+        <h3>7.13 Problem 10: Simplex Projection</h3>
         <p><b>Primal:</b> $\min \frac{1}{2}\|x-z\|_2^2$ s.t. $\mathbf{1}^\top x = 1, x \ge 0$.</p>
         <p><b>KKT Approach (No explicit dual needed for solution):</b>
         <br>Stationarity: $x - z - \lambda + \nu \mathbf{1} = 0 \implies x = z + \lambda - \nu \mathbf{1}$.
@@ -1062,20 +986,110 @@
         <br>Unified: $x_i = \max(0, z_i - \nu)$.
         <br><b>Algorithm:</b> Find $\nu$ such that $\sum \max(0, z_i - \nu) = 1$ via sorting.
         </p>
-      </div>
 
-      <div class="problem">
-        <h3>Problem 11: Logistic Regression</h3>
+        <h3>7.14 Problem 11: Logistic Regression</h3>
         <p><b>Primal:</b> $\min \sum \log(1 + e^{x_i^\top w}) - y_i x_i^\top w + \frac{\lambda}{2}\|w\|^2$.</p>
         <p><b>Dual:</b> Uses the conjugate of the logistic loss (binary entropy).
         <br>The dual involves maximizing entropy subject to correlation constraints with data.
         <br>This duality is the basis for Maximum Entropy models.
         </p>
-      </div>
-    </section>
 
-    <section class="section-card" id="section-exercises">
-      <h2><i data-feather="edit-3"></i> 11. Exercises</h2>
+        <h3>7.15 Problem 12: Ellipsoid Volume Minimization (Löwner-John)</h3>
+        <p><strong>Context:</strong> Find minimum-volume ellipsoid $\mathcal{E}(X) = \{x \mid x^\top X x \le 1\}$ containing points $a_1, \dots, a_m$.
+        $$ \min_{X \succ 0} \log \det(X^{-1}) \quad \text{s.t.} \quad a_i^\top X a_i \le 1 $$
+        <br><strong>Dual derivation (Sketch):</strong>
+        $L(X, \lambda) = -\log \det X + \sum \lambda_i (a_i^\top X a_i - 1)$.
+        Gradient $\nabla_X L = -X^{-1} + \sum \lambda_i a_i a_i^\top = 0$.
+        So $X = (\sum \lambda_i a_i a_i^\top)^{-1}$.
+        Substitute back: $g(\lambda) = \log \det (\sum \lambda_i a_i a_i^\top) - \sum \lambda_i + n$.
+        </p>
+
+        <figure class="animation-figure">
+          <div class="animation-container">
+            <img src="assets/l1_linf_polar_swap.gif" alt="Polar Duality Animation" loading="lazy" style="max-width: 900px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: block; margin: 24px auto;">
+          </div>
+          <figcaption><i>Animation:</i> The polar of the $\ell_1$ ball is the $\ell_\infty$ ball, and vice versa. This geometric duality underpins the relationship between sparse primal solutions and box-constrained dual variables.</figcaption>
+        </figure>
+      </section>
+
+      <section class="section-card" id="section-8">
+        <h2>8. Generalized Inequalities and Conic Duality</h2>
+
+        <div class="insight">
+          <h4>Why Conic Duality Matters</h4>
+          <p>The componentwise inequality $x \le 0$ (meaning $x \in -\mathbb{R}_+^n$) is just one special case of a <b>generalized inequality</b> $x \preceq_K 0$ (meaning $x \in -K$) where $K$ is a proper cone. Conic duality theory shows that <b>all convex optimization problems</b>—linear, quadratic, second-order cone, semidefinite, and beyond—are instances of the same unified framework.</p>
+        </div>
+
+        <h3>8.1 Proper Cones and Dual Cones</h3>
+        <p>Recall from Lecture 04 that a <b>proper cone</b> $K \subseteq \mathbb{R}^n$ is a closed, convex, pointed cone with nonempty interior. The <b>dual cone</b> is:
+        $$ K^* = \{ y \mid x^\top y \ge 0 \text{ for all } x \in K \} $$
+        </p>
+
+        <div class="example-box">
+          <h4>Standard Proper Cones and Their Duals</h4>
+          <ul>
+            <li><b>Nonnegative Orthant:</b> $\mathbb{R}_+^n = \{x \mid x_i \ge 0\}$. Self-dual: $(\mathbb{R}_+^n)^* = \mathbb{R}_+^n$.</li>
+            <li><b>Second-Order Cone (Lorentz Cone):</b> $\mathcal{Q}^n = \{(t, x) \in \mathbb{R} \times \mathbb{R}^{n-1} \mid \|x\|_2 \le t\}$. Self-dual: $(\mathcal{Q}^n)^* = \mathcal{Q}^n$.</li>
+            <li><b>Positive Semidefinite Cone:</b> $\mathbb{S}_+^n = \{X \in \mathbb{S}^n \mid X \succeq 0\}$. Self-dual: $(\mathbb{S}_+^n)^* = \mathbb{S}_+^n$ (under trace inner product).</li>
+          </ul>
+        </div>
+
+        <div style="margin: 24px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+          <iframe src="widgets/soc_dual_cone.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        </div>
+
+        <h3>8.2 The Standard Conic Form</h3>
+        <p>All conic programs can be written in a canonical form that makes the duality symmetric. The <b>primal</b> is:
+        $$
+        \begin{aligned}
+        \text{minimize} \quad & c^\top x \\
+        \text{subject to} \quad & Ax = b \\
+        & x \in K
+        \end{aligned}
+        $$
+        The <b>dual</b> is:
+        $$
+        \begin{aligned}
+        \text{maximize} \quad & b^\top y \\
+        \text{subject to} \quad & c - A^\top y = s \\
+        & s \in K^*
+        \end{aligned}
+        $$
+        This unifies <b>LP</b>, <b>SOCP</b>, and <b>SDP</b>.</p>
+
+        <h3>8.3 Complementary Slackness for Conic Programs</h3>
+        <p>For the standard conic form, complementary slackness states:
+        $$ s^\top x = 0 $$
+        where $x \in K$ (primal feasible) and $s \in K^*$ (dual feasible).
+        <br>For SDP: If $X \succeq 0$ and $S \succeq 0$, then $\mathrm{tr}(SX) = 0$ implies $SX = 0$ (zero matrix product).</p>
+
+        <div style="margin-top: 24px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+          <iframe src="widgets/psd_cone_2x2.html" width="100%" height="500" style="border:none; background:#0b0d12; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
+        </div>
+      </section>
+
+      <section class="section-card" id="section-9">
+        <h2>9. Summary & Cheat Sheet</h2>
+        <h3>Key Definitions</h3>
+        <ul>
+          <li><b>Lagrangian:</b> $L(x, \lambda, \nu) = f_0(x) + \lambda^\top f(x) + \nu^\top h(x)$.</li>
+          <li><b>Dual Function:</b> $g(\lambda, \nu) = \inf_x L(x, \lambda, \nu)$. (Always Concave).</li>
+          <li><b>Weak Duality:</b> $d^* \le p^*$. (Always true).</li>
+          <li><b>Strong Duality:</b> $d^* = p^*$. (Usually true for convex via Slater).</li>
+        </ul>
+
+        <h3>KKT Conditions (Convex + Slater $\iff$ Optimal)</h3>
+        <ol>
+          <li>$f_i(x) \le 0, h_j(x) = 0$ (Primal Feas)</li>
+          <li>$\lambda_i \ge 0$ (Dual Feas)</li>
+          <li>$\lambda_i f_i(x) = 0$ (Comp. Slackness)</li>
+          <li>$\nabla f_0 + \sum \lambda_i \nabla f_i + \sum \nu_j \nabla h_j = 0$ (Stationarity)</li>
+        </ol>
+      </section>
+
+
+      <section class="section-card" id="section-10">
+      <h2><i data-feather="edit-3"></i> 10. Exercises</h2>
 
       <div class="insight">
         <h4>Recap & Key Concepts</h4>
@@ -1109,7 +1123,7 @@
         </ul>
       </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.1 — Deriving the Dual of a Quadratic Program</h3>
   <p>Consider the QP: $\min x^\top x$ subject to $Ax \preceq b$.
   <br>(a) Derive the Lagrange dual function $g(\lambda)$.
@@ -1122,7 +1136,7 @@
         <li><b>Algebraic Completion:</b> The derivation of the QP dual ($x^\top x \to \lambda^\top A A^\top \lambda$) is essentially completing the square in the Lagrangian.</li>
         <li><b>Geometric Insight:</b> The term $A A^\top$ in the dual objective reflects the geometry of the constraint boundaries. If $A A^\top$ is ill-conditioned, the dual is hard to solve.</li>
     </ul>
-  </div>
+        </div>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1146,7 +1160,7 @@
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.2 — KKT Conditions for Entropy Maximization</h3>
   <p>Maximize the entropy $-\sum x_i \log x_i$ subject to $\mathbf{1}^\top x = 1$ and $Ax \le b$.
   <br>Derive the KKT conditions. Show that the optimal solution has the form $x_i = e^{-\nu - 1 - (A^\top \lambda)_i}$.</p>
@@ -1157,18 +1171,42 @@
         <li><b>Exponential Families:</b> The solution form $x_i \propto e^{-(A^\top \lambda)_i}$ shows that linear constraints on the probability mass function lead to exponential family distributions.</li>
         <li><b>Partition Function:</b> The Lagrange multiplier $\nu$ associated with normalization ($\sum x_i = 1$) becomes the log-partition function (normalizing constant) in the solution.</li>
     </ul>
-  </div>
+        </div>
 
   <div class="solution-box">
     <h4>Solution</h4>
-    <p>Lagrangian: $L = \sum x_i \log x_i + \nu(\sum x_i - 1) + \lambda^\top (Ax - b)$. (Note: minimizing neg entropy).
-    <br>Stationarity: $1 + \log x_i + \nu + (A^\top \lambda)_i = 0$.
-    <br>Solving for $x_i$: $\log x_i = -1 - \nu - (A^\top \lambda)_i \implies x_i = \exp(\dots)$.
-    <br>Constraints: $\lambda \ge 0$, $\lambda^\top (Ax - b) = 0$, primal feasibility.</p>
+    <div class="proof-step">
+      <strong>Step 1: Construct the Lagrangian.</strong>
+      We first convert the maximization problem to minimization:
+      $$ \min \sum_{i=1}^n x_i \log x_i \quad \text{s.t.} \quad \mathbf{1}^\top x = 1, \quad Ax \le b $$
+      The Lagrangian is:
+      $$ L(x, \lambda, \nu) = \sum_{i=1}^n x_i \log x_i + \nu(\sum x_i - 1) + \lambda^\top (Ax - b) $$
+      Note: We use $\nu$ for the equality constraint and $\lambda \ge 0$ for the inequality.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Stationarity Condition.</strong>
+      The gradient with respect to $x_i$ must be zero at the optimum:
+      $$ \frac{\partial L}{\partial x_i} = (1 + \log x_i) + \nu + (A^\top \lambda)_i = 0 $$
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Solve for Primal Variables.</strong>
+      Rearranging the stationarity equation:
+      $$ \log x_i = -1 - \nu - (A^\top \lambda)_i $$
+      $$ x_i^* = \exp\left( -1 - \nu - (A^\top \lambda)_i \right) $$
+      This shows that the optimal distribution lies in an exponential family parameterized by the dual variables.
+    </div>
+    <div class="proof-step">
+      <strong>Step 4: Other KKT Conditions.</strong>
+      <ul>
+        <li><b>Primal Feasibility:</b> $\sum x_i^* = 1$ (used to solve for $\nu$), $Ax^* \le b$.</li>
+        <li><b>Dual Feasibility:</b> $\lambda \ge 0$.</li>
+        <li><b>Complementary Slackness:</b> $\lambda_j (A_j^\top x^* - b_j) = 0$.</li>
+      </ul>
+    </div>
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.3 — Sensitivity Analysis and Shadow Prices</h3>
   <p>Consider $\min x^2$ s.t. $x \le -1$. Optimal $x^*=-1, p^*=1$.
   <br>Perturb to $\mathbf{x} \le -1 + u$. New optimum $\mathbf{x}^* = -1+u$ (for small $u$), $p^*(u) = (-1+u)^2 \approx 1 - 2u$.
@@ -1184,13 +1222,31 @@
 
   <div class="solution-box">
     <h4>Solution</h4>
-    <p>$L(x, \lambda) = x^2 + \lambda(x+1)$. $\nabla_x L = 2x + \lambda = 0 \implies x = -\lambda/2$.
-    <br>Dual $g(\lambda) = \lambda^2/4 - \lambda^2/2 + \lambda = -1/4 \lambda^2 + \lambda$.
-    <br>Max at $\lambda^* = 2$. Dual value $-1 + 2 = 1 = p^*$.
-    <br>Sensitivity: $p^*(u) \approx 1 - \lambda^* u = 1 - 2u$. Matches first order expansion of $(1-u)^2$.</p>
+    <div class="proof-step">
+      <strong>Step 1: Compute Dual Optimal.</strong>
+      Original problem: $\min x^2$ s.t. $x \le -1$.
+      Lagrangian: $L(x, \lambda) = x^2 + \lambda(x+1)$.
+      Minimize over $x$: $\nabla_x L = 2x + \lambda = 0 \implies x^* = -\lambda/2$.
+      Dual function: $g(\lambda) = (-\lambda/2)^2 + \lambda(-\lambda/2 + 1) = \frac{\lambda^2}{4} - \frac{\lambda^2}{2} + \lambda = -\frac{\lambda^2}{4} + \lambda$.
+      Maximize $g(\lambda)$ for $\lambda \ge 0$: $g'(\lambda) = -\frac{\lambda}{2} + 1 = 0 \implies \lambda^* = 2$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Predict Perturbed Value.</strong>
+      The sensitivity theorem states $p^*(u) \ge p^*(0) - \lambda^* u$.
+      For convex problems with strong duality, this is a first-order approximation:
+      $$ p^*(u) \approx p^*(0) - \lambda^* u = 1 - 2u $$
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Verify with Direct Calculation.</strong>
+      Perturbed problem: $\min x^2$ s.t. $x \le -1 + u$.
+      For small $u$, the constraint is active: $x^*(u) = -1 + u$.
+      Optimal value: $p^*(u) = (-1+u)^2 = 1 - 2u + u^2$.
+      Linear approximation: $p^*(u) \approx 1 - 2u$.
+      This matches the prediction using $\lambda^* = 2$. The Lagrange multiplier is exactly the rate of change of the optimal value.
+    </div>
   </div>
-</div>
-<div class="problem">
+        </div>
+        <div class="problem">
   <h3>P9.4 — Dual of a Linear Program</h3>
   <p>Derive the dual of the standard form LP:
   $$ \min c^\top x \quad \text{s.t.} \quad Ax = b, \ x \ge 0 $$
@@ -1222,11 +1278,11 @@
       Maximize $-b^\top \nu$ subject to $\lambda \ge 0$ and $c - \lambda + A^\top \nu = 0$.
       Eliminate $\lambda$: $\lambda = c + A^\top \nu$. The condition $\lambda \ge 0$ becomes $c + A^\top \nu \ge 0$, or $A^\top (-\nu) \le c$.
       Let $y = -\nu$. Then we maximize $b^\top y$ subject to $A^\top y \le c$.
-    </div>
+        </div>
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.5 — Farkas' Lemma</h3>
   <p>Use Strong Duality for LP to prove Farkas' Lemma:
   Exactly one of the following systems has a solution:
@@ -1267,17 +1323,20 @@
     </div>
     <div class="proof-step">
       <strong>Case 2: (1) has no solution (Infeasible).</strong>
-      If the primal is infeasible, then $p^* = +\infty$ (by convention for minimization).
-      <br>By Strong Duality for LPs, $d^* = p^* = +\infty$.
-      <br>This means the dual problem $\max \{ b^\top y \mid A^\top y \le 0 \}$ is unbounded above.
-      <br>For the objective $b^\top y$ to grow arbitrarily large while $y$ remains in the cone $A^\top y \le 0$, there must exist a direction $y$ such that $A^\top y \le 0$ and $b^\top y > 0$ (otherwise the max would be 0).
-      <br>Let $z = -y$. Then $A^\top (-z) \le 0 \implies A^\top z \ge 0$ and $b^\top (-z) > 0 \implies b^\top z < 0$.
-      <br>This $z$ is a solution to system (2). Thus, system (2) <b>has a solution</b>.
+      If the primal system $Ax=b, x \ge 0$ has no solution, then the primal optimization problem $p^* = \min \{ 0^\top x \mid Ax=b, x \ge 0 \}$ is infeasible.
+      <br>By convention, $p^* = +\infty$.
+      <br>We invoke the <b>Strong Duality Theorem for Linear Programming</b>, which states that if the primal is infeasible, the dual must be either infeasible or unbounded. Since $\nu=0$ is always a feasible solution for the dual (giving objective 0), the dual is feasible.
+      <br>Therefore, the dual must be <b>unbounded</b>: $d^* = +\infty$.
+      <br>The dual problem is $\max \{ -b^\top \nu \mid A^\top \nu \ge 0 \}$.
+      <br>For this maximization to be unbounded, there must exist a direction $\nu$ in the feasible set ($A^\top \nu \ge 0$) along which the objective $-b^\top \nu$ can increase indefinitely.
+      <br>This implies $-b^\top \nu > 0$, or $b^\top \nu < 0$.
+      <br>Let $y = \nu$. We have found a vector $y$ such that $A^\top y \ge 0$ and $b^\top y < 0$.
+      <br>This $y$ is a solution to system (2). Thus, system (2) <b>has a solution</b>.
     </div>
-  </div>
+        </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.6 — KKT for Water-filling</h3>
   <p>Solve $\min \sum_{i=1}^n -\log(\alpha_i + x_i)$ subject to $x \ge 0, \mathbf{1}^\top x = 1$. Assume $\alpha_i > 0$. Derive the water-filling solution.</p>
 
@@ -1296,7 +1355,7 @@
     </div>
     <div class="proof-step">
       <strong>Stationarity:</strong> $\frac{-1}{\alpha_i + x_i} - \lambda_i + \nu = 0 \implies \alpha_i + x_i = \frac{1}{\nu - \lambda_i}$.
-    </div>
+        </div>
     <div class="proof-step">
       <strong>Complementary Slackness:</strong> $\lambda_i x_i = 0, \lambda_i \ge 0, x_i \ge 0$.
       <ul>
@@ -1317,7 +1376,7 @@
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.7 — KKT for Standard QP</h3>
   <p>Consider the Quadratic Program:</p>
   $$ \min_x \frac{1}{2} x^\top P x + q^\top x \quad \text{s.t.} \quad Ax \le b $$
@@ -1331,7 +1390,7 @@
         <li><b>Linear KKT Systems:</b> For QPs, the stationarity condition is linear in $x$ and $\lambda$. If we knew which constraints were active (the "active set"), the KKT conditions would reduce to a single system of linear equations.</li>
         <li><b>Active Set Methods:</b> Many QP solvers work by iteratively guessing the active set and solving the resulting linear system.</li>
     </ul>
-  </div>
+        </div>
 
   <div class="solution-box">
     <h4>Solution</h4>
@@ -1358,7 +1417,7 @@
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.8 — Certificates of Infeasibility (Gordan's Theorem)</h3>
   <p>A system of inequalities is <b>infeasible</b> if no solution exists. A <b>certificate of infeasibility</b> is a dual vector that proves this fact.
   <br><strong>Gordan's Theorem</strong> states that exactly one of the following systems has a solution:</p>
@@ -1401,13 +1460,13 @@
       Since $S$ is a subspace, $y^\top w$ must be bounded below, which implies $y^\top w = 0$ for all $w \in S$ (otherwise it goes to $-\infty$). Thus $y \perp \text{range}(A) \implies A^\top y = 0$.
       The condition becomes $y^\top z \le 0$ for all $z < 0$. This implies $y \ge 0$.
       Thus we found $y \ge 0, y \ne 0$ with $A^\top y = 0$. This is a solution to (2).
-    </div>
+        </div>
   </div>
 </div>
 
 
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.9 — The Gap Certificate Cookbook</h3>
   <p>For each of the following problems, determine the dual variables, the dual objective function $d(\lambda, \nu)$, and the formula for the duality gap $\text{gap} = p(x) - d(\lambda, \nu)$.</p>
   <ol>
@@ -1424,7 +1483,7 @@
       Dual Feasibility: $A^\top \nu = 0$.
       Dual Objective: $d(\nu) = -\frac{1}{2}\|\nu\|^2 - \nu^\top b$.
       Gap: $\frac{1}{2}\|Ax-b\|^2 + \frac{1}{2}\|\nu\|^2 + \nu^\top b$.
-    </div>
+        </div>
     <div class="proof-step">
       <strong>2. Ridge Regression:</strong>
       Primal: $\min \frac{1}{2}\|Ax-b\|^2 + \frac{\lambda}{2}\|x\|^2$.
@@ -1449,7 +1508,7 @@
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.10 — SDP Duality: Max Cut Relaxation</h3>
   <p>The Max Cut problem can be relaxed to the following SDP:
   $$ \max_X \quad \frac{1}{4} \mathrm{tr}(W X) \quad \text{s.t.} \quad X_{ii} = 1, \quad X \succeq 0 $$
@@ -1460,7 +1519,7 @@
         <li><b>Matrix Lagrange Multipliers:</b> For the constraint $X \succeq 0$, the multiplier is a matrix $Z \succeq 0$, and the term is $-\mathrm{tr}(ZX)$.</li>
         <li><b>Diagonal Constraints:</b> The constraints $X_{ii} = 1$ can be written as $\mathrm{diag}(X) = \mathbf{1}$. The multiplier is a vector $\nu$.</li>
     </ul>
-  </div>
+        </div>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
@@ -1487,7 +1546,7 @@
   </div>
 </div>
 
-<div class="problem">
+        <div class="problem">
   <h3>P9.11 — SOCP Duality: Robust Least Squares</h3>
   <p>Derive the dual of the Robust Least Squares problem:
   $$ \min_x \|Ax - b\|_2 + \rho \|x\|_2 $$
@@ -1531,97 +1590,537 @@
       This is the dual of Robust Least Squares. It is a maximization of a linear function over the intersection of a ball and an ellipsoidal cylinder.
     </div>
   </div>
-</div>
+        </div>
 
-<div class="problem">
-  <h3>P9.12 — Chebyshev Approximation vs Least Squares</h3>
-  <p>Consider the problem of minimizing the $\ell_\infty$ norm of the residual: $p^* = \min_x \|Ax - b\|_\infty$.
-  <br>Let $x_{ls}$ be the least-squares solution ($p_{ls} = \min \|Ax-b\|_2$).
-  <br><strong>(a)</strong> Prove that the least-squares solution provides a $\sqrt{m}$-approximation: $\|Ax_{ls} - b\|_\infty \le \sqrt{m} p^*$.
+        <div class="problem">
+  <h3>P9.12 — Deep Dive: Chebyshev Approximation vs Least Squares (Problem 5.6)</h3>
+  <p>Consider the problem of minimizing the $\ell_\infty$ norm of the residual: $p^\star = \min_x \|Ax - b\|_\infty$.
+  <br>Let $x_{\text{ls}}$ be the least-squares solution ($p_{\text{ls}} = \min \|Ax-b\|_2$).
+  <br><strong>(a)</strong> Prove that the least-squares solution provides a $\sqrt{m}$-approximation: $\|Ax_{\text{ls}} - b\|_\infty \le \sqrt{m} p^\star$.
   <br><strong>(b)</strong> Derive the dual problem and show how to construct a lower bound certificate using the least-squares residual.</p>
 
   <div class="solution-box">
     <h4>Solution</h4>
+
     <div class="proof-step">
-      <strong>(a) Primal Bound ($\sqrt{m}$-approximation).</strong>
-      Let $r(x) = Ax - b$. We use the norm inequalities $\|z\|_\infty \le \|z\|_2 \le \sqrt{m}\|z\|_\infty$.
-      <br>1. $\|r(x_{ls})\|_\infty \le \|r(x_{ls})\|_2$ (Max entry $\le$ Euclidean length).
-      <br>2. $\|r(x_{ls})\|_2 \le \|r(x^*)\|_2$ (Since $x_{ls}$ minimizes the 2-norm, it beats any other $x$, including the Chebyshev optimizer $x^*$).
-      <br>3. $\|r(x^*)\|_2 \le \sqrt{m}\|r(x^*)\|_\infty = \sqrt{m} p^*$ (Euclidean length $\le \sqrt{m} \times$ max entry).
-      <br>Chaining these gives the result: $\|r(x_{ls})\|_\infty \le \sqrt{m} p^*$.
+      <strong>Part (a): The Primal Bound (Norm Chain).</strong>
+      We want to prove $|Ax_{\rm ls} - b|_\infty \le \sqrt{m} p^\star$.
+      Let $r_{\rm ls} = Ax_{\rm ls} - b$ and $r_{\rm ch} = Ax_{\rm ch} - b$.
+      <br>The proof relies on the chain of inequalities relating $\ell_2$ and $\ell_\infty$ norms in $\mathbb{R}^m$:
+      $$ \|z\|_\infty \le \|z\|_2 \le \sqrt{m} \|z\|_\infty $$
+      <br>We chain these inequalities together:
+      <ol>
+        <li><b>Step 1:</b> $\|r_{\rm ls}\|_\infty \le \|r_{\rm ls}\|_2$ (Max entry $\le$ Euclidean length).</li>
+        <li><b>Step 2:</b> $\|r_{\rm ls}\|_2 \le \|r_{\rm ch}\|_2$. This is the definition of Least Squares: $x_{\rm ls}$ minimizes the $\ell_2$ norm, so it must be better (or equal) than the Chebyshev solution $x_{\rm ch}$ in the $\ell_2$ sense.</li>
+        <li><b>Step 3:</b> $\|r_{\rm ch}\|_2 \le \sqrt{m} \|r_{\rm ch}\|_\infty$. (Euclidean length $\le \sqrt{m}$ times max entry).</li>
+      </ol>
+      Combining them:
+      $$ \|r_{\rm ls}\|_\infty \le \|r_{\rm ls}\|_2 \le \|r_{\rm ch}\|_2 \le \sqrt{m} \|r_{\rm ch}\|_\infty = \sqrt{m} p^\star $$
+    </div>
+
+    <div class="proof-step">
+      <strong>Part (b): The Dual Lower Bound.</strong>
+      The dual problem for Chebyshev approximation is:
+      $$ \max_{\nu} \ b^\top \nu \quad \text{s.t.} \quad A^\top \nu = 0, \ \|\nu\|_1 \le 1 $$
+      Any $\nu$ satisfying the constraints provides a lower bound $b^\top \nu \le p^\star$.
+    </div>
+
+    <div class="proof-step">
+      <strong>Step 1: Manufacturing a Dual Candidate.</strong>
+      We want to construct a feasible $\nu$ from the LS residual $r_{\rm ls} = b - Ax_{\rm ls}$.
+      <br><b>Constraint 1: Orthogonality ($A^\top \nu = 0$).</b>
+      The LS residual satisfies the Normal Equations: $A^\top (b - Ax_{\rm ls}) = 0$, so $A^\top r_{\rm ls} = 0$.
+      Thus, $r_{\rm ls}$ already satisfies the orthogonality constraint! This is the "magic" of least squares.
+      <br><b>Constraint 2: Norm ($|\nu|_1 \le 1$).</b>
+      The vector $r_{\rm ls}$ might be too large. We simply scale it:
+      $$ \hat{\nu} = \frac{r_{\rm ls}}{\|r_{\rm ls}\|_1} $$
+      This vector $\hat{\nu}$ satisfies both constraints.
+    </div>
+
+    <div class="proof-step">
+      <strong>Step 2: Evaluating the Bound.</strong>
+      The dual objective value is:
+      $$ b^\top \hat{\nu} = \frac{b^\top r_{\rm ls}}{\|r_{\rm ls}\|_1} $$
+      We simplify the numerator. Since $r_{\rm ls} = b - Ax_{\rm ls}$, we have $b = r_{\rm ls} + Ax_{\rm ls}$.
+      $$ b^\top r_{\rm ls} = (r_{\rm ls} + Ax_{\rm ls})^\top r_{\rm ls} = r_{\rm ls}^\top r_{\rm ls} + x_{\rm ls}^\top A^\top r_{\rm ls} $$
+      Since $A^\top r_{\rm ls} = 0$, the second term vanishes.
+      $$ b^\top \hat{\nu} = \frac{\|r_{\rm ls}\|_2^2}{\|r_{\rm ls}\|_1} $$
+      By weak duality, this is a valid lower bound:
+      $$ p^\star \ge \frac{\|r_{\rm ls}\|_2^2}{\|r_{\rm ls}\|_1} $$
+    </div>
+
+    <div class="proof-step">
+      <strong>Comparison and Sandwiching.</strong>
+      We now have a "sandwich" for the optimal value $p^\star$:
+      $$ \frac{\|r_{\rm ls}\|_2^2}{\|r_{\rm ls}\|_1} \le p^\star \le \|r_{\rm ls}\|_\infty $$
+      How good is the dual bound compared to Part (a)?
+      <br>Using $\|r\|_1 \le \sqrt{m}\|r\|_2$, we see:
+      $$ \text{Dual Bound} = \frac{\|r_{\rm ls}\|_2^2}{\|r_{\rm ls}\|_1} \ge \frac{\|r_{\rm ls}\|_2^2}{\sqrt{m}\|r_{\rm ls}\|_2} = \frac{\|r_{\rm ls}\|_2}{\sqrt{m}} \ge \frac{\|r_{\rm ls}\|_\infty}{\sqrt{m}} $$
+      The dual bound is strictly stronger than the $\sqrt{m}$ bound derived in (a). It uses the specific "spikiness" of the residual (ratio of $\ell_2/\ell_1$) rather than the worst-case dimension factor.
+    </div>
+  </div>
+</div>
+
+        <div class="problem">
+  <h3>P9.13 — Case Study: The Geometry of Max-of-Affines (Problem 5.7)</h3>
+  <p>Consider the classic piecewise-linear minimization problem:
+  $$ \min_{x \in \mathbb{R}^n} \; \max_{i=1,\dots,m} (a_i^\top x + b_i) $$
+  This problem is convex but nonsmooth. We analyze it through four different lenses to see how smoothing relates to duality.</p>
+
+  <div class="recap-box">
+    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
+    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
+        <li><b>Geometric View:</b> The objective is the upper envelope of $m$ hyperplanes. Minimizing it means finding the lowest point on this "bowl".</li>
+        <li><b>Dual Equivalence:</b> The dual can be derived via an "equivalent problem" trick or via standard LP duality. They yield the same result: maximizing a weighted average of intercepts subject to slope equilibrium.</li>
+        <li><b>Smoothing:</b> Approximating the max with Log-Sum-Exp is equivalent to adding <b>entropy regularization</b> to the dual problem.</li>
+    </ul>
+  </div>
+
+  <div class="solution-box">
+    <h4>Solution</h4>
+
+    <div class="proof-step">
+      <strong>Part (a): Dual via Equivalent Problem.</strong>
+      Rewriting the problem: $\min_{x, y} \max_i y_i$ s.t. $y_i = a_i^\top x + b_i$.
+      <br><b>Lagrangian Construction:</b>
+      $$ L(x, y, \lambda) = \max_i y_i + \sum \lambda_i (a_i^\top x + b_i - y_i) = (\max_i y_i - \lambda^\top y) + (A\lambda)^\top x + b^\top \lambda $$
+      <b>Deriving the Dual Function:</b>
+      <ul>
+        <li><b>Inf over $x$:</b> Linear term $(A\lambda)^\top x$. Finite (0) only if $A\lambda = \sum \lambda_i a_i = 0$.</li>
+        <li><b>Inf over $y$:</b> This is $-\sup_y (\lambda^\top y - \max_i y_i)$.
+        This supremum is the conjugate of the max function, evaluated at $\lambda$.
+        <br><i>Fact:</i> The conjugate of $f(y) = \max y_i$ is the indicator of the unit simplex $\Delta$.
+        <br><i>Why?</i> If $\lambda \in \Delta$, then $\lambda^\top y \le \max_i y_i (\sum \lambda_i) = \max_i y_i$, so $\lambda^\top y - \max y_i \le 0$ (tight at $y=0$).
+        If $\lambda \notin \Delta$, we can drive the gap to $\infty$.
+        <br>Thus, $\lambda \in \Delta$ is required.</li>
+      </ul>
+      <b>Result:</b> $\max b^\top \lambda$ s.t. $A\lambda = 0, \lambda \in \Delta$. (A force balance problem).
+    </div>
+
+    <div class="proof-step">
+      <strong>Part (b): Dual via LP Formulation.</strong>
+      Standard epigraph form: $\min t$ s.t. $a_i^\top x + b_i \le t$.
+      $$ L(x, t, \lambda) = t + \sum \lambda_i (a_i^\top x + b_i - t) = (1 - \mathbf{1}^\top \lambda)t + (A\lambda)^\top x + b^\top \lambda $$
+      Minimizing over $t$ (a scalar free variable) yields the equality constraint $1 - \mathbf{1}^\top \lambda = 0$.
+      <br>Minimizing over $x$ yields $A\lambda = 0$.
+      <br>Since $\lambda \ge 0$ (inequality multipliers), we recover exactly the same constraints: $\lambda \in \Delta, A\lambda = 0$.
+    </div>
+
+    <div class="proof-step">
+      <strong>Part (c): Entropy Smoothing and its Dual.</strong>
+      Let $f_{sm}(x) = \log \sum \exp(a_i^\top x + b_i)$.
+      We use the <b>variational representation of log-sum-exp</b> (derived from Fenchel duality of negative entropy):
+      $$ \log \sum_{i=1}^m e^{u_i} = \max_{\lambda \in \Delta} \left( \lambda^\top u - \sum_{i=1}^m \lambda_i \log \lambda_i \right) $$
+      Substitute $u_i = a_i^\top x + b_i$:
+      $$ \min_x f_{sm}(x) = \min_x \max_{\lambda \in \Delta} \left( \lambda^\top(Ax+b) + H(\lambda) \right) $$
+      where $H(\lambda) = -\sum \lambda_i \log \lambda_i$ is the entropy.
+      <br>Interchanging min and max (by minimax theorem):
+      $$ \max_{\lambda \in \Delta} \left( b^\top \lambda + H(\lambda) + \min_x (\lambda^\top A x) \right) $$
+      The inner min over $x$ forces $A^\top \lambda = 0$.
+      <br><b>Result:</b> The dual is $\max_{\lambda \in \Delta, A\lambda=0} (b^\top \lambda + H(\lambda))$.
+      This is the original dual regularized by entropy!
+    </div>
+
+    <div class="proof-step">
+      <strong>Part (d): Bounds and Convergence.</strong>
+      Consider the temperature-scaled approximation $f_\gamma(x) = \frac{1}{\gamma} \log \sum e^{\gamma(a_i^\top x + b_i)}$.
+      <br>We use the fundamental inequality for LSE:
+      $$ \max_i u_i \le \log \sum e^{u_i} \le \max_i u_i + \log m $$
+      Applying this to vector $\gamma u$:
+      $$ \gamma \max u_i \le \log \sum e^{\gamma u_i} \le \gamma \max u_i + \log m $$
+      Divide by $\gamma$:
+      $$ f_{pl}(x) \le f_\gamma(x) \le f_{pl}(x) + \frac{\log m}{\gamma} $$
+      This holds for <b>all</b> $x$. Taking the minimum over $x$:
+      $$ p^\star_{pl} \le p^\star_\gamma \le p^\star_{pl} + \frac{\log m}{\gamma} $$
+      <b>Interpretation:</b>
+      <ul>
+        <li>As $\gamma \to \infty$, the gap vanishes at rate $1/\gamma$.</li>
+        <li>In the dual, the objective is $b^\top \lambda + \frac{1}{\gamma} H(\lambda)$. As $\gamma \to \infty$, the "entropic barrier" $\frac{1}{\gamma} H(\lambda)$ weakens, allowing the dual solution to move toward the boundary (sparse solutions).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+        <div class="problem">
+  <h3>P9.14 — Ellipsoid Volume Minimization (Löwner-John Approximation) (Problem 5.9)</h3>
+  <p><strong>Context:</strong> We seek the minimum-volume ellipsoid $\mathcal{E}(X) = \{x \in \mathbb{R}^n \mid x^\top X x \le 1\}$ centered at the origin that contains a set of points $a_1, \dots, a_m \in \mathbb{R}^n$ (which span $\mathbb{R}^n$).
+  <br>This is formulated as the convex problem:
+  $$ \min_{X \in \mathbb{S}_{++}^n} \log \det(X^{-1}) \quad \text{s.t.} \quad a_i^\top X a_i \le 1, \quad i=1,\dots,m $$
+  Consider the simple candidate solution $X_{\text{sim}} = \left(\sum_{k=1}^m a_k a_k^\top\right)^{-1}$.
+  <br><strong>(a)</strong> Prove that $X_{\text{sim}}$ is feasible (contains all points).
+  <br><strong>(b)</strong> Use the dual problem to prove that the volume of $\mathcal{E}(X_{\text{sim}})$ is at most $(\frac{m}{n})^{n/2}$ times the optimal volume.</p>
+
+  <div class="recap-box">
+    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
+    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
+        <li><b>Geometric Approximation:</b> This result shows that a simple statistical estimate (covariance-based) provides a guaranteed approximation to the optimal geometric shape.</li>
+        <li><b>Schur Complements:</b> The feasibility proof relies on "lifting" the problem into a higher-dimensional block matrix to prove a quadratic inequality via Schur complements.</li>
+    </ul>
+  </div>
+
+  <div class="solution-box">
+    <h4>Solution</h4>
+    <div class="proof-step">
+      <strong>Step 0: Preliminaries.</strong>
+      Let $S = \sum_{k=1}^m a_k a_k^\top$ be the empirical covariance matrix. Since $\{a_k\}$ spans $\mathbb{R}^n$, $S \succ 0$.
+      The proposed solution is $X_{\text{sim}} = S^{-1}$.
+      The ellipsoid is $\mathcal{E} = \{u \mid u^\top S^{-1} u \le 1\}$.
+    </div>
+
+    <div class="proof-step">
+      <strong>Step 1: Proving Feasibility (The Schur Complement).</strong>
+      We need to verify that every point $a_i$ lies inside the ellipsoid defined by $X_{\text{sim}}$.
+      $$ a_i^\top S^{-1} a_i \le 1, \quad \forall i=1,\dots,m $$
+      Construct the block matrix $M^{(i)} \in \mathbb{S}^{n+1}$:
+      $$ M^{(i)} = \begin{bmatrix} S & a_i \\ a_i^\top & 1 \end{bmatrix} $$
+      Notice that $M^{(i)}$ can be written as a sum of rank-1 matrices:
+      $$ M^{(i)} = \sum_{k \ne i} \begin{bmatrix} a_k \\ 0 \end{bmatrix} \begin{bmatrix} a_k \\ 0 \end{bmatrix}^\top + \begin{bmatrix} a_i \\ 1 \end{bmatrix} \begin{bmatrix} a_i \\ 1 \end{bmatrix}^\top $$
+      Each term is an outer product ($vv^\top$), so it is Positive Semidefinite (PSD). Thus $M^{(i)} \succeq 0$.
+      <br><b>Schur Complement Lemma:</b> For $M = \begin{bmatrix} A & B \\ B^\top & C \end{bmatrix}$ with $A \succ 0$, $M \succeq 0 \iff C - B^\top A^{-1} B \ge 0$.
+      <br>Applying this to $M^{(i)}$: $1 - a_i^\top S^{-1} a_i \ge 0 \implies a_i^\top S^{-1} a_i \le 1$.
+      <br>Thus, $X_{\text{sim}}$ is strictly feasible.
+    </div>
+
+    <div class="proof-step">
+      <strong>Step 2: Optimizing the Dual Bound.</strong>
+      The dual problem maximizes $g(\lambda) = \log \det(\sum \lambda_i a_i a_i^\top) - \mathbf{1}^\top \lambda + n$ over $\lambda \succeq 0$.
+      <br>We restrict our search to a symmetric candidate: $\lambda = t \mathbf{1}$ (where $t > 0$).
+      $$ \sum \lambda_i a_i a_i^\top = t \sum a_i a_i^\top = t S $$
+      $$ g(t \mathbf{1}) = \log \det(tS) - m t + n = \log(t^n \det S) - mt + n = n \log t + \log \det S - mt + n $$
+      Maximize this scalar function over $t$:
+      $$ \frac{d}{dt} (n \log t - mt) = \frac{n}{t} - m = 0 \implies t^* = \frac{n}{m} $$
+      Substitute $t^*$ back to get the lower bound:
+      $$ d^* \ge g(t^* \mathbf{1}) = n \log(n/m) + \log \det S - n + n = \log \det S - n \log(m/n) $$
+    </div>
+
+    <div class="proof-step">
+      <strong>Step 3: Calculating the Approximation Ratio.</strong>
+      The primal objective at $X_{\text{sim}}$ is $p(X_{\text{sim}}) = \log \det(S)$.
+      We assume strong duality ($p^* = d^*$), but we only need Weak Duality ($p^* \ge d^*_{\text{best}} \ge g(t^*\mathbf{1})$).
+      <br>The gap in objective values is:
+      $$ \Delta = p(X_{\text{sim}}) - p^* \le \log \det S - (\log \det S - n \log(m/n)) = n \log(m/n) $$
+      <b>Converting to Volume:</b>
+      The volume of $\mathcal{E}(X)$ is proportional to $\det(X^{-1/2})$. In log-space: $\log \text{Vol} = -\frac{1}{2} \log \det X$.
+      Wait, the objective is $\min \log \det(X^{-1}) = -\log \det X$. So the objective is exactly $2 \log \text{Vol}$.
+      $$ 2 \log \text{Vol}(X_{\text{sim}}) - 2 \log \text{Vol}(X^*) \le n \log(m/n) $$
+      $$ \log \frac{\text{Vol}(X_{\text{sim}})}{\text{Vol}(X^*)} \le \frac{n}{2} \log(m/n) = \log \left( (m/n)^{n/2} \right) $$
+      Exponentiating gives the result:
+      $$ \frac{\text{Vol}(X_{\text{sim}})}{\text{Vol}(X^*)} \le \left( \frac{m}{n} \right)^{n/2} $$
+    </div>
+  </div>
+</div>
+
+        <div class="problem">
+  <h3>P9.15 — Dual of General LP (Problem 5.5)</h3>
+  <p>Find the dual function and dual problem of the general Linear Program:
+  $$
+  \begin{aligned}
+  \text{minimize} \quad & c^\top x \\
+  \text{subject to} \quad & Gx \preceq h \\
+  & Ax = b
+  \end{aligned}
+  $$
+  Make the implicit equality constraints in the dual explicit.</p>
+
+  <div class="recap-box">
+    <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
+    <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
+        <li><b>Unification:</b> This form covers both the Standard Form ($G=-I, h=0$) and Inequality Form ($A$ is empty).</li>
+        <li><b>Domain of Dual:</b> The dual function of an LP is finite only on an affine subspace. Outside this subspace, it is $-\infty$.</li>
+    </ul>
+  </div>
+
+  <div class="solution-box">
+    <h4>Solution</h4>
+    <div class="proof-step">
+      <strong>Step 1: The Lagrangian.</strong>
+      We associate multiplier $\lambda \succeq 0$ with $Gx \preceq h$ and $\nu \in \mathbb{R}^p$ with $Ax = b$.
+      $$
+      \begin{aligned}
+      L(x, \lambda, \nu) &= c^\top x + \lambda^\top (Gx - h) + \nu^\top (Ax - b) \\
+      &= -h^\top \lambda - b^\top \nu + (c + G^\top \lambda + A^\top \nu)^\top x
+      \end{aligned}
+      $$
     </div>
     <div class="proof-step">
-      <strong>(b) Zero-to-Hero Dual Derivation.</strong>
-      Rewrite the primal as an LP: $\min_{x,t} t$ s.t. $Ax - b \le t\mathbf{1}$ and $-(Ax - b) \le t\mathbf{1}$.
-      <br>The dual problem simplifies to:
-      $$ \max_{\nu} b^\top \nu \quad \text{subject to} \quad A^\top \nu = 0, \ \|\nu\|_1 \le 1 $$
-      Any feasible $\nu$ provides a lower bound $b^\top \nu \le p^*$.
+      <strong>Step 2: The Dual Function.</strong>
+      The dual function is $g(\lambda, \nu) = \inf_x L(x, \lambda, \nu)$.
+      The term $(c + G^\top \lambda + A^\top \nu)^\top x$ is linear in $x$.
+      <ul>
+        <li>If the coefficient vector is non-zero, we can choose $x$ to drive the sum to $-\infty$.</li>
+        <li>If the coefficient vector is zero, the term vanishes, and the infimum is $-h^\top \lambda - b^\top \nu$.</li>
+      </ul>
+      $$
+      g(\lambda, \nu) = \begin{cases} -h^\top \lambda - b^\top \nu & \text{if } G^\top \lambda + A^\top \nu + c = 0 \\ -\infty & \text{otherwise} \end{cases}
+      $$
     </div>
     <div class="proof-step">
-      <strong>Constructing Certificates from Least Squares.</strong>
-      Let $r_{ls} = b - Ax_{ls}$. The normal equations imply $A^\top r_{ls} = 0$. We can normalize $r_{ls}$ to be dual feasible.
-      <br><b>Candidate 1 ($\ell_1$ normalized):</b> $\hat{\nu} = r_{ls} / \|r_{ls}\|_1$.
-      <br>This is always feasible. Bound: $b^\top \hat{\nu} = \frac{b^\top r_{ls}}{\|r_{ls}\|_1} = \frac{(r_{ls} + Ax_{ls})^\top r_{ls}}{\|r_{ls}\|_1} = \frac{\|r_{ls}\|_2^2}{\|r_{ls}\|_1}$.
-      <br><b>Candidate 2 ($\ell_\infty$ normalized):</b> $\tilde{\nu} = r_{ls} / \|r_{ls}\|_\infty$.
-      <br>Feasible only if $\|\tilde{\nu}\|_1 \le 1$ (i.e., $\|r_{ls}\|_1 \le \|r_{ls}\|_\infty$). Bound: $\frac{\|r_{ls}\|_2^2}{\|r_{ls}\|_\infty}$.
-      <br>Since $\|r\|_1 \ge \|r\|_\infty$, Candidate 2 is rarely feasible, but Candidate 1 provides a guaranteed computable lower bound.
-    </div>
-    <div class="proof-step">
-      <strong>Bound Comparison.</strong>
-      Is the dual bound better than the crude bound from (a)?
-      <br>From (a), $p^* \ge \frac{1}{\sqrt{m}}\|r_{ls}\|_\infty$.
-      <br>The dual bound is $\frac{\|r_{ls}\|_2^2}{\|r_{ls}\|_1}$. Using Cauchy-Schwarz ($\|r\|_1 \le \sqrt{m}\|r\|_2$), we have $\frac{\|r\|_2^2}{\|r\|_1} \ge \frac{\|r\|_2^2}{\sqrt{m}\|r\|_2} = \frac{\|r\|_2}{\sqrt{m}}$.
-      <br>Since $\|r\|_2 \ge \|r\|_\infty$, the dual bound is strictly tighter (or equal): $\frac{\|r_{ls}\|_2^2}{\|r_{ls}\|_1} \ge \frac{1}{\sqrt{m}}\|r_{ls}\|_\infty$.
+      <strong>Step 3: The Dual Problem.</strong>
+      We maximize the dual function subject to $\lambda \succeq 0$.
+      $$
+      \begin{aligned}
+      \text{maximize} \quad & -h^\top \lambda - b^\top \nu \\
+      \text{subject to} \quad & G^\top \lambda + A^\top \nu + c = 0 \\
+      & \lambda \succeq 0
+      \end{aligned}
+      $$
+      This problem has explicit equality constraints ($G^\top \lambda + A^\top \nu + c = 0$) which were implicit in the definition of the domain of $g$.
     </div>
   </div>
 </div>
 
 <div class="problem">
-  <h3>P9.13 — Log-Sum-Exp Smoothing and Entropy</h3>
-  <p>Consider minimizing the piecewise-linear function $f(x) = \max_i (a_i^\top x + b_i)$.
-  <br><strong>(a)</strong> Derive the dual of the smooth approximation $f_{sm}(x) = \log(\sum \exp(a_i^\top x + b_i))$.
-  <br><strong>(b)</strong> Show that the smoothing corresponds to adding an entropy regularization term to the dual.</p>
+  <h3>P9.16 — Conjugate-based dual of least-squares (Problem 5.3)</h3>
+  <p>Consider the least-squares problem
+  $$
+  \min_{x \in \mathbb R^n} \ \|Ax - b\|_2,
+  $$
+  where $A \in \mathbb R^{m\times n}$ and $b \in \mathbb R^m$.
+  <br>Using the conjugate representation of the norm, derive the dual problem and show that the dual is
+  $$
+  \max_{\nu} \; - b^\top \nu
+  \quad \text{s.t.} \quad
+  \| \nu \|_2 \le 1, \;
+  A^\top \nu = 0 .
+  $$
+  Show that strong duality holds.</p>
 
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-      <strong>(a) Dual Derivation.</strong>
-      Using the conjugate identity $\log(\sum e^{u_i}) = \max_{\lambda \in \Delta} (\lambda^\top u - \sum \lambda_i \log \lambda_i)$.
-      <br>Let $u_i = a_i^\top x + b_i$.
-      $$ \min_x f_{sm}(x) = \min_x \max_{\lambda \in \Delta} \left( \sum \lambda_i (a_i^\top x + b_i) - \sum \lambda_i \log \lambda_i \right) $$
-      Swap min and max (by minimax theorem). The inner min over $x$ is $\min_x (\sum \lambda_i a_i)^\top x$. This is bounded only if $A^\top \lambda = 0$ (weighted slope is zero).
+      <strong>Step 1: Strategic Reformulation.</strong>
+      The problem involves a composition of a norm with an affine transformation. While we could analyze it directly, it is cleaner to "lift" the problem by introducing an explicit variable for the residual.
+      <br>Let $y = Ax - b$. The problem becomes:
+      $$ \min_{x \in \mathbb{R}^n, y \in \mathbb{R}^m} \|y\|_2 \quad \text{s.t.} \quad y = Ax - b $$
+      This separates the "norm geometry" (in $y$) from the "linear subspace structure" (in $x$).
     </div>
     <div class="proof-step">
-      <strong>(b) Entropy Interpretation.</strong>
-      The dual problem becomes:
-      $$ \max_{\lambda} \quad b^\top \lambda - \sum_{i=1}^m \lambda_i \log \lambda_i \quad \text{s.t.} \quad A^\top \lambda = 0, \ \mathbf{1}^\top \lambda = 1, \ \lambda \ge 0 $$
-      Comparing to the dual of the original max-function ($\max b^\top \lambda$ s.t. same constraints), we see the only difference is the term $-\sum \lambda_i \log \lambda_i$.
-      <br>This <b>entropy term</b> regularizes the dual, encouraging the weights $\lambda$ to be uniform rather than sparse (sparse $\lambda$ corresponds to a "hard" max).
+      <strong>Step 2: Constructing the Lagrangian.</strong>
+      We assign a dual variable $\nu \in \mathbb{R}^m$ to the equality constraint $Ax - b - y = 0$. The Lagrangian is:
+      $$
+      \begin{aligned}
+      L(x, y, \nu) &= \|y\|_2 + \nu^\top (Ax - b - y) \\
+      &= \|y\|_2 - \nu^\top y + \nu^\top Ax - \nu^\top b \\
+      &= (\|y\|_2 - \nu^\top y) + (A^\top \nu)^\top x - b^\top \nu
+      \end{aligned}
+      $$
+      We have grouped terms by $y$ and $x$ to facilitate minimization.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Deriving the Dual Function.</strong>
+      The dual function is $g(\nu) = \inf_{x, y} L(x, y, \nu)$. We minimize over $x$ and $y$ separately.
+      <ul>
+        <li><b>Minimizing over $x$:</b> The term $(A^\top \nu)^\top x$ is a linear function of $x$. Its infimum is $-\infty$ unless the gradient is zero.
+        $$ \inf_x (A^\top \nu)^\top x = \begin{cases} 0 & \text{if } A^\top \nu = 0 \\ -\infty & \text{otherwise} \end{cases} $$
+        This generates the constraint $A^\top \nu = 0$ (orthogonality to the range of $A$).
+        </li>
+        <li><b>Minimizing over $y$:</b> We need to evaluate $\inf_y (\|y\|_2 - \nu^\top y)$. This looks like the definition of the convex conjugate.
+        $$ \inf_y (\|y\|_2 - \nu^\top y) = - \sup_y (\nu^\top y - \|y\|_2) = - f^*(\nu) $$
+        where $f(y) = \|y\|_2$.
+        <br><b>Recall:</b> The conjugate of a norm $f(y) = \|y\|$ is the indicator function of the dual norm unit ball.
+        $$ f^*(\nu) = \begin{cases} 0 & \|\nu\|_* \le 1 \\ \infty & \text{otherwise} \end{cases} $$
+        For the $\ell_2$ norm, the dual is also the $\ell_2$ norm ($\|\nu\|_* = \|\nu\|_2$).
+        <br>Thus, the term is $0$ if $\|\nu\|_2 \le 1$ and $-\infty$ otherwise.
+        </li>
+      </ul>
+    </div>
+    <div class="proof-step">
+      <strong>Step 4: The Dual Problem.</strong>
+      Collecting the pieces, the dual function is finite only when $A^\top \nu = 0$ and $\|\nu\|_2 \le 1$. In that case, $g(\nu) = -b^\top \nu$.
+      $$
+      \begin{aligned}
+      \text{maximize} \quad & -b^\top \nu \\
+      \text{subject to} \quad & A^\top \nu = 0 \\
+      & \|\nu\|_2 \le 1
+      \end{aligned}
+      $$
+    </div>
+    <div class="proof-step">
+      <strong>Step 5: Strong Duality.</strong>
+      Does $p^\star = d^\star$? We check Slater's condition.
+      <br>The reformulated problem $\min \|y\|_2$ s.t. $y - Ax + b = 0$ is a convex optimization problem with:
+      <ul>
+        <li>Convex objective (norm).</li>
+        <li>Linear equality constraints.</li>
+        <li>No inequality constraints.</li>
+      </ul>
+      For problems with only linear equality constraints, Slater's condition is reduced to simple feasibility. Since for any $x$, we can find $y = Ax - b$, the problem is feasible.
+      <br>Thus, <b>Strong Duality holds</b>.
     </div>
   </div>
 </div>
 
+<div class="problem">
+  <h3>P9.17 — Quadratic inequality via duality (Problem 5.4)</h3>
+  <p>Consider the quadratic inequality
+  $$
+  x^\top Q x + 2 b^\top x + c \le 0
+  $$
+  over all $x \in \mathbb R^n$.
+  <br><b>(a)</b> Derive a condition under which the inequality holds for all $x$ satisfying
+  $$ w^\top x = \beta. $$
+  <b>(b)</b> Express this condition as a linear matrix inequality (LMI).
+  <br><b>(c)</b> Interpret the result geometrically and via the Lagrange dual.</p>
+
+  <div class="solution-box">
+    <h4>Solution</h4>
+    <div class="proof-step">
+      <strong>Part (a): Deriving the Condition (The S-Procedure).</strong>
+      We are checking if the quadratic $f(x) = x^\top Q x + 2b^\top x + c$ is non-positive on the hyperplane $\mathcal{H} = \{x \mid w^\top x - \beta = 0\}$.
+      <br>This is a theorem of alternatives (specifically, a variant of the S-Procedure for equality constraints). The condition holds if and only if there exists a multiplier $\lambda \in \mathbb{R}$ such that the "Lagrangian" is non-positive <b>everywhere</b> in $\mathbb{R}^n$:
+      $$ x^\top Q x + 2b^\top x + c + 2\lambda (w^\top x - \beta) \le 0, \quad \forall x \in \mathbb{R}^n $$
+      <b>Why?</b>
+      <ul>
+        <li>($\Leftarrow$) If this global inequality holds, then for any $x \in \mathcal{H}$, the term $2\lambda(w^\top x - \beta)$ vanishes, leaving $f(x) \le 0$.</li>
+        <li>($\Rightarrow$) This direction is deeper. If $f(x) \le 0$ on the affine space, the curvature of $f$ restricted to that space must be non-positive (concave). We can add a linear term $2\lambda w^\top x$ to "tilt" the function without changing its curvature so that its unconstrained global maximum is $\le 0$.</li>
+      </ul>
+    </div>
+    <div class="proof-step">
+      <strong>Part (b): The Linear Matrix Inequality (LMI).</strong>
+      We regroup the terms in the global inequality to form a single quadratic form in $x$.
+      $$
+      \begin{aligned}
+      \text{LHS} &= x^\top Q x + 2b^\top x + c + 2\lambda w^\top x - 2\lambda \beta \\
+      &= x^\top Q x + 2(b + \lambda w)^\top x + (c - 2\lambda \beta)
+      \end{aligned}
+      $$
+      A quadratic form $x^\top A x + 2q^\top x + r \le 0$ holds for all $x$ if and only if the "homogenized" matrix is negative semidefinite (NSD):
+      $$
+      \begin{bmatrix} Q & b + \lambda w \\ (b + \lambda w)^\top & c - 2\lambda \beta \end{bmatrix} \preceq 0
+      $$
+      This constraint is linear in the unknown variable $\lambda$. Thus, the condition is the existence of $\lambda$ satisfying this LMI.
+    </div>
+    <div class="proof-step">
+      <strong>Part (c): Geometric and Dual Interpretation.</strong>
+      <ul>
+        <li><b>Geometric:</b> The region $\mathcal{R} = \{x \mid f(x) \le 0\}$ is a quadratic sublevel set (e.g., the exterior of an ellipsoid or a half-space defined by a hyperboloid). The problem asks if the hyperplane $\mathcal{H}$ is a subset of $\mathcal{R}$ ($\mathcal{H} \subseteq \mathcal{R}$). The LMI condition essentially checks if the quadratic defining the set "dominates" the quadratic defining the hyperplane (conceptually), wrapping around it.</li>
+        <li><b>Lagrange Dual:</b> Consider the maximization problem:
+        $$ p^* = \max_{x} \{ f(x) \mid w^\top x = \beta \} $$
+        We want to verify $p^* \le 0$.
+        <br>The dual function $g(\lambda)$ provides an upper bound on $p^*$.
+        $$ g(\lambda) = \sup_x ( f(x) + 2\lambda(w^\top x - \beta) ) $$
+        For this supremum to be finite, the quadratic in $x$ must be bounded above (NSD). If it is NSD, the supremum is finite.
+        <br>The LMI states exactly that the matrix representing this Lagrangian is NSD, ensuring the dual function is well-defined and non-positive. Thus, duality transforms a "local" check on a subspace into a "global" spectral check on a matrix.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+      </section>
+
+<!-- SECTION 12: APPENDIX -->
+<section class="section-card" id="section-appendix">
+  <h2>Appendix: Detailed Proofs</h2>
+
+  <h3>A.1 Slater's Condition (Geometric Proof)</h3>
+  <div class="proof-box">
+    <h4>Proof via Separation in Value Space</h4>
+    <div class="proof-step">
+      <strong>Step 1: The Value Set.</strong>
+      Define the set of achievable constraint/objective values:
+      $$ \mathcal{A} = \{ (u, v, t) \mid \exists x \in \mathcal{D}, f_i(x) \le u_i, h_j(x) = v_j, f_0(x) \le t \} $$
+      Since the problem is convex, $\mathcal{A}$ is a convex set.
+      The optimal value $p^*$ is the infimum of $t$ such that $(0, 0, t) \in \mathcal{A}$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Supporting Hyperplane.</strong>
+      The point $(0, 0, p^*)$ is on the boundary of $\mathcal{A}$. By the Supporting Hyperplane Theorem, there exists a non-zero vector $(\lambda, \nu, \mu)$ such that:
+      $$ \lambda^\top u + \nu^\top v + \mu t \ge \mu p^* \quad \forall (u, v, t) \in \mathcal{A} $$
+      Boundedness of $\mathcal{A}$ implies $\mu \ge 0, \lambda \succeq 0$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Slater Implies Non-Verticality.</strong>
+      If $\mu=0$, the inequality involves only constraints. Slater's condition (strictly feasible point $\tilde{x}$) implies $\sum \lambda_i f_i(\tilde{x}) < 0$ (if $\lambda \ne 0$), leading to a contradiction. Thus $\mu > 0$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 4: Strong Duality.</strong>
+      Dividing by $\mu$, we get a lower bound $L(x, \lambda/\mu, \nu/\mu) \ge p^*$ for all feasible $x$.
+      This implies the dual optimal $d^* \ge p^*$. Since $d^* \le p^*$ always, we have $d^*=p^*$.
+    </div>
+  </div>
+
+  <h3>A.2 Derivation of KKT Conditions</h3>
+  <div class="proof-box">
+    <h4>From Strong Duality to Stationarity</h4>
+    <p>Assume $p^* = d^*$. Let $x^*$ be primal optimal and $(\lambda^*, \nu^*)$ be dual optimal.</p>
+    <div class="proof-step">
+      <strong>The Duality Sandwich:</strong>
+      $$ p^* = f_0(x^*) \ge L(x^*, \lambda^*, \nu^*) \ge \inf_x L(x, \lambda^*, \nu^*) = g(\lambda^*, \nu^*) = d^* $$
+      Since $p^*=d^*$, all inequalities are equalities.
+    </div>
+    <div class="proof-step">
+      <strong>Implication 1 (Complementary Slackness):</strong>
+      $f_0(x^*) = L(x^*, \lambda^*, \nu^*) \implies \sum \lambda_i^* f_i(x^*) = 0$. Since terms are non-positive, each must be zero.
+    </div>
+    <div class="proof-step">
+      <strong>Implication 2 (Stationarity):</strong>
+      $x^*$ minimizes $L(x, \lambda^*, \nu^*)$ over $\mathbb{R}^n$. If differentiable, $\nabla_x L = 0$.
+    </div>
+  </div>
+
+  <h3>A.3 Sensitivity Analysis</h3>
+  <div class="proof-box">
+    <h4>Shadow Prices as Subgradients</h4>
+    <p>Let $p^*(u, v)$ be the optimal value with perturbed constraints $f_i(x) \le u_i, h_j(x) = v_j$.
+    <br>We show $p^*(u, v) \ge p^*(0,0) - \lambda^{*\top} u - \nu^{*\top} v$.
+    <br>For any feasible $x$ of the perturbed problem:</p>
+    $$
+    \begin{aligned}
+    f_0(x) &\ge f_0(x) + \sum \lambda_i^* (f_i(x) - u_i) + \sum \nu_j^* (h_j(x) - v_j) \\
+    &= L(x, \lambda^*, \nu^*) - \lambda^{*\top} u - \nu^{*\top} v \\
+    &\ge g(\lambda^*, \nu^*) - \lambda^{*\top} u - \nu^{*\top} v \\
+    &= p^*(0,0) - \lambda^{*\top} u - \nu^{*\top} v
+    \end{aligned}
+    $$
+    <p>Taking the infimum over $x$ gives the result. Thus $(-\lambda^*, -\nu^*) \in \partial p^*(0,0)$.</p>
+  </div>
 </section>
+
+      <section class="section-card" id="section-11">
+        <h2>Readings & Resources</h2>
+        <div class="citation-box">
+          <h3>Primary Textbook</h3>
+          <ul>
+            <li><b>Boyd & Vandenberghe</b>, <i>Convex Optimization</i>: Chapter 5 (Duality).
+              <ul>
+                <li>§5.1-5.3: The Lagrange dual function and problem</li>
+                <li>§5.4: Saddle-point interpretation</li>
+                <li>§5.5: Optimality conditions (KKT)</li>
+                <li>§5.6: Perturbation and sensitivity analysis</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div class="citation-box">
+          <h3>Additional Resources</h3>
+          <ul>
+            <li><b>Rockafellar</b>, <i>Convex Analysis</i>: Part VI (Duality). The rigorous foundation of conjugate duality.</li>
+            <li><b>Bertsekas</b>, <i>Convex Optimization Theory</i>: Chapter 5 (Duality and Optimality).</li>
+          </ul>
+        </div>
+      </section>
+
     </article>
 
     <footer class="site-footer">
       <div class="container">
-        <p>© <span id="year"></span> Convex Optimization Course</p>
+        <p style="margin: 0;">&copy; <span id="year"></span> Convex Optimization Course &middot; <a href="../../README.md" style="color: var(--brand);">About</a></p>
       </div>
     </footer>
   </main></div>
 
+  <!-- Global utilities -->
   <script src="../../static/js/math-renderer.js"></script>
+  <script src="../../static/js/theme-switcher.js"></script>
+  <script src="../../static/js/resizable.js"></script>
   <script src="../../static/js/ui.js"></script>
   <script src="../../static/js/toc.js"></script>
   <script>
-    feather.replace();
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>
   <script src="../../static/js/glossary-loader.js"></script>
-<script src="../../static/js/notes-widget.js"></script>
-<script src="../../static/js/pomodoro.js"></script>
-<script src="../../static/js/progress-tracker.js"></script>
+  <script src="../../static/js/notes-widget.js"></script>
+  <script src="../../static/js/pomodoro.js"></script>
+  <script src="../../static/js/progress-tracker.js"></script>
 </body>
 </html>
-<!-- Verified Phase 3 Content -->

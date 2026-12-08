@@ -5,19 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>08. Convex Optimization Problems: Conic Programming — Convex Optimization</title>
   <link rel="stylesheet" href="../../static/css/convex-unified.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" />
-  <script src="https://unpkg.com/feather-icons"></script>
+  <script src="../../static/lib/katex/katex.min.js"></script>
+  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
+  <a href="#main" class="skip-link">Skip to content</a>
   <!-- Header with navigation -->
-  <header class="site-header">
+  <header class="site-header sticky" role="banner">
     <div class="container header-inner">
       <div class="brand">
         <a href="../../index.html">Convex Optimization</a>
       </div>
-      <nav class="nav">
+      <nav class="nav" role="navigation" aria-label="Lecture Navigation">
         <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
         <a href="../07-convex-problems-standard/index.html"><i data-feather="arrow-left"></i> Previous</a>
         <a href="../09-duality/index.html">Next <i data-feather="arrow-right"></i></a>
@@ -25,11 +26,11 @@
     </div>
   </header>
 
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main class="lecture-content">
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
     <header class="lecture-header section-card">
       <h1>08. Convex Optimization Problems: Conic Programming</h1>
       <div class="lecture-meta">
-        <span>Date: 2025-11-18</span>
+        <span>Date: 2025-12-09</span>
         <span>Duration: 90 min</span>
         <span>Tags: standard-forms, classification, SOCP, SDP, conic</span>
       </div>
@@ -57,7 +58,7 @@
       <h2>1. Second-Order Cone Programs (SOCP): The Geometry of Norms</h2>
 
       <h3>1.1 Definition: Norms Made Conic</h3>
-      <p>A <strong>Second-Order Cone Program (<a href="#" class="definition-link" data-term="socp">SOCP</a>)</strong> minimizes a linear function over the intersection of an affine set and the product of second-order cones.</p>
+      <p>A <strong>Second-Order Cone Program (<a href="javascript:void(0)" class="definition-link" data-term="socp">SOCP</a>)</strong> minimizes a linear function over the intersection of an affine set and the product of second-order cones.</p>
 
       <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
         <p style="margin: 0;">
@@ -81,6 +82,17 @@
         $
       </p>
 
+      <div class="intuition-box">
+        <h4>Visual Intuition: The Ice Cream Cone</h4>
+        <p>In 3D ($t, x_1, x_2$), the set $t \ge \sqrt{x_1^2 + x_2^2}$ looks exactly like an infinite ice cream cone opening upwards along the $t$-axis.
+        <br><b>Cross-sections:</b>
+        <ul>
+            <li><b>Horizontal ($t$ fixed):</b> The slice is a disk of radius $t$. As $t$ increases, the disk grows linearly.</li>
+            <li><b>Vertical (through origin):</b> The slice is a "V" shape bounded by lines $t = \pm x$.</li>
+        </ul>
+        This curvature is what separates SOCP from LP. LP can only model "flat" faces; SOCP models smooth, round boundaries.</p>
+      </div>
+
       <div class="insight">
           <h4>SOCP Atom #1: The Norm Bound</h4>
           <p>The core equivalence is: $\|x\|_2 \le t \iff (t, x) \in \mathcal{Q}$.
@@ -91,29 +103,16 @@
           <h4>SOCP Atom #2: Affine Maps</h4>
           <p>Since affine preimages of convex sets are convex, any constraint of the form
           $$ \|Ax+b\|_2 \le c^\top x + d $$
-          is convex. This is the <b>Phase 5.3 Atom</b>. By defining $u = Ax+b$ and $t = c^\top x + d$, we map this to $(t, u) \in \mathcal{Q}$.
+          is convex. This is a standard SOCP atom. By defining $u = Ax+b$ and $t = c^\top x + d$, we map this to $(t, u) \in \mathcal{Q}$.
           <br><b>Note:</b> The cone membership $(t, u) \in \mathcal{Q}$ implicitly enforces $t \ge 0$, ensuring the RHS is non-negative.</p>
       </div>
 
       <div class="proof-box">
         <h4>Convexity of the Second-Order Cone</h4>
-        <div class="proof-step">
-          <strong>Setup:</strong> Let $(\mathbf{x}_1, t_1), (\mathbf{x}_2, t_2) \in \mathcal{Q}^{n+1}$ and $\theta \in [0, 1]$.
-        </div>
-        <div class="proof-step">
-          <strong>Convex combination:</strong> We have $\|\mathbf{x}_1\|_2 \le t_1$ and $\|\mathbf{x}_2\|_2 \le t_2$. Consider:
-          $ \|\theta \mathbf{x}_1 + (1-\theta) \mathbf{x}_2\|_2 \le \theta \|\mathbf{x}_1\|_2 + (1-\theta) \|\mathbf{x}_2\|_2 \quad \text{(triangle inequality)} $
-        </div>
-        <div class="proof-step">
-          <strong>Apply constraints:</strong>
-          $ \le \theta t_1 + (1-\theta) t_2 $
-        </div>
-        <div class="proof-step">
-          <strong>Conclusion:</strong> Thus $(\theta \mathbf{x}_1 + (1-\theta) \mathbf{x}_2, \theta t_1 + (1-\theta) t_2) \in \mathcal{Q}^{n+1}$, so $\mathcal{Q}^{n+1}$ is convex.
-        </div>
+        <p>The Second-Order Cone is convex because the Euclidean norm satisfies the triangle inequality. For the algebraic proof, see <a href="#section-appendix">Appendix A.1</a>.</p>
       </div>
 
-      <h4>Phase 5.3: The Euclidean Norm → SOCP Atom</h4>
+      <h4>The Euclidean Norm Atom</h4>
       <p>LP handles $\ell_1$ and $\ell_\infty$ because they have polyhedral epigraphs. The $\ell_2$ norm is different: its epigraph is curved (an ice-cream cone). This is where SOCP comes in.</p>
       
       <div class="theorem-box">
@@ -137,38 +136,25 @@
         </ul>
       </div>
 
-      <h4>Phase 5.4: The Rotated Second-Order Cone (RSOC)</h4>
+      <h4>The Rotated Second-Order Cone (RSOC)</h4>
       <p>The <strong>rotated second-order cone</strong> handles products and squares. It is the "bridge" between conic programming and quadratic/product constraints.</p>
       $$ \mathcal{Q}_r^{n+2} = \{(u, v, w) \in \mathbb{R} \times \mathbb{R} \times \mathbb{R}^n \mid \|w\|_2^2 \le 2uv, \ u \ge 0, v \ge 0\} $$
       
       <div class="theorem-box">
-        <h4>The Hyperbolic Atom (Phase 5.4 Core)</h4>
+        <h4>The Hyperbolic Atom</h4>
         <p>The canonical hyperbolic constraint involves a product dominating a square:</p>
         $$ w^2 \le xy, \quad x \ge 0, y \ge 0 $$
         <p>This is exactly RSOC membership: $(x, y/2, w) \in \mathcal{Q}_r^3$. (Note the factor of 2 in definition $2uv \ge w^2$).</p>
         <p><b>Quadratic-over-Linear:</b> This also handles $w^2/x \le y$ (for $x>0$). Rewrite as $w^2 \le xy$ with $y \ge 0$.</p>
       </div>
       
-      <div class="proof-box">
-        <h4>Converting RSOC ↔ Standard SOC</h4>
-        <div class="proof-step">
-          <strong>Algebraic Identity:</strong> Let $t = u + v$ and $s = u - v$. Then:
-          $$ t^2 - s^2 = (u+v)^2 - (u-v)^2 = 4uv $$
-        </div>
-        <div class="proof-step">
-          <strong>Equivalence:</strong>
-          $$ \|w\|_2^2 \le 2uv, \ u \ge 0, v \ge 0 \iff \left\| \begin{bmatrix} 2w \\ u-v \end{bmatrix} \right\|_2 \le u + v $$
-        </div>
-        <div class="proof-step">
-          <strong>Practical:</strong> RSOC is not a new cone—it's SOC in rotated coordinates. Solvers accept both.
-        </div>
-      </div>
+      <p>The RSOC is equivalent to the standard SOC under a linear change of coordinates (rotation by 45 degrees). For the derivation, see <a href="#section-appendix">Appendix A.1</a>.</p>
       
       <p><b>Equivalence to SOC:</b> $\mathcal{Q}_r$ is just $\mathcal{Q}$ rotated by 45 degrees.
       $$ (u, v, w) \in \mathcal{Q}_r \iff \left( u+v, \ \begin{bmatrix} u-v \\ \sqrt{2}w \end{bmatrix} \right) \in \mathcal{Q} $$
       <b>Applications:</b></p>
       <ul>
-          <li><b>Hyperbolic constraints:</b> $w^2 \le xy \iff (x, y/2, w) \in \mathcal{Q}_r^3$.</li>
+          <li><b>Hyperbolic constraints:</b> $x^\top x \le yz, y,z \ge 0 \iff \|x\|^2 \le yz \iff (y, z/2, x) \in \mathcal{Q}_r^{n+2} \iff \left\| \begin{bmatrix} 2x \\ y-z \end{bmatrix} \right\|_2 \le y+z$. This converts the hyperbolic constraint into a standard norm inequality.</li>
           <li><b>Quadratic-over-linear:</b> $x^2/y \le t \iff x^2 \le ty \iff (t, y/2, x) \in \mathcal{Q}_r^3$.
               <br><em>Real-world use:</em> Models energy-to-power ratios, variance-to-mean relations, and power allocation efficiency.</li>
           <li><b>Vector Q-over-L:</b> $\|x\|_2^2/y \le t \iff (t, y/2, x) \in \mathcal{Q}_r^{n+2}$.</li>
@@ -176,22 +162,25 @@
       
       <div class="insight">
         <h4>Why Convexity Requires the Right Direction</h4>
-        <p>The constraint $w^2 \le xy$ with $x, y \ge 0$ is convex (RSOC). But $xy \le w^2$ is <b>not convex</b>—it's the complement of a convex set. Phase 5.4 only handles "product dominates square," not vice versa.</p>
+        <p>The constraint $w^2 \le xy$ with $x, y \ge 0$ is convex (RSOC). But $xy \le w^2$ is <b>not convex</b>—it's the complement of a convex set. The hyperbolic constraint only handles "product dominates square," not vice versa.</p>
       </div>
       <div class="warning-box">
           <p><b>Trap:</b> A constraint like $xy \le w^2$ (product $\le$ square) is NOT convex. Only $w^2 \le xy$ (square $\le$ product) is convex (RSOC).</p>
       </div>
 
-      <h3>1.3 Key Properties</h3>
+      <h3>1.3 SOCP Modeling Patterns</h3>
+      <p>Several standard modeling patterns appear repeatedly in SOCP. A <b>Norm Objective</b> $\min \|Ax-b\|_2$ transforms via the epigraph trick into $\min t$ subject to the cone constraint $\|Ax-b\|_2 \le t$. <b>Robust Linear Constraints</b> with ellipsoidal uncertainty naturally map to SOC constraints of the form $a^\top x + \rho\|x\|_2 \le b$. Finally, <b>Hyperbolic</b> constraints ($w^2 \le xy$) and <b>Quadratic-over-Linear</b> terms ($\|Fx+g\|^2 / (a^\top x+b) \le t$) are handled by the Rotated Second-Order Cone.</p>
+
+      <h3>1.4 Key Properties of SOCP</h3>
       <ul>
         <li><strong>Generality:</strong> SOCP subsumes LP and QP</li>
         <li><strong>Solvers:</strong> Efficiently solved by interior-point methods</li>
         <li><strong>Applications:</strong> Robust optimization, robust least squares, $\ell_1$ and $\ell_\infty$ norm minimization</li>
       </ul>
 
-      <h3>1.4 Standard SOCP Examples</h3>
+      <h3>1.5 Standard SOCP Examples</h3>
 
-      <h4>Example 4.1: Robust Least Squares</h4>
+      <h4>Example 8.1: Robust Least Squares</h4>
       <p>Consider the least-squares problem where the matrix $A$ is subject to unstructured uncertainty bounded by a spectral norm $\|\Delta A\|_2 \le \rho$. The <strong>robust</strong> problem is:</p>
       <p style="text-align: center;">
         $
@@ -200,53 +189,11 @@
       </p>
 
       <div class="proof-box">
-        <h4>Derivation of Robust Least Squares SOCP (Unstructured Uncertainty)</h4>
-
-        <div class="proof-step">
-          <strong>Step 1: Formulate the Worst-Case Objective.</strong>
-          Let $r(x) = \max_{\|\Delta A\|_2 \le \rho} \|(Ax - b) + \Delta A x\|_2$.
-          We want to find the perturbation $\Delta A$ that maximizes the residual norm.
-        </div>
-
-        <div class="proof-step">
-          <strong>Step 2: Triangle Inequality Upper Bound.</strong>
-          Using the triangle inequality:
-          $$ \|(Ax - b) + \Delta A x\|_2 \le \|Ax - b\|_2 + \|\Delta A x\|_2 $$
-          Since $\|\Delta A x\|_2 \le \|\Delta A\|_2 \|x\|_2 \le \rho \|x\|_2$, we have the upper bound:
-          $$ r(x) \le \|Ax - b\|_2 + \rho \|x\|_2 $$
-        </div>
-
-        <div class="proof-step">
-          <strong>Step 3: Construct Worst-Case Perturbation (Tightness Proof).</strong>
-          Is this bound just a loose estimate, or can nature actually achieve it? We construct a specific $\Delta A$ that hits the bound exactly.
-          <br>Let $\mathbf{u} = A\mathbf{x} - \mathbf{b}$ be the nominal residual vector. We want the perturbation term $\Delta A \mathbf{x}$ to point in the <i>exact same direction</i> as $\mathbf{u}$ to maximize the sum.
-          <br><b>The Construction:</b> Define a rank-1 perturbation matrix:
-          $$ \Delta A = \rho \frac{u}{\|u\|_2} \frac{x^\top}{\|x\|_2} $$
-          This matrix takes the input direction $\mathbf{x}$ and maps it to the output direction $\mathbf{u}$, scaled by $\rho$.
-          <br><b>Verification:</b>
-          1. <b>Norm Check:</b> $\|\Delta A\|_2 = \rho \cdot 1 \cdot 1 = \rho$. (Valid perturbation).
-          2. <b>Alignment Check:</b> $\Delta A x = \rho \frac{u}{\|u\|} \frac{x^\top x}{\|x\|} = \rho \|x\|_2 \frac{u}{\|u\|}$.
-          3. <b>Sum:</b> $u + \Delta A x = u + \rho \frac{\|x\|}{\|u\|} u = (1 + \frac{\rho \|x\|}{\|u\|}) u$.
-          The norm is $(1 + \frac{\rho \|x\|}{\|u\|}) \|u\| = \|u\| + \rho \|x\|$.
-          <br>Thus, the worst-case error is exactly $\|Ax - b\|_2 + \rho \|x\|_2$.
-        </div>
-
-        <div class="proof-step">
-          <strong>Step 4: Formulate as SOCP.</strong>
-          The problem minimizes the sum of two Euclidean norms: $\|A\mathbf{x} - \mathbf{b}\|_2 + \rho \|\mathbf{x}\|_2$.
-          We introduce epigraph variables $t_1, t_2$ to move the norms to the constraints:
-          $$
-          \begin{aligned}
-          \text{minimize} \quad & t_1 + \rho t_2 \\
-          \text{subject to} \quad & \|A\mathbf{x} - \mathbf{b}\|_2 \le t_1 \\
-          & \|\mathbf{x}\|_2 \le t_2
-          \end{aligned}
-          $$
-          These are standard Second-Order Cone (SOC) constraints. Thus, Robust Least Squares is an SOCP.
-        </div>
+        <h4>Derivation of Robust Least Squares SOCP</h4>
+        <p>The worst-case residual norm simplifies to $\|Ax-b\|_2 + \rho\|x\|_2$. This sum of norms can be minimized by introducing two auxiliary variables, leading to an SOCP. For the proof of tightness (constructing the worst-case perturbation), see <a href="#section-appendix">Appendix A.2</a>.</p>
       </div>
 
-      <h4>Example 4.2: Sum of Euclidean Norms (Fermat-Weber Problem)</h4>
+      <h4>Example 8.2: Sum of Euclidean Norms (Fermat-Weber Problem)</h4>
       <p>Consider the problem of finding a point $\mathbf{x}$ that minimizes the sum of Euclidean distances to a set of fixed points $\mathbf{p}_1, \dots, \mathbf{p}_k$:</p>
       <p style="text-align: center;">
         $
@@ -262,10 +209,17 @@
         \end{aligned}
         $
       </p>
-      <p>Note: The inequality constraints must define a convex set, so we typically require $f_i$ to be convex, not merely quasiconvex (since sublevel sets of individual quasiconvex functions are convex, but their intersection might not have nice properties without stronger assumptions, though technically intersection of convex sets is convex. Standard form usually requires convex constraints).</p>
-      <p>The constraints $\|\mathbf{x} - \mathbf{p}_i\|_2 \le t_i$ are standard second-order cone constraints $(\mathbf{x} - \mathbf{p}_i, t_i) \in \mathcal{L}^{n+1}$.</p>
+      <p>The constraints $\|\mathbf{x} - \mathbf{p}_i\|_2 \le t_i$ are standard second-order cone constraints $(\mathbf{x} - \mathbf{p}_i, t_i) \in \mathcal{Q}^{n+1}$.</p>
 
-      <h3>1.5 Application: Robust Optimization via Dual Norms</h3>
+      <h4>Example 8.3: Mechanical Equilibrium with Friction (Robotics)</h4>
+      <p>In mechanics, a contact force $\mathbf{f} \in \mathbb{R}^3$ at a contact point must satisfy the Coulomb friction model to avoid slipping.
+      <br>Decompose $\mathbf{f}$ into a normal component $f_n$ and a tangential component $\mathbf{f}_t \in \mathbb{R}^2$.
+      <br><b>Constraint:</b> $\|\mathbf{f}_t\|_2 \le \mu f_n$, where $\mu$ is the friction coefficient.
+      <br>This is exactly a Second-Order Cone constraint:
+      $$ (f_n, \frac{1}{\mu}\mathbf{f}_t) \in \mathcal{Q}^3 $$
+      Robotic grasping and structural stability problems are often modeled as SOCPs because of this "friction cone" geometry.</p>
+
+      <h3>1.6 Application: Robust Optimization via Dual Norms</h3>
       <p>Robust optimization addresses optimization under uncertainty by requiring constraints to hold for all possible parameter values. When uncertainty sets are norm balls, robustification leads naturally to SOCP formulations through the dual norm lemma.</p>
       <p>Robust optimization seeks a solution that remains feasible for all possible realizations of the data within an uncertainty set. This turns infinite constraints (one for each realization) into a single finite constraint involving a dual norm.</p>
 
@@ -322,7 +276,7 @@
       </ul>
 
       <div class="proof-box">
-        <h4>Derivation: Robust Ellipsoidal Constraint (Phase 5.5)</h4>
+        <h4>Derivation: Robust Ellipsoidal Constraint</h4>
         <div class="proof-step">
           <strong>Step 1: Expand.</strong> Let $a_i \in \{ \bar{a}_i + P_i u \mid \|u\|_2 \le 1 \}$. We require $(\bar{a}_i + P_i u)^\top x \le b_i$ for all $\|u\|_2 \le 1$.
           This is equivalent to the worst-case condition:
@@ -392,7 +346,7 @@
       </div>
 
       <h3>2.1 Definition: Linear Matrix Inequalities</h3>
-      <p>A <strong>Semidefinite Program (<a href="#" class="definition-link" data-term="sdp">SDP</a>)</strong> generalizes linear programming by replacing vector inequalities ($\ge 0$) with matrix inequalities ($\succeq 0$).</p>
+      <p>A <strong>Semidefinite Program (<a href="javascript:void(0)" class="definition-link" data-term="sdp">SDP</a>)</strong> generalizes linear programming by replacing vector inequalities ($\ge 0$) with matrix inequalities ($\succeq 0$).</p>
 
       <div style="padding: 16px; background: var(--panel); border-left: 4px solid var(--brand); margin: 16px 0;">
         <p style="margin: 0;">
@@ -434,27 +388,29 @@
           <p>This lemma is the primary tool for converting nonlinear convex constraints into LMIs.</p>
       </div>
 
+      <div class="intuition-box">
+        <h4>Mnemonic: "Outer minus Inner-Inverse-Inner"</h4>
+        <p>How to remember $C - B^\top A^{-1} B$?
+        <br>Think of scalar completion of squares: $ax^2 + 2bx + c \ge 0$.
+        <br>This is equivalent to $a(x + b/a)^2 + (c - b^2/a) \ge 0$.
+        <br>The term $c - b^2/a$ is the "residual" constant.
+        <br>In matrices:
+        <ul>
+            <li>$C$ is the "constant" block.</li>
+            <li>$B^\top A^{-1} B$ is the matrix equivalent of $b^2/a$.</li>
+        </ul>
+        So the condition is always: <b>(Bottom Right) - (Off Diagonal)$^\top$ (Top Left)$^{-1}$ (Off Diagonal) $\succeq 0$.</b></p>
+      </div>
+
       <div class="widget-container" style="margin: 24px 0;">
         <h3 style="margin-top: 0;">Interactive Demo: Schur Complement Feasibility</h3>
         <p>Explore the feasible region of the parameter $t$ that makes the block matrix PSD. The threshold $t^*$ is exactly the Schur complement condition.</p>
-        <iframe src="../01-linear-algebra-advanced/widgets/la_batch3.html?mode=schur" width="100%" height="500" style="border:none; border-radius: 8px; background:#0b0f14;"></iframe>
+        <iframe src="../01-linear-algebra-advanced/widgets/la_batch3.html?mode=schur" width="100%" height="550" style="border:none; border-radius: 8px; background:#0b0f14; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); width: 100%; max-width: 900px; display: block; margin: 0 auto;"></iframe>
       </div>
 
       <div class="proof-box">
         <h4>Full Proof of the Schur Complement Lemma</h4>
-        <div class="proof-step">
-            <strong>Step 1: Block LDL Factorization.</strong>
-            Assume $A \succ 0$ and perform a congruence transformation:
-            $$ \begin{bmatrix} I & 0 \\ -B^\top A^{-1} & I \end{bmatrix} \begin{bmatrix} A & B \\ B^\top & C \end{bmatrix} \begin{bmatrix} I & -A^{-1}B \\ 0 & I \end{bmatrix} = \begin{bmatrix} A & 0 \\ 0 & C - B^\top A^{-1} B \end{bmatrix} $$
-        </div>
-        <div class="proof-step">
-            <strong>Step 2: Congruence Preserves Inertia.</strong>
-            Congruence by an invertible matrix preserves the number of positive, negative, and zero eigenvalues (Sylvester's Law of Inertia).
-        </div>
-        <div class="proof-step">
-            <strong>Step 3: Conclusion.</strong>
-            The block diagonal matrix $\begin{bmatrix} A & 0 \\ 0 & S \end{bmatrix}$ is PSD iff both blocks are PSD. Since $A \succ 0$, we need $S = C - B^\top A^{-1} B \succeq 0$.
-        </div>
+        <p>The proof uses block Gaussian elimination (congruence transformation) to diagonalize the block matrix. For the detailed algebraic steps, see <a href="#section-appendix">Appendix A.3</a>.</p>
       </div>
 
       <h4>Schur Complement Applications: The SDP Modeling Cookbook</h4>
@@ -508,11 +464,11 @@
         <li><strong>Applications:</strong> Combinatorial optimization relaxations, control theory (LMI), matrix completion</li>
       </ul>
 
-      <h3>2.5 Core SDP Modeling Templates (Phase 5.6 & 5.7)</h3>
+      <h3>2.5 Core SDP Modeling Templates</h3>
       <p>SDP power comes from two main sources: the Schur Complement (handling inverses) and the Variational Characterization of eigenvalues.</p>
 
       <div class="example-box">
-          <h4>Phase 5.6: The Matrix Inverse Atom (Schur)</h4>
+          <h4>The Matrix Inverse Atom</h4>
           <p>Constraints involving $X^{-1}$ (where $X$ is a variable) are handled by the <b>Schur Complement</b>. This "lifts" the nonlinear inverse into a linear matrix inequality.
           <br><b>Scalar Atom:</b> $x^\top X^{-1} x \le t \iff \begin{bmatrix} X & x \\ x^\top & t \end{bmatrix} \succeq 0$.
           <br><b>Conditions:</b> $X \succ 0$ (strict) or extended definition.
@@ -520,7 +476,7 @@
       </div>
 
       <div class="example-box">
-          <h4>Phase 5.7: The Spectral Atom (Eigenvalues)</h4>
+          <h4>The Spectral Atom</h4>
           <p>Spectral constraints transform directly into LMIs because the PSD cone is defined by eigenvalues.
           <br><b>Max Eigenvalue:</b> $\lambda_{\max}(X) \le t \iff tI - X \succeq 0$.
           <br><b>Min Eigenvalue:</b> $\lambda_{\min}(X) \ge t \iff X - tI \succeq 0$.
@@ -529,7 +485,7 @@
 
       <h3>2.6 Standard SDP Examples</h3>
 
-      <h4>Example: Lyapunov Stability Analysis (Control Theory)</h4>
+      <h4>Example 8.4: Lyapunov Stability Analysis (Control Theory)</h4>
       <p>A linear dynamical system $\dot{x} = Ax$ is asymptotically stable (all trajectories converge to zero) if and only if there exists a quadratic Lyapunov function $V(x) = x^\top P x$ with $P \succ 0$ such that $\dot{V}(x) < 0$ for all $x \neq 0$.
       <br>Differentiation gives $\dot{V}(x) = x^\top (A^\top P + PA) x$. The condition becomes an LMI feasibility problem:</p>
       $$
@@ -541,57 +497,55 @@
       $$
       <p>This is a pure feasibility SDP. If a solution $P$ exists, the system is stable.</p>
 
-      <h4>Example: Eigenvalue Minimization</h4>
+      <h4>Example 8.5: Eigenvalue Minimization</h4>
       <p>Minimize the maximum eigenvalue of a symmetric matrix affine in $\mathbf{x}$: $A(\mathbf{x}) = A_0 + \sum x_i A_i$.</p>
       $$ \min_{\mathbf{x}} \lambda_{\max}(A(\mathbf{x})) $$
 
-      <div class="proof-box">
-        <h4>Derivation via Loewner Order</h4>
-        <div class="proof-step">
-          <strong>Variational Characterization:</strong>
-          $\lambda_{\max}(M) = \sup_{\|u\|_2=1} u^\top M u$. This shows $\lambda_{\max}$ is convex.
-        </div>
-        <div class="proof-step">
-          <strong>Loewner Condition:</strong>
-          We know $\lambda_{\max}(M) \le t \iff M \preceq tI$.
-          Proof: $M \preceq tI \iff tI - M \succeq 0 \iff \lambda_{\min}(tI - M) \ge 0 \iff t - \lambda_{\max}(M) \ge 0$.
-        </div>
-        <div class="proof-step">
-          <strong>SDP Form:</strong>
-          $$
-          \begin{aligned}
-          \text{minimize} \quad & t \\
-          \text{subject to} \quad & tI - A(x) \succeq 0
-          \end{aligned}
-          $$
-          This minimizes the largest eigenvalue using an LMI constraint.
-        </div>
-      </div>
+      <p>The condition $\lambda_{\max}(A(x)) \le t$ is equivalent to $A(x) \preceq tI$, which is a Linear Matrix Inequality $tI - A(x) \succeq 0$. Thus, eigenvalue minimization is an SDP.</p>
 
-      <h4>Example: Matrix Norm Minimization</h4>
+      <h4>Example 8.6: Matrix Norm Minimization</h4>
       <p>Minimize the spectral norm (largest singular value) of $A(x) \in \mathbb{R}^{p \times q}$.</p>
       $$ \min_x \|A(x)\|_2 = \min_x \sqrt{\lambda_{\max}(A(x)^\top A(x))} $$
 
+      <p>The spectral norm condition $\|A\|_2 \le t$ is equivalent to $A^\top A \preceq t^2 I$. Using the Schur complement, this becomes the LMI $\begin{bmatrix} tI & A \\ A^\top & tI \end{bmatrix} \succeq 0$.</p>
+
+      <h4>Deep Dive: Semidefinite Relaxation (SDR)</h4>
+      <p>Semidefinite Relaxation (SDR) is a powerful technique for approximating non-convex quadratically constrained quadratic programs (QCQPs).
+      <br>Consider the <b>MAX-CUT problem</b>: partition graph vertices $V$ into two sets to maximize crossing edges.
+      <br>Let $x_i \in \{-1, 1\}$ represent the partition. Maximize $\frac{1}{2} \sum_{(i,j) \in E} (1 - x_i x_j)$.
+      <br>This is equivalent to $\max \frac{1}{4} x^\top L x$ subject to $x_i^2 = 1$, where $L$ is the graph Laplacian.
+      <br>This is a non-convex QCQP (due to equality constraints $x_i^2=1$).
+
       <div class="proof-box">
-        <h4>Derivation via Schur Complement</h4>
+        <h4>The SDR Recipe</h4>
         <div class="proof-step">
-          <strong>Eigenvalue Condition:</strong>
-          $\|A\|_2 \le t \iff \lambda_{\max}(A^\top A) \le t^2 \iff A^\top A \preceq t^2 I$.
+            <strong>Step 1: Lifting.</strong>
+            Introduce the matrix variable $X = xx^\top$.
+            Rewrite the objective: $x^\top L x = \text{tr}(x^\top L x) = \text{tr}(L xx^\top) = \text{tr}(LX)$.
+            Rewrite constraints: $x_i^2 = (xx^\top)_{ii} = X_{ii} = 1$.
         </div>
         <div class="proof-step">
-          <strong>Schur Complement:</strong>
-          Consider the block matrix $M = \begin{bmatrix} tI & A \\ A^\top & tI \end{bmatrix}$.
-          For $t > 0$, $M \succeq 0 \iff tI - A^\top (tI)^{-1} A \succeq 0 \iff tI - \frac{1}{t} A^\top A \succeq 0 \iff A^\top A \preceq t^2 I$.
+            <strong>Step 2: Characterization.</strong>
+            $X = xx^\top$ is equivalent to $X \succeq 0$ and $\text{rank}(X) = 1$.
+            The problem is equivalent to maximizing $\text{tr}(LX)$ subject to $X_{ii}=1, X \succeq 0, \text{rank}(X)=1$.
         </div>
         <div class="proof-step">
-          <strong>SDP Form:</strong>
-          $$
-          \begin{aligned}
-          \text{minimize} \quad & t \\
-          \text{subject to} \quad & \begin{bmatrix} tI & A(x) \\ A(x)^\top & tI \end{bmatrix} \succeq 0
-          \end{aligned}
-          $$
-          This LMI exactly encodes the norm constraint.
+            <strong>Step 3: Relaxation.</strong>
+            Drop the non-convex rank constraint.
+            $$
+            \begin{aligned}
+            \text{maximize} \quad & \frac{1}{4} \text{tr}(LX) \\
+            \text{subject to} \quad & X_{ii} = 1, \quad \forall i \\
+            & X \succeq 0
+            \end{aligned}
+            $$
+            This is an SDP. The optimal value $p^*_{SDP}$ is an upper bound on the true max cut.
+        </div>
+        <div class="proof-step">
+            <strong>Step 4: Rounding (Goemans-Williamson).</strong>
+            To recover a valid cut $x$, decompose $X^* = V^\top V$ (where $v_i$ are columns of $V$ on the unit sphere).
+            Choose a random hyperplane $r$. Set $x_i = \text{sgn}(r^\top v_i)$.
+            This randomized rounding achieves an expected approximation ratio of $\approx 0.878$.
         </div>
       </div>
 
@@ -607,77 +561,20 @@
           <li>Understand how SDP constraints restrict feasible matrices</li>
           <li>Connect eigenvalues to cone membership</li>
         </ul>
-        <div id="widget-5" style="width: 100%; height: 400px; position: relative;">
+        <div id="widget-5" style="width: 100%; height: 600px; position: relative; max-width: 900px; margin: 0 auto; border-radius: 8px;">
           <!-- Widget will be rendered here -->
         </div>
       </div>
 
-      <h4>Example: Minimum-Volume Ellipsoid Containing Points (Problem 5.9)</h4>
+      <h4>Example 8.12: Minimum-Volume Ellipsoid Containing Points (Problem 5.9)</h4>
       <p>Given points $a_1, \ldots, a_m \in \mathbb{R}^n$ spanning $\mathbb{R}^n$, find the smallest ellipsoid centered at the origin that contains all points.</p>
       
       <div class="proof-box">
         <h4>SDP Formulation via Log-Det</h4>
-        <div class="proof-step">
-          <strong>Ellipsoid Representation:</strong> A centered ellipsoid is $\mathcal{E}(X) = \{x : x^\top X x \le 1\}$ with $X \succ 0$.
-          <br>Point $a_i$ is contained iff $a_i^\top X a_i \le 1$.
-        </div>
-        <div class="proof-step">
-          <strong>Volume:</strong> $\text{vol}(\mathcal{E}(X)) \propto \det(X^{-1/2}) = (\det X)^{-1/2}$.
-          <br>Minimizing volume $\equiv$ minimizing $\log \det(X^{-1})$.
-        </div>
-        <div class="proof-step">
-          <strong>Primal Problem:</strong>
-          $$
-          \begin{aligned}
-          \text{minimize} \quad & \log \det(X^{-1}) \\
-          \text{subject to} \quad & a_i^\top X a_i \le 1, \ i = 1, \ldots, m \\
-          & X \succ 0
-          \end{aligned}
-          $$
-          The objective is convex (log-det of inverse is convex on PSD cone). Constraints are linear in $X$.
-        </div>
-      </div>
-      
-      <div class="theorem-box">
-        <h4>A Simple Feasible Solution via Schur Complement</h4>
-        <p>Let $S = \sum_{k=1}^m a_k a_k^\top$. Then $X_{\text{simple}} = S^{-1}$ is feasible.</p>
-        <div class="proof-box">
-          <h4>Proof</h4>
-          <p><b>Step 1:</b> Since $\{a_k\}$ span $\mathbb{R}^n$, we have $S \succ 0$, so $S^{-1}$ exists and is PD.</p>
-          <p><b>Step 2:</b> For each $i$, consider the block matrix:
-          $$ M_i = \begin{bmatrix} S & a_i \\ a_i^\top & 1 \end{bmatrix} $$
-          This can be written as a sum of rank-1 PSD matrices, hence $M_i \succeq 0$.</p>
-          <p><b>Step 3:</b> By Schur complement: $M_i \succeq 0$ and $S \succ 0$ implies $1 - a_i^\top S^{-1} a_i \ge 0$.
-          <br>Thus $a_i^\top X_{\text{simple}} a_i \le 1$ for all $i$.</p>
-        </div>
-      </div>
-      
-      <div class="proof-box">
-        <h4>Dual Analysis: Quantifying Suboptimality</h4>
-        <p>The dual of the minimum-volume ellipsoid problem is:</p>
-        $$ \maximize_{\lambda \ge 0} \; \log\det\Big(\sum_{i=1}^m \lambda_i a_i a_i^\top\Big) - \mathbf{1}^\top \lambda + n $$
-        <p>subject to $\sum_{i=1}^m \lambda_i a_i a_i^\top \succ 0$.</p>
-        
-        <div class="proof-step">
-          <strong>Restricted Dual:</strong> Restrict to $\lambda = t\mathbf{1}$ (equal weights). Then $\sum_i \lambda_i a_i a_i^\top = tS$, and the dual objective becomes:
-          $$ \Phi(t) = \log\det(tS) - mt + n = n\log t + \log\det S - mt + n $$
-        </div>
-        <div class="proof-step">
-          <strong>Optimize:</strong> Setting $\Phi'(t) = n/t - m = 0$ gives $t^* = n/m$. The optimal restricted dual value is:
-          $$ \Phi(t^*) = \log\det S + n\log(n/m) - n + n = \log\det S - n\log(m/n) $$
-        </div>
-        <div class="proof-step">
-          <strong>Gap Bound:</strong> By weak duality, $p^* \ge \Phi(t^*)$. Since $f_0(X_{\text{simple}}) = \log\det S$:
-          $$ f_0(X_{\text{simple}}) - p^* \le n\log(m/n) $$
-        </div>
-        <div class="proof-step">
-          <strong>Volume Ratio:</strong> Since $\text{vol}(\mathcal{E}(X)) \propto \exp(\frac{1}{2}f_0(X))$:
-          $$ \boxed{\frac{\text{vol}(\mathcal{E}(X_{\text{simple}}))}{\text{vol}(\mathcal{E}(X^*))} \le \left(\frac{m}{n}\right)^{n/2}} $$
-        </div>
-        <p>This bound depends only on the number of points $m$ and dimension $n$, providing a worst-case guarantee that the simple covariance-type ellipsoid is never catastrophically worse than optimal.</p>
+        <p>The problem minimizes $\log\det(X^{-1})$ subject to $a_i^\top X a_i \le 1$. This is a convex problem in $X$. A simple feasible solution is $X = (\sum a_k a_k^\top)^{-1}$. Using duality, we can show this simple solution is within a factor of $(m/n)^{n/2}$ of the optimal volume.</p>
       </div>
 
-      <h4>Phase 5.6: The Matrix Inverse Atom</h4>
+      <h4>The Matrix Inverse Atom</h4>
       <p>Constraints like $x^\top Y^{-1} x \le t$ (for $Y \succ 0$) are convex. We model them using the <b>Schur Complement</b> into an SDP constraint (Linear Matrix Inequality).</p>
 
       <div class="theorem-box">
@@ -704,30 +601,20 @@
 
       <div class="proof-box">
         <h4>Proof: Embedding SOCP into SDP</h4>
-        <p>We want to encode the Lorentz cone constraint $\|y\|_2 \le t$ (where $y \in \mathbb{R}^k, t \in \mathbb{R}$) as a matrix inequality.</p>
-        <div class="proof-step">
-          <strong>Step 1: Schur Complement Logic.</strong>
-          The inequality $\|y\|_2 \le t$ is equivalent to $t^2 - y^\top y \ge 0$ (assuming $t \ge 0$).
-          Dividing by $t$ (for $t > 0$), this is $t - y^\top (tI)^{-1} y \ge 0$.
-        </div>
-        <div class="proof-step">
-          <strong>Step 2: Constructing the Matrix.</strong>
-          Consider the block matrix:
-          $$ A = \begin{bmatrix} tI & y \\ y^\top & t \end{bmatrix} \in \mathbb{S}^{k+1} $$
-          By the Schur Complement Lemma, $A \succeq 0$ if and only if:
-          <ol>
-              <li>$tI \succ 0$ (which means $t > 0$)</li>
-              <li>The Schur complement $t - y^\top (tI)^{-1} y \ge 0$</li>
-          </ol>
-        </div>
-        <div class="proof-step">
-          <strong>Step 3: Conclusion.</strong>
-          The condition $\|y\|_2 \le t$ is equivalent to the LMI $\begin{bmatrix} tI & y \\ y^\top & t \end{bmatrix} \succeq 0$.
-          Since the matrix entries are linear in $(y, t)$, this is a valid SDP constraint.
-        </div>
+        <p>The SOC constraint $\|y\|_2 \le t$ can be rewritten as $t - y^\top (tI)^{-1} y \ge 0$ (for $t > 0$). By the Schur Complement lemma, this is equivalent to the Linear Matrix Inequality $\begin{bmatrix} tI & y \\ y^\top & t \end{bmatrix} \succeq 0$. For the complete derivation, see <a href="#section-appendix">Appendix A.5</a>.</p>
       </div>
 
       <p><b>Computational Trade-off:</b> While SDP is the most general, its solvers (typically $O(n^6)$ or $O(n^4)$ depending on structure) are significantly slower than dedicated SOCP ($O(n^3)$) or LP/QP solvers. <strong>Rule of Thumb:</strong> Always use the most specific problem class that fits your model.</p>
+
+      <h3>2.8 SDP Skill Checklist</h3>
+      <p>You truly understand SDP if you can:</p>
+      <ul>
+          <li><b>Define PSD:</b> $X \succeq 0 \iff z^\top X z \ge 0 \ \forall z$.</li>
+          <li><b>Prove Convexity:</b> Show the PSD cone is convex.</li>
+          <li><b>Recognize LMIs:</b> Identify $F_0 + \sum x_i F_i \succeq 0$ instantly.</li>
+          <li><b>Apply Schur:</b> Convert $\begin{bmatrix} A & B \\ B^\top & C \end{bmatrix} \succeq 0$ to $C - B^\top A^{-1} B \succeq 0$.</li>
+          <li><b>Lift:</b> Convert norms, eigenvalues, and quadratic bounds into LMIs.</li>
+      </ul>
     </section>
 
     <!-- Section 4: Exponential Cone Programming -->
@@ -735,7 +622,7 @@
     <section class="section-card" id="section-3">
       <h2>3. Exponential Cone Programming</h2>
 
-      <h3>4.1 The Exponential Cone</h3>
+      <h3>3.1 The Exponential Cone</h3>
       <p>The <strong>exponential cone</strong> $K_{\text{exp}}$ is a three-dimensional cone defined as:</p>
       <p style="text-align: center;">
         $$
@@ -750,20 +637,20 @@
       </div>
 
       <div class="insight">
-        <h4>Why This Matters: Unlocking Exponential and Logarithmic Functions</h4>
-        <p>The exponential cone is <b>essential for modern convex optimization</b> because it enables efficient modeling and solution of problems involving <b>non-polynomial nonlinearities</b>. Here's why you should care:</p>
+        <h4>Why This Matters: Exponential and Logarithmic Functions in Conic Form</h4>
+        <p>The exponential cone is essential for modern convex optimization because it enables efficient modeling and solution of problems involving non-polynomial nonlinearities:</p>
         <ul>
-          <li><b>Powers Logistic Regression and Classification:</b> Logistic regression minimizes $\sum_i \log(1 + e^{-y_i (w^\top x_i + b)})$. The log-sum-exp function is convex and can be expressed exactly using exponential cone constraints. Without the exponential cone, logistic regression would require general nonlinear solvers (slower, less reliable). With it, we get interior-point solver performance (fast, robust).</li>
-          <li><b>Enables Maximum Likelihood Estimation:</b> Many statistical models (Poisson regression, exponential family distributions) involve log-likelihood functions with exponential terms. The exponential cone allows these to be formulated as conic programs, enabling provably optimal parameter estimation with convergence guarantees.</li>
-          <li><b>Unlocks Geometric Mean and Relative Entropy:</b> The geometric mean $(\prod x_i)^{1/n}$ (used in portfolio optimization and control theory) and relative entropy $\sum x_i \log(x_i/y_i)$ (Kullback-Leibler divergence in information theory and ML) are not quadratic or norm-based, but they ARE representable via exponential cone constraints. This makes problems like D-optimal experiment design and minimum KL divergence solvable by conic solvers.</li>
+          <li><b>Logistic Regression and Classification:</b> Logistic regression minimizes $\sum_i \log(1 + e^{-y_i (w^\top x_i + b)})$. The log-sum-exp function is convex and can be expressed exactly using exponential cone constraints. Without the exponential cone, logistic regression would require general nonlinear solvers (slower, less reliable). With it, we get interior-point solver performance (fast, robust).</li>
+          <li><b>Maximum Likelihood Estimation:</b> Many statistical models (Poisson regression, exponential family distributions) involve log-likelihood functions with exponential terms. The exponential cone allows these to be formulated as conic programs, enabling provably optimal parameter estimation with convergence guarantees.</li>
+          <li><b>Geometric Mean and Relative Entropy:</b> The geometric mean $(\prod x_i)^{1/n}$ (used in portfolio optimization and control theory) and relative entropy $\sum x_i \log(x_i/y_i)$ (Kullback-Leibler divergence in information theory and ML) are not quadratic or norm-based, but they ARE representable via exponential cone constraints. This makes problems like D-optimal experiment design and minimum KL divergence solvable by conic solvers.</li>
           <li><b>Generalizes Geometric Programming:</b> Geometric programs (GP) model problems in circuit design, optical systems, and structural engineering. After log-transformation, GPs become exponential cone programs. Modern GP solvers (like CVX, CVXPY with MOSEK) use the exponential cone under the hood.</li>
         </ul>
-        <p><b>Real-World Impact:</b> Companies like Google (optimal experiment design for A/B testing), pharmaceutical firms (dose-response modeling), and chip manufacturers (circuit optimization) rely on exponential cone solvers. The exponential cone bridges the gap between "simple" conic forms (LP, SOCP, SDP) and "complex" nonlinear functions, making previously intractable problems solvable at scale.</p>
+        <p>The exponential cone bridges the gap between standard conic forms (LP, SOCP, SDP) and nonlinear functions involving logarithms and exponentials, extending the reach of conic solvers to a broader class of problems.</p>
         <p><b>Solver Support:</b> Modern solvers (MOSEK, ECOS, SCS) natively support exponential cone constraints. CVXPY automatically detects atoms like <code>log</code>, <code>exp</code>, <code>entr</code>, <code>kl_div</code> and compiles them to exponential cone form.</p>
         <p><b>Takeaway:</b> If your problem involves $e^x$, $\log x$, entropy, or geometric means, the exponential cone is your gateway to efficient convex optimization.</p>
       </div>
 
-      <h3>4.2 Exponential Cone Programs</h3>
+      <h3>3.2 Exponential Cone Programs</h3>
       <p>An <strong>Exponential Cone Program (ECP)</strong> is a convex optimization problem with constraints involving the exponential cone:</p>
       <p style="text-align: center;">
         $$
@@ -776,10 +663,10 @@
       </p>
       <p>where the constraints ensure that the affine combinations lie in the exponential cone.</p>
 
-      <h3>4.3 Key Applications</h3>
+      <h3>3.3 Key Applications</h3>
 
-      <div class="example">
-        <h4>Example 1: Entropy Maximization</h4>
+      <div class="example-box">
+        <h4>Example 8.7: Entropy Maximization</h4>
         <p>Consider the problem of maximizing entropy subject to linear constraints:</p>
         <p style="text-align: center;">
           $$
@@ -798,8 +685,8 @@
         </ul>
       </div>
 
-      <div class="example">
-        <h4>Example 2: Log-Sum-Exp</h4>
+      <div class="example-box">
+        <h4>Example 8.8: Log-Sum-Exp</h4>
         <p>The log-sum-exp function $\log(\sum_{i=1}^n e^{x_i})$ is convex and can be expressed using the exponential cone. To minimize $\log(\sum_{i=1}^n e^{x_i})$, we introduce a variable $t$ and constraints:</p>
         <p style="text-align: center;">
           $$
@@ -813,8 +700,8 @@
         <p>where each constraint $(x_i, 1, u_i) \in K_{\text{exp}}$ means $u_i \ge e^{x_i}$, so $\sum u_i \ge \sum e^{x_i}$, and minimizing $t$ such that $\sum u_i \le 1$ gives $t = \log(\sum e^{x_i})$.</p>
       </div>
 
-      <div class="example">
-        <h4>Example 3: Geometric Programming (Conic Form)</h4>
+      <div class="example-box">
+        <h4>Example 8.9: Geometric Programming (Conic Form)</h4>
         <p>Geometric programs can be transformed into exponential cone programs. A geometric program in posynomial form:</p>
         <p style="text-align: center;">
           $$
@@ -828,7 +715,7 @@
         <p>After the standard log transformation $y_i = \log x_i$, this becomes a convex problem. The exponential terms $e^{a_{ik}^\top \mathbf{y}}$ can be expressed using exponential cone constraints, making it an exponential cone program.</p>
       </div>
 
-      <h3>4.4 Relationship to Other Cones</h3>
+      <h3>3.4 Relationship to Other Cones</h3>
       <p>The exponential cone is a fundamental cone in conic programming, alongside the nonnegative orthant, second-order cone, and PSD cone. Modern solvers (e.g., MOSEK, ECOS) support exponential cone constraints, enabling efficient solution of problems involving exponentials and logarithms.</p>
       <p><b>Note:</b> Unlike SOCP and SDP, the exponential cone cannot be embedded into the PSD cone in a simple way, making it a distinct and important problem class.</p>
     </section>
@@ -839,7 +726,7 @@
       <section class="section-card" id="section-4">
       <h2>4. Quasiconvex Optimization</h2>
 
-       <h3>5.1 Quasiconvex Functions</h3>
+       <h3>4.1 Quasiconvex Functions</h3>
       <p>A function $f: \mathbb{R}^n \to \mathbb{R}$ is <strong>quasiconvex</strong> if its domain and all sublevel sets $\{\mathbf{x} \mid f(\mathbf{x}) \le \alpha\}$ are convex.</p>
 
       <p><strong>Examples:</strong></p>
@@ -849,7 +736,7 @@
         <li>$x^3$ on $\mathbb{R}$ (not quasiconvex; sublevel sets are not convex)</li>
       </ul>
 
-      <h3>5.2 Quasiconvex Optimization Problems</h3>
+      <h3>4.2 Quasiconvex Optimization Problems</h3>
       <p>A problem is <strong>quasiconvex</strong> if the objective is quasiconvex and the feasible set is convex:</p>
       <p style="text-align: center;">
         $
@@ -861,27 +748,13 @@
         $
       </p>
 
-      <h3>5.3 Phase 6.2: The Bisection Algorithm</h3>
+      <h3>4.3 The Bisection Algorithm</h3>
       <p>Quasiconvex optimization is solved by a sequence of convex feasibility problems.
       <br><b>The Logic:</b> The feasibility predicate $\Phi(\alpha) = [\exists x \in \mathcal{F} : f_0(x) \le \alpha]$ is <b>monotone</b> in $\alpha$. We want to find the threshold $p^\star$ where $\Phi$ switches from False to True.</p>
 
       <div class="proof-box">
           <h4>Algorithm: Bisection</h4>
-          <ol>
-            <li><b>Initialize:</b> Find an interval $[l, u]$ known to contain the optimal value $p^*$.</li>
-            <li><b>Check Feasibility:</b> Let $t = (l+u)/2$. Solve the convex feasibility problem:
-              $$ \text{find } \mathbf{x} \quad \text{subject to } \quad f_i(\mathbf{x}) \le 0, \ A\mathbf{x} = \mathbf{b}, \ f_0(\mathbf{x}) \le t $$
-              Note that $f_0(\mathbf{x}) \le t$ is a convex constraint.
-            </li>
-            <li><b>Update:</b>
-              <ul>
-                <li>If feasible, then the optimal value $p^*$ is at most $t$. Set $u = t$.</li>
-                <li>If infeasible, then $p^*$ must be greater than $t$. Set $l = t$.</li>
-              </ul>
-            </li>
-            <li><b>Repeat:</b> Continue until $u - l < \epsilon$.</li>
-          </ol>
-          <p><b>Complexity:</b> $\lceil \log_2((U_{init}-L_{init})/\epsilon) \rceil$ feasibility solves. This is very efficient.</p>
+          <p>We perform binary search on the optimal value $p^\star$. At each step with midpoint $t$, we check if the convex set $\{x \mid f_0(x) \le t, f_i(x) \le 0, Ax=b\}$ is non-empty. If feasible, $p^\star \le t$; otherwise $p^\star > t$. This requires only a sequence of convex feasibility problems.</p>
       </div>
     </section>
 
@@ -903,7 +776,7 @@
       </ul>
 
       <div class="example-box">
-        <h4>Example: From DCP to SOC</h4>
+        <h4>Example 8.10: From DCP to SOC</h4>
         <p>Consider the DCP expression in CVXPY:
         <pre><code>minimize(norm(A @ x - b, 2) + gamma * norm(x, 2))</code></pre>
         The framework automatically recognizes this as an SOCP and reformulates it:
@@ -980,6 +853,10 @@
         <p>This classification determines which solver to use (ECOS for SOC+Exp, MOSEK for mixed, SCS for everything) and enables the framework to choose the most efficient algorithm.</p>
       </div>
 
+      <div id="widget-solver-guide" style="width: 100%; max-width: 900px; margin: 24px auto; min-height: 400px; position: relative; border-radius: 8px;">
+        <!-- Solver Selection Guide widget rendered here -->
+      </div>
+
       <h3>5.4 The DCP Verification Process</h3>
       <p>When you define a problem in CVXPY, the framework performs these steps:</p>
       <ol>
@@ -990,10 +867,28 @@
         <li><b>Invoke solver:</b> Pass the conic form to an interior-point solver</li>
       </ol>
 
+      <div class="warning-box">
+        <h4>Common DCP Errors (Debugging Guide)</h4>
+        <p>If you get a <code>DCPError</code>, check these common traps:</p>
+        <ul>
+            <li><b>Trap 1: "It's mathematically convex!"</b>
+            <br><i>Code:</i> <code>sqrt(x**2 + 1)</code>
+            <br><i>Issue:</i> DCP sees <code>sqrt(convex)</code>. Since <code>sqrt</code> is concave and increasing, <code>sqrt(convex)</code> is <b>not</b> DCP-compliant (could be non-convex).
+            <br><i>Fix:</i> Use the atom <code>norm([x, 1])</code>. Atoms carry the "proof" of convexity.</li>
+            <li><b>Trap 2: Product of variables.</b>
+            <br><i>Code:</i> <code>x * y</code>
+            <br><i>Issue:</i> Products are generally non-convex.
+            <br><i>Fix:</i> Is it a geometric program? Use <code>log(x) + log(y)</code>. Or is it <code>quad_form</code>?</li>
+            <li><b>Trap 3: Sign Errors.</b>
+            <br><i>Code:</i> <code>square(x) >= 1</code>
+            <br><i>Issue:</i> <code>convex >= constant</code> is non-convex. Did you mean <code><=</code>?</li>
+        </ul>
+      </div>
+
       <p>If DCP verification fails (e.g., you wrote <code>exp(norm(x))</code>, which is neither convex nor concave), the framework rejects the problem <i>before</i> calling the solver, saving you from silently getting wrong answers.</p>
 
       <div class="example-box">
-        <h4>Example: Portfolio Optimization with DCP</h4>
+        <h4>Example 8.11: Portfolio Optimization with DCP</h4>
         <p>A classic Markowitz portfolio problem in CVXPY:
         <pre><code>import cvxpy as cp
 import numpy as np
@@ -1013,7 +908,7 @@ objective = cp.Maximize(mu @ w - gamma * cp.quad_form(w, Sigma))
 
 # Constraints
 constraints = [cp.sum(w) == 1,  # budget
-               w >= 0]           # long-only
+               w >= 0]          # long-only
 
 # Solve
 problem = cp.Problem(objective, constraints)
@@ -1034,7 +929,77 @@ problem.solve()</code></pre>
     </section>
 
     <section class="section-card" id="section-6">
-      <h2><i data-feather="edit-3"></i> 6. Exercises</h2>
+      <h2>6. Summary & Cheat Sheet</h2>
+
+      <div class="recap-box" style="margin-bottom: 24px;">
+        <h3 style="margin-top: 0; font-size: 1.1em;">Key Takeaways</h3>
+        <ul style="margin: 0 0 0 20px;">
+          <li><b>Conic viewpoint:</b> Many constraints can be written as “(expression) $\in K$” for a standard cone $K$.</li>
+          <li><b>SOCP/SDP are modeling languages:</b> They capture norms, quadratic forms, and matrix inequalities while remaining convex.</li>
+          <li><b>Robustness via geometry:</b> Uncertainty sets turn into conic constraints that enforce worst-case feasibility.</li>
+          <li><b>DCP is a proof system:</b> Composition rules guarantee convexity so you can model safely at scale.</li>
+        </ul>
+      </div>
+
+      <h3>The Big Three Cones</h3>
+      <table class="data-table" style="width: 100%; margin-bottom: 24px;">
+        <thead>
+          <tr>
+            <th>Cone</th>
+            <th>Definition</th>
+            <th>Dual Cone</th>
+            <th>Problem Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Nonnegative Orthant</b> $\mathbb{R}_+^n$</td>
+            <td>$x \ge 0$ (componentwise)</td>
+            <td>Self-dual ($\mathbb{R}_+^n$)</td>
+            <td>Linear Programming (LP)</td>
+          </tr>
+          <tr>
+            <td><b>Second-Order Cone</b> $\mathcal{Q}^{n+1}$</td>
+            <td>$\|x\|_2 \le t$</td>
+            <td>Self-dual ($\mathcal{Q}^{n+1}$)</td>
+            <td>SOCP</td>
+          </tr>
+          <tr>
+            <td><b>PSD Cone</b> $\mathbb{S}_+^n$</td>
+            <td>$X \succeq 0 \iff z^\top X z \ge 0 \ \forall z$</td>
+            <td>Self-dual ($\mathbb{S}_+^n$)</td>
+            <td>Semidefinite Programming (SDP)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Convexification Recipes</h3>
+      <div class="proof-box">
+        <h4>Recipe 1: Robustness $\to$ Norms $\to$ SOCP</h4>
+        <p>Uncertainty in data (worst-case or Gaussian) converts linear constraints into norms of affine functions.
+        <br>$\sup a^\top x$ or $\mathbb{P}(a^\top x \le b)$ $\implies$ $\|P^\top x\|_2 \le b - \bar{a}^\top x$.</p>
+      </div>
+      <div class="proof-box">
+        <h4>Recipe 2: Eigenvalues $\to$ LMIs $\to$ SDP</h4>
+        <p>Minimizing maximal eigenvalues or singular values converts to Linear Matrix Inequalities.
+        <br>$\lambda_{\max}(A) \le t \iff A \preceq tI$.
+        <br>$\|A\|_2 \le t \iff \begin{bmatrix} tI & A \\ A^\top & tI \end{bmatrix} \succeq 0$.</p>
+      </div>
+      <div class="proof-box">
+        <h4>Recipe 3: SDP Modeling Templates</h4>
+        <ul>
+            <li><b>Quadratic Bound:</b> $x^\top P x \le t \ (P \succ 0) \iff \begin{bmatrix} t & x^\top \\ x & P^{-1} \end{bmatrix} \succeq 0$.</li>
+            <li><b>Matrix Fractional:</b> $x^\top Y^{-1} x \le t \ (Y \succ 0) \iff \begin{bmatrix} Y & x \\ x^\top & t \end{bmatrix} \succeq 0$.</li>
+        </ul>
+      </div>
+
+      <div class="interpretation-box">
+        <p style="margin: 0;"><b>Forward look:</b> In <a href="../09-duality/index.html">Lecture 09</a>, these conic forms gain optimality certificates: dual cones appear as dual constraints, and strong duality explains when the primal and dual solutions match.</p>
+      </div>
+    </section>
+
+    <section class="section-card" id="section-7">
+      <h2><i data-feather="edit-3"></i> 7. Exercises</h2>
       <p>These problems consolidate the lecture material and provide practice in problem classification, formulation, and reformulation.</p>
 
       <!-- Problem 4.1 -->
@@ -1065,53 +1030,32 @@ problem.solve()</code></pre>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-            <strong>Part (a): Convexity.</strong> The function $f(x) = \max_{i=1,\dots,m} |a_i^\top x - b_i|$ is the pointwise maximum of functions $|a_i^\top x - b_i|$. Since $|a_i^\top x - b_i|$ is convex (it's the composition of the absolute value function with an affine function), and the pointwise maximum of convex functions is convex, $f(x)$ is convex. Thus, this is a convex optimization problem.
+            <strong>Part (a): Convexity.</strong>
+            The objective function is $f(x) = \max_{i=1,\dots,m} |a_i^\top x - b_i|$.
+            Each term $g_i(x) = |a_i^\top x - b_i|$ is the composition of the convex absolute value function with an affine mapping, so $g_i$ is convex.
+            The function $f(x)$ is the pointwise maximum of a finite set of convex functions $\{g_1, \dots, g_m\}$. Since the maximum of convex functions is convex, $f(x)$ is convex.
+            Thus, minimizing $f(x)$ is a convex optimization problem.
           </div>
 
           <div class="proof-step">
-            <strong>Part (b): LP reformulation.</strong> We reformulate using epigraph form and absolute value splitting:
-            $
-            \begin{aligned}
-            \text{minimize} \quad & t \\
-            \text{subject to} \quad & -t \le a_i^\top x - b_i \le t, \quad i = 1, \dots, m
-            \end{aligned}
-            $
-            This is equivalent to:
-            $
+            <strong>Part (b): LP reformulation.</strong>
+            We use the standard epigraph reformulation for minimizing a maximum.
+            Introduce a scalar variable $t$ to represent the upper bound.
+            $$ \min_x \max_i |r_i(x)| \iff \min_{x,t} t \quad \text{s.t.} \quad |r_i(x)| \le t \ \forall i $$
+            The absolute value inequality $|u| \le t$ is equivalent to the pair of linear inequalities $-t \le u \le t$.
+            Applying this to each residual $r_i(x) = a_i^\top x - b_i$:
+            $$
             \begin{aligned}
             \text{minimize} \quad & t \\
             \text{subject to} \quad & a_i^\top x - b_i \le t, \quad i = 1, \dots, m \\
-            & -a_i^\top x + b_i \le t, \quad i = 1, \dots, m
+            & -(a_i^\top x - b_i) \le t, \quad i = 1, \dots, m
             \end{aligned}
-            $
-            This is an LP in variables $(x, t) \in \mathbb{R}^{n+1}$.
+            $$
+            This is a Linear Program (LP) with variables $x \in \mathbb{R}^n, t \in \mathbb{R}$ and $2m$ linear inequality constraints.
           </div>
   </div>
 </div>
 
-<div class="problem">
-  <h3>P8.20 — Robust Linear Programming (Ex 4.25)</h3>
-  <p>Consider the robust linear inequality $a^\top x \le b$ for all $a \in \mathcal{E}$, where $\mathcal{E} = \{ \bar{a} + Pu \mid \|u\|_2 \le 1 \}$ is an ellipsoid.
-  <br>Show that this robust constraint is equivalent to a Second-Order Cone (SOC) constraint.</p>
-  <div class="solution-box">
-    <h4>Solution</h4>
-    <div class="proof-step">
-      The condition is $\sup_{a \in \mathcal{E}} a^\top x \le b$.
-      Substitute the parametrization of $a$:
-      $$ \sup_{\|u\|_2 \le 1} (\bar{a} + Pu)^\top x = \bar{a}^\top x + \sup_{\|u\|_2 \le 1} u^\top P^\top x $$
-    </div>
-    <div class="proof-step">
-      The supremum of a linear function $v^\top u$ over the unit ball $\|u\|_2 \le 1$ is the dual norm, which is $\|v\|_2$.
-      Here $v = P^\top x$.
-      $$ \sup_{\|u\|_2 \le 1} u^\top (P^\top x) = \|P^\top x\|_2 $$
-    </div>
-    <div class="proof-step">
-      Thus the robust constraint is:
-      $$ \bar{a}^\top x + \|P^\top x\|_2 \le b $$
-      This is exactly an SOC constraint $\|P^\top x\|_2 \le b - \bar{a}^\top x$.
-    </div>
-  </div>
-</div>
 
 <div class="problem">
   <h3>P8.2 — QP Formulation: Constrained Least Squares</h3>
@@ -1131,23 +1075,24 @@ problem.solve()</code></pre>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-            <strong>Part (a): QP formulation.</strong> Expand the objective:
-            $
-            \|Ax - b\|_2^2 = (Ax - b)^\top (Ax - b) = x^\top A^\top A x - 2 b^\top A x + b^\top b
-            $
-            The constant $b^\top b$ doesn't affect the minimizer, so we can write:
-            $
-            \begin{aligned}
-            \text{minimize} \quad & x^\top (A^\top A) x - 2 (A^\top b)^\top x \\
-            \text{subject to} \quad & x \succeq l \\
-            & -x \succeq -u
-            \end{aligned}
-            $
-            In standard QP form with $P = 2 A^\top A$, $q = -2 A^\top b$, and inequality constraints $x \ge l$, $x \le u$.
+            <strong>Part (a): QP formulation.</strong>
+            We expand the squared Euclidean norm:
+            $$ \|Ax - b\|_2^2 = (Ax - b)^\top (Ax - b) = x^\top A^\top A x - 2 b^\top A x + b^\top b $$
+            Discarding the constant term $b^\top b$, the objective is $x^\top (A^\top A) x - 2(A^\top b)^\top x$.
+            This matches the standard QP form $\frac{1}{2}x^\top P x + q^\top x$ with:
+            $$ P = 2 A^\top A, \quad q = -2 A^\top b $$
+            The box constraints $l \le x \le u$ are linear inequalities:
+            $$ x \ge l \iff -x \le -l $$
+            $$ x \le u \iff x \le u $$
+            Combining these, we have the standard QP.
           </div>
 
           <div class="proof-step">
-            <strong>Part (b): Strict convexity.</strong> The Hessian is $\nabla^2 f(x) = 2 A^\top A$. The problem is strictly convex if and only if $A^\top A \succ 0$, which occurs when $A$ has full column rank (i.e., $\text{rank}(A) = n$).
+            <strong>Part (b): Strict convexity.</strong>
+            The objective function is strictly convex if and only if its Hessian matrix $P = 2A^\top A$ is positive definite ($P \succ 0$).
+            Since $A^\top A$ is always positive semidefinite, positive definiteness requires that $x^\top A^\top A x = \|Ax\|^2 > 0$ for all $x \ne 0$.
+            This condition holds if and only if $Ax \ne 0$ for all $x \ne 0$, which means $A$ must have a trivial nullspace.
+            Thus, the problem is strictly convex (and has a unique solution) if and only if $A$ has <b>full column rank</b> ($\text{rank}(A) = n$).
           </div>
   </div>
 </div>
@@ -1176,19 +1121,29 @@ problem.solve()</code></pre>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-            <strong>Part (a): SOCP reformulation.</strong> Introduce auxiliary variables $t_1, t_2$ for the two norms:
-            $
+            <strong>Part (a): SOCP reformulation.</strong>
+            We use the epigraph transformation on each norm term individually.
+            Introduce scalar variables $t_1$ and $t_2$ to bound the norms:
+            $$ t_1 \ge \|Ax - b\|_2, \quad t_2 \ge \|x\|_2 $$
+            The objective becomes linear: minimize $t_1 + \lambda t_2$.
+            The constraints are standard second-order cone constraints:
+            $$ (t_1, Ax-b) \in \mathcal{Q}^{m+1}, \quad (t_2, x) \in \mathcal{Q}^{n+1} $$
+            The full problem is:
+            $$
             \begin{aligned}
             \text{minimize} \quad & t_1 + \lambda t_2 \\
             \text{subject to} \quad & \|Ax - b\|_2 \le t_1 \\
             & \|x\|_2 \le t_2
             \end{aligned}
-            $
-            Both constraints are second-order cone constraints, so this is an SOCP in variables $(x, t_1, t_2)$.
+            $$
+            This is a standard SOCP with variables $(x, t_1, t_2)$.
           </div>
 
           <div class="proof-step">
-            <strong>Part (b): Comparison to QP.</strong> Tikhonov regularization $\|Ax - b\|_2^2 + \lambda \|x\|_2^2$ is a QP (quadratic objective). The $\ell_2$ regularized version $\|Ax - b\|_2 + \lambda \|x\|_2$ is not a QP but an SOCP. Both are convex; the choice depends on application requirements (e.g., sparsity-promoting properties differ).
+            <strong>Part (b): Comparison to QP.</strong>
+            The Tikhonov regularized problem uses squared norms: $\|Ax - b\|_2^2 + \lambda \|x\|_2^2$. This is a Quadratic Program (QP) because the objective is a quadratic form $x^\top (A^\top A + \lambda I) x - 2b^\top A x + b^\top b$.
+            <br>
+            The sum-of-norms formulation (SOCP) behaves differently. While squaring penalizes large errors more heavily, the unsquared norm formulation is more robust to outliers (similar to the difference between mean and median). However, solving the SOCP is computationally more expensive than solving the unconstrained QP (which reduces to a linear system).
           </div>
   </div>
 </div>
@@ -1564,7 +1519,7 @@ problem.solve()</code></pre>
     <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Recap & Key Concepts</h4>
     <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
         <li><b>Schur Complement Epigraph:</b> The condition $t \ge \mathbf{x}^\top Y^{-1} \mathbf{x}$ is equivalent to the LMI $\begin{bmatrix} Y & \mathbf{x} \\ \mathbf{x}^\top & t \end{bmatrix} \succeq 0$. This is the standard "trick" for handling quadratic-over-linear terms in SDPs.</li>
-        <li><b>Triangle of Equivalence:</b> This transformation connects the scalar inequality (objective) to a block matrix inequality (SDP constraint), completing the "Triangle of Equivalence" introduced in <a href="../01-linear-algebra-advanced/index.html">Lecture 01</a>.</li>
+        <li><b>Triangle of Equivalence:</b> This transformation connects the scalar inequality (objective) to a block matrix inequality (SDP constraint), completing the "Triangle of Equivalence" introduced in <a href="../00-linear-algebra-basics/index.html#section-psd">Lecture 00, Section 7.5</a>.</li>
     </ul>
   </div>
 
@@ -1668,8 +1623,16 @@ problem.solve()</code></pre>
     </div>
     <div class="proof-step">
       <strong>Step 2: Introduce Auxiliary Variables.</strong>
-      For each $i$ with $x_i > 0$, we need to express $x_i \log x_i$ using the exponential cone. The key insight is that $(1, x_i, e^{t_i/x_i}) \in K_{\text{exp}}$ implies $t_i \ge x_i \log(1/x_i) = -x_i \log x_i$.
-      <br>Introduce variables $t_i$ and constraints $(1, x_i, e^{-t_i/x_i}) \in K_{\text{exp}}$ for $i = 1, \dots, n$.
+      The objective is to maximize $-\sum x_i \log x_i$, which is equivalent to maximizing $\sum t_i$ subject to $t_i \le -x_i \log x_i$ for each $i$.
+      <br>We use the exponential cone constraint $(x_i, 1, t_i) \in K_{\text{exp}}$.
+      <br>Recall the definition: $(u, v, w) \in K_{\text{exp}} \iff v \ge u e^{w/u}$ (for $u > 0$).
+      <br>Substitute $u=x_i, v=1, w=t_i$:
+      $$ 1 \ge x_i e^{t_i/x_i} $$
+      Taking the logarithm (which is monotonic increasing):
+      $$ \log(1) \ge \log(x_i) + \frac{t_i}{x_i} \implies 0 \ge \log x_i + \frac{t_i}{x_i} $$
+      Multiplying by $x_i$ (which is positive):
+      $$ 0 \ge x_i \log x_i + t_i \implies t_i \le -x_i \log x_i $$
+      Thus, the constraint $(x_i, 1, t_i) \in K_{\text{exp}}$ exactly models the hypograph of the entropy term.
     </div>
     <div class="proof-step">
       <strong>Step 3: Reformulation.</strong>
@@ -1802,7 +1765,7 @@ problem.solve()</code></pre>
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-      <strong>Feasibility:</strong> We showed in Example 3.3 that $X_{\text{sim}}$ is feasible.
+      <strong>Feasibility:</strong> We showed in Example 8.12 that $X_{\text{sim}}$ is feasible.
     </div>
     <div class="proof-step">
       <strong>Objective Gap:</strong> By restricting the dual to $\lambda_i = t$, we found a lower bound on the optimal value $p^\star \ge \log\det S - n\log(m/n)$, where $S = \sum a_k a_k^\top$.
@@ -1816,87 +1779,91 @@ problem.solve()</code></pre>
   </div>
 </div>
 
+<div class="problem">
+  <h3>P8.20 — Robust Linear Programming (Ex 4.25)</h3>
+  <p>Consider the robust linear inequality $a^\top x \le b$ for all $a \in \mathcal{E}$, where $\mathcal{E} = \{ \bar{a} + Pu \mid \|u\|_2 \le 1 \}$ is an ellipsoid.
+  <br>Show that this robust constraint is equivalent to a Second-Order Cone (SOC) constraint.</p>
+  <div class="solution-box">
+    <h4>Solution</h4>
+    <div class="proof-step">
+      The condition is $\sup_{a \in \mathcal{E}} a^\top x \le b$.
+      Substitute the parametrization of $a$:
+      $$ \sup_{\|u\|_2 \le 1} (\bar{a} + Pu)^\top x = \bar{a}^\top x + \sup_{\|u\|_2 \le 1} u^\top P^\top x $$
+    </div>
+    <div class="proof-step">
+      The supremum of a linear function $v^\top u$ over the unit ball $\|u\|_2 \le 1$ is the dual norm, which is $\|v\|_2$.
+      Here $v = P^\top x$.
+      $$ \sup_{\|u\|_2 \le 1} u^\top (P^\top x) = \|P^\top x\|_2 $$
+    </div>
+    <div class="proof-step">
+      Thus the robust constraint is:
+      $$ \bar{a}^\top x + \|P^\top x\|_2 \le b $$
+      This is exactly an SOC constraint $\|P^\top x\|_2 \le b - \bar{a}^\top x$.
+    </div>
+  </div>
+</div>
+
     </section>
 
-<section class="section-card" id="section-7">
-      <h2>7. Review & Cheat Sheet</h2>
 
+<!-- SECTION 12: APPENDIX -->
+<section class="section-card" id="section-appendix">
+  <h2>Appendix: Detailed Derivations</h2>
 
-      <h3>Meta-Patterns: Convexification Recipes</h3>
-      <div class="proof-box">
-        <h4>Recipe 1: Robustness $\to$ Norms $\to$ SOCP</h4>
-        <p>Uncertainty in data (worst-case or Gaussian) converts linear constraints into norms of affine functions.
-        <br>$\sup a^\top x$ or $\mathbb{P}(a^\top x \le b)$ $\implies$ $\|P^\top x\|_2 \le b - \bar{a}^\top x$.</p>
-      </div>
-      <div class="proof-box">
-        <h4>Recipe 2: Eigenvalues $\to$ LMIs $\to$ SDP</h4>
-        <p>Minimizing maximal eigenvalues or singular values converts to Linear Matrix Inequalities.
-        <br>$\lambda_{\max}(A) \le t \iff A \preceq tI$.
-        <br>$\|A\|_2 \le t \iff \begin{bmatrix} tI & A \\ A^\top & tI \end{bmatrix} \succeq 0$.</p>
-      </div>
+  <h3>A.1 Geometry of the Second-Order Cone</h3>
+  <div class="proof-box">
+    <h4>Convexity of $\mathcal{Q}^{n+1}$</h4>
+    <p>Let $z_1=(t_1, x_1), z_2=(t_2, x_2) \in \mathcal{Q}$.
+    $\|\theta x_1 + (1-\theta)x_2\| \le \theta \|x_1\| + (1-\theta)\|x_2\| \le \theta t_1 + (1-\theta)t_2$.
+    Thus the convex combination is in $\mathcal{Q}$.</p>
 
-      <div class="proof-box">
-        <h4>Recipe 3: SDP Modeling Templates (Pattern Cards)</h4>
-        <p>These equivalences allow you to "lift" difficult constraints into the PSD cone using Schur Complements.</p>
-        <ul>
-            <li><b>Quadratic Bound:</b> $x^\top P x \le t \ (P \succ 0) \iff \begin{bmatrix} t & x^\top \\ x & P^{-1} \end{bmatrix} \succeq 0$.</li>
-            <li><b>Norm Bound:</b> $\|x\|_2 \le t \iff \begin{bmatrix} tI & x \\ x^\top & t \end{bmatrix} \succeq 0$. (SDP generalizes SOCP).</li>
-            <li><b>Eigenvalues:</b> $\lambda_{\max}(X) \le t \iff tI - X \succeq 0$.</li>
-            <li><b>Matrix Fractional:</b> $x^\top Y^{-1} x \le t \ (Y \succ 0) \iff \begin{bmatrix} Y & x \\ x^\top & t \end{bmatrix} \succeq 0$.</li>
-        </ul>
-      </div>
+    <h4>RSOC $\leftrightarrow$ SOC</h4>
+    <p>Identity: $4uv = (u+v)^2 - (u-v)^2$.
+    Condition $\|w\|^2 \le 2uv$ becomes $\|w\|^2 + (u-v)^2/2 \le (u+v)^2/2$.
+    This is $\|(\sqrt{2}w, (u-v)/\sqrt{2})\| \le (u+v)/\sqrt{2}$.</p>
+  </div>
 
-<h3>Problem Classes Reference</h3>
-      <table class="data-table" style="width: 100%; margin-bottom: 24px;">
-        <thead>
-          <tr>
-            <th>Class</th>
-            <th>Objective</th>
-            <th>Constraints</th>
-            <th>Key Property</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><b>LP</b></td>
-            <td>Linear</td>
-            <td>Linear inequalities ($Ax \le b$)</td>
-            <td>Solution at vertex; simplex method.</td>
-          </tr>
-          <tr>
-            <td><b>QP</b></td>
-            <td>Convex Quadratic</td>
-            <td>Linear inequalities</td>
-            <td>Unique solution if $P \succ 0$.</td>
-          </tr>
-          <tr>
-            <td><b>SOCP</b></td>
-            <td>Linear</td>
-            <td>Norm constraints ($\|Ax+b\|_2 \le c^\top x + d$)</td>
-            <td>Robust optimization; Euclidean geometry.</td>
-          </tr>
-          <tr>
-            <td><b>SDP</b></td>
-            <td>Linear</td>
-            <td>LMI ($F_0 + \sum x_i F_i \succeq 0$)</td>
-            <td>Optimizes over matrices; relaxation power.</td>
-          </tr>
-        </tbody>
-      </table>
+  <h3>A.2 Robust Least Squares (SOCP)</h3>
+  <div class="proof-box">
+    <h4>Worst-Case Analysis</h4>
+    <p>Objective: $\max_{\|\Delta A\| \le \rho} \|(A+\Delta A)x - b\|$.
+    By triangle inequality: $\le \|Ax-b\| + \rho \|x\|$.
+    Tightness: Choose $\Delta A = \rho u v^\top$ where $u$ aligns with residual and $v$ aligns with $x$.
+    Result: Minimize $t_1 + \rho t_2$ s.t. $\|Ax-b\| \le t_1, \|x\| \le t_2$.</p>
+  </div>
 
-      <h3>Hierarchy</h3>
-      <p style="text-align: center; font-size: 1.2em;">
-        <strong>LP &subseteq; QP &subseteq; SOCP &subseteq; SDP</strong>
-      </p>
-      <ul>
-        <li>Every LP is a QP (with $P=0$).</li>
-        <li>Every QP is an SOCP (via Cholesky factorization of constraints).</li>
-        <li>Every SOCP is an SDP (via Schur complement).</li>
-      </ul>
-    </section>
+  <h3>A.3 The Schur Complement Lemma</h3>
+  <div class="proof-box">
+    <h4>Proof via Block Gaussian Elimination</h4>
+    <p>To check $M = \begin{bmatrix} A & B \\ B^\top & C \end{bmatrix} \succeq 0$ (assuming $A \succ 0$):
+    Minimize $u^\top A u + 2u^\top B v + v^\top C v$ with respect to $u$.
+    Optimal $u = -A^{-1} B v$.
+    Substituted value: $v^\top (C - B^\top A^{-1} B) v$.
+    For $M \succeq 0$, this minimum must be $\ge 0$ for all $v$.
+    Thus $S = C - B^\top A^{-1} B \succeq 0$.</p>
+  </div>
 
-<section class="section-card" id="section-9">
-      <h2>9. Readings & Resources</h2>
+  <h3>A.4 Semidefinite Relaxations</h3>
+  <div class="proof-box">
+    <h4>Max-Cut Relaxation</h4>
+    <p>Original: $\max x^\top L x$ s.t. $x_i \in \{-1, 1\}$.
+    Lift: $X = xx^\top$. Then $X \succeq 0, \text{rank}(X)=1, X_{ii}=1$.
+    Relax: Drop rank constraint.
+    Result: $\max \text{tr}(LX)$ s.t. $X \succeq 0, X_{ii}=1$.
+    This provides an upper bound on the Max-Cut value.</p>
+  </div>
+
+  <h3>A.5 Embedding SOCP in SDP</h3>
+  <div class="proof-box">
+    <h4>Proof via Schur Complement</h4>
+    <p>$\|x\| \le t \iff t^2 - x^\top x \ge 0$ (for $t \ge 0$).
+    $\iff t - x^\top (tI)^{-1} x \ge 0$ (for $t > 0$).
+    Using Schur complement on $\begin{bmatrix} tI & x \\ x^\top & t \end{bmatrix}$, this is equivalent to the LMI.</p>
+  </div>
+</section>
+
+<section class="section-card" id="section-8">
+      <h2>Readings & Resources</h2>
       <ul class="link-list">
         <li><strong>Boyd & Vandenberghe, Convex Optimization:</strong> Chapter 4 — Convex Optimization Problems</li>
         <li><strong>Nesterov, Introductory Lectures on Convex Optimization:</strong> Chapter 1 — Linear and Conic Programming</li>
@@ -1905,20 +1872,6 @@ problem.solve()</code></pre>
       </ul>
     </section>
 
-    <section class="section-card" id="section-10">
-      <h2>10. Recap &amp; What's Next</h2>
-      <div class="recap-box">
-        <ul style="margin: 0 0 0 20px;">
-          <li><b>Conic viewpoint:</b> many constraints can be written as “(expression) $\in K$” for a cone $K$ (SOC, PSD cone, etc.).</li>
-          <li><b>SOCP/SDP are modeling languages:</b> they capture norms, quadratic forms, and matrix inequalities while remaining convex.</li>
-          <li><b>Robustness via geometry:</b> uncertainty sets turn into conic constraints that enforce worst-case feasibility.</li>
-          <li><b>DCP is a proof system:</b> composition rules guarantee convexity so you can model safely at scale.</li>
-        </ul>
-      </div>
-      <div class="interpretation-box">
-        <p style="margin: 0;"><b>Forward look:</b> In <a href="../09-duality/index.html">Lecture 09</a>, these conic forms gain optimality certificates: dual cones appear as dual constraints, and strong duality explains when the primal and dual solutions match.</p>
-      </div>
-    </section>
 
     </article>
 
@@ -1930,7 +1883,7 @@ problem.solve()</code></pre>
   </main></div>
 
   <!-- Load Pyodide for Python widgets (optional) -->
-  <script defer src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script defer src="../../static/lib/pyodide/pyodide.js"></script>
 
   <!-- Widget loaders -->
   <script type="module">
@@ -1955,4 +1908,3 @@ problem.solve()</code></pre>
 <script src="../../static/js/progress-tracker.js"></script>
 </body>
 </html>
-<!-- Verified Phase 3 Content -->

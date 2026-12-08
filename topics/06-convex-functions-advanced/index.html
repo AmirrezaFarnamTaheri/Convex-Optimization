@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>06. Convex Functions: Advanced Topics — Convex Optimization</title>
   <link rel="stylesheet" href="../../static/css/convex-unified.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" />
-  <script src="https://unpkg.com/feather-icons"></script>
+  <script src="../../static/lib/katex/katex.min.js"></script>
+  <script defer src="../../static/lib/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../../static/lib/katex/katex.min.css" />
+  <script src="../../static/lib/feather/feather.min.js"></script>
 </head>
 <body>
-  <header class="site-header sticky">
-    <div class="container">
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="site-header sticky" role="banner">
+    <div class="container header-inner">
       <div class="brand">
         <a href="../../index.html">Convex Optimization</a>
       </div>
-      <nav class="nav">
+      <nav class="nav" role="navigation" aria-label="Lecture Navigation">
         <a href="../../index.html"><i data-feather="grid"></i> All Lectures</a>
         <a href="../05-convex-functions-basics/index.html"><i data-feather="arrow-left"></i> Previous</a>
         <a href="../07-convex-problems-standard/index.html">Next <i data-feather="arrow-right"></i></a>
@@ -24,11 +25,11 @@
     </div>
   </header>
 
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main class="lecture-content">
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
     <header class="lecture-header section-card">
       <h1>06. Convex Functions: Advanced Topics</h1>
       <div class="lecture-meta">
-        <span>Date: 2025-10-21</span>
+        <span>Date: 2025-11-25</span>
         <span>Duration: 90 min</span>
         <span>Tags: conjugate, quasiconvex, log-concave, advanced</span>
       </div>
@@ -51,7 +52,7 @@
     </section>
 
     <article>
-      <section class="section-card" id="section-subgradients">
+      <section class="section-card" id="section-1">
       <h2>1. Subgradients and Subdifferentials</h2>
 
       <h3>1.1 Definition of Subgradient</h3>
@@ -63,11 +64,18 @@
         <br><b>Rule:</b> If a function has a "kink", you must use subgradients, not gradients.</p>
       </div>
 
-      <p>A vector $g \in \mathbb{R}^n$ is a <a href="#" class="definition-link" data-term="subgradient">subgradient</a> of a convex function $f: \mathbb{R}^n \to \mathbb{R} \cup \{+\infty\}$ at a point $x \in \mathrm{dom}\, f$ if:</p>
+      <p>A vector $g \in \mathbb{R}^n$ is a <a href="javascript:void(0)" class="definition-link" data-term="subgradient">subgradient</a> of a convex function $f: \mathbb{R}^n \to \mathbb{R} \cup \{+\infty\}$ at a point $x \in \mathrm{dom}\, f$ if:</p>
       $$
       f(y) \ge f(x) + g^\top (y - x) \quad \text{for all } y \in \mathrm{dom}\, f
       $$
       <p>Geometrically, a subgradient $g$ defines a <b>supporting hyperplane</b> to the epigraph of $f$ at the point $(x, f(x))$. The existence of such a vector for convex functions is guaranteed by the <a href="../04-convex-sets-cones/index.html#section-2">Supporting Hyperplane Theorem</a>. The inequality states that the affine function $\ell(y) = f(x) + g^\top (y - x)$ is a <b>global underestimator</b> of $f$.</p>
+        <div class="insight">
+          <h4>1D Analogy: Slopes in the Corner</h4>
+          <p>Consider $f(x) = |x|$ at $x=0$.
+          <br>For $x>0$, the slope is $+1$. For $x<0$, the slope is $-1$.
+          <br>At $x=0$, any line passing through the origin with slope between $-1$ and $+1$ stays below the graph. Thus, the subdifferential is the interval $[-1, 1]$.
+          <br>This generalizes to higher dimensions as a "cone of normals".</p>
+        </div>
 
       <div class="theorem-box">
         <h4>Connection to Gradients</h4>
@@ -75,7 +83,7 @@
       </div>
 
       <h3>1.2 The Subdifferential</h3>
-      <p>The <a href="#" class="definition-link" data-term="subdifferential">subdifferential</a> $\partial f(\mathbf{x})$ is the set of all subgradients of $f$ at $\mathbf{x}$:</p>
+      <p>The <a href="javascript:void(0)" class="definition-link" data-term="subdifferential">subdifferential</a> $\partial f(\mathbf{x})$ is the set of all subgradients of $f$ at $\mathbf{x}$:</p>
       $$
       \partial f(\mathbf{x}) = \{\mathbf{g} \in \mathbb{R}^n \mid f(\mathbf{y}) \ge f(\mathbf{x}) + \mathbf{g}^\top (\mathbf{y} - \mathbf{x}) \ \forall \mathbf{y} \in \mathrm{dom}\, f\}
       $$
@@ -89,26 +97,26 @@
 
       <h3>1.3 Examples</h3>
 
-      <div class="example">
-        <h4>(a) Absolute Value: $f(x) = |x|$</h4>
-        <p>At $x = 0$, the subdifferential is the interval $[-1, 1]$:
+      <div class="example-box">
+        <h4>Example 6.1: Absolute Value</h4>
+        <p>Let $f(x) = |x|$. At $x = 0$, the subdifferential is the interval $[-1, 1]$:
         $$ \partial |0| = \{g \in \mathbb{R} \mid |y| \ge 0 + g \cdot y \ \forall y\} = [-1, 1] $$
         At $x > 0$, we have $\partial |x| = \{1\}$ (the derivative).
         At $x < 0$, we have $\partial |x| = \{-1\}$.</p>
         <p><b>Intuition:</b> At the non-differentiable point $x=0$, any slope between $-1$ and $1$ provides a supporting line.</p>
       </div>
 
-      <div class="example">
-        <h4>(b) $\ell_1$ Norm: $f(\mathbf{x}) = \|\mathbf{x}\|_1 = \sum_{i=1}^n |x_i|$</h4>
-        <p>The subdifferential is the Cartesian product of subdifferentials:
+      <div class="example-box">
+        <h4>Example 6.2: $\ell_1$ Norm</h4>
+        <p>Let $f(\mathbf{x}) = \|\mathbf{x}\|_1 = \sum_{i=1}^n |x_i|$. The subdifferential is the Cartesian product of subdifferentials:
         $$ \partial \|\mathbf{x}\|_1 = \partial |x_1| \times \partial |x_2| \times \cdots \times \partial |x_n| $$
         At $\mathbf{x} = 0$, we get:
         $$ \partial \|0\|_1 = [-1, 1]^n $$
         This is the unit ball in the $\ell_\infty$ norm (the dual of $\ell_1$).</p>
       </div>
 
-      <div class="example">
-        <h4>(c) Indicator Function: $f(\mathbf{x}) = I_C(\mathbf{x})$</h4>
+      <div class="example-box">
+        <h4>Example 6.3: Indicator Function</h4>
         <p>For a convex set $C$, the indicator function is:
         $$ I_C(\mathbf{x}) = \begin{cases} 0 & \mathbf{x} \in C \\ +\infty & \mathbf{x} \notin C \end{cases} $$
         The subdifferential at $\mathbf{x} \in C$ is the <b>normal cone</b> to $C$ at $\mathbf{x}$:
@@ -119,22 +127,15 @@
       <h3>1.4 Optimality Conditions</h3>
       <div class="theorem-box">
         <h4>Theorem: Subgradient Optimality Condition</h4>
-        <p>For a convex function $f$, a point $\mathbf{x}^*$ minimizes $f$ if and only if $0 \in \partial f(\mathbf{x}^*)$.</p>
-        <div class="proof-box">
-          <h4>Proof</h4>
-          <div class="proof-step">
-            <strong>($\Rightarrow$) Minimizer $\implies$ $0 \in \partial f(\mathbf{x}^*)$:</strong>
-            If $\mathbf{x}^*$ minimizes $f$, then $f(\mathbf{y}) \ge f(\mathbf{x}^*)$ for all $\mathbf{y}$. This is exactly the subgradient inequality with $\mathbf{g} = 0$:
-            $$ f(\mathbf{y}) \ge f(\mathbf{x}^*) + 0^\top (\mathbf{y} - \mathbf{x}^*) $$
-            Thus $0 \in \partial f(\mathbf{x}^*)$.
-          </div>
-          <div class="proof-step">
-            <strong>($\Leftarrow$) $0 \in \partial f(\mathbf{x}^*) \implies$ Minimizer:</strong>
-            If $0 \in \partial f(\mathbf{x}^*)$, then by definition:
-            $$ f(\mathbf{y}) \ge f(\mathbf{x}^*) + 0^\top (\mathbf{y} - \mathbf{x}^*) = f(\mathbf{x}^*) $$
-            for all $\mathbf{y}$. Thus $\mathbf{x}^*$ minimizes $f$.
-          </div>
-        </div>
+        <p>For a convex function $f$, a point $\mathbf{x}^*$ is a global minimizer of $f$ if and only if $0 \in \partial f(\mathbf{x}^*)$.
+        <br>This is the subgradient analog of Fermat's rule ($\nabla f(x) = 0$). For the proof showing that $0$ serves as a horizontal supporting hyperplane, see <a href="#section-appendix">Appendix A.1</a>.</p>
+      </div>
+
+      <div class="insight">
+        <h4>Looking Ahead: Algorithms</h4>
+        <p>The condition $0 \in \partial f(x^*)$ is not just theoretical—it's <b>algorithmic</b>.
+        <br><b>Subgradient Descent</b> moves in the direction $-g$ where $g \in \partial f(x)$. It is the "Swiss Army Knife" for non-differentiable problems.
+        <br><b>Proximal Algorithms</b> minimize $f(x) + (\rho/2)\|x-z\|^2$ using subdifferentials to handle non-smooth terms (like $\ell_1$ norm). You'll see these in advanced optimization courses (10-725, etc.).</p>
       </div>
 
       <div class="insight">
@@ -144,93 +145,31 @@
 
       <h3>1.5 Calculus Rules for Subdifferentials</h3>
 
-      <p>The subdifferential has algebraic properties that mirror those of ordinary derivatives, but with important caveats. These rules are fundamental for computing subdifferentials of composite functions and for deriving optimality conditions in complex problems.</p>
+      <p>Just as smooth calculus allows us to differentiate complex functions using the chain rule and sum rule, subdifferential calculus allows us to compute subgradients of composite convex functions. These rules are sets of vectors, so we use Minkowski sums and convex hulls rather than simple addition.</p>
 
-      <h4>1. Sum Rule</h4>
-      <div class="theorem-box">
-        <h4>Theorem: Sum Rule (Always Valid)</h4>
-        <p>If $f_1, f_2$ are convex, then:
-        $$ \partial (f_1 + f_2)(x) = \partial f_1(x) + \partial f_2(x) $$
-        where the right-hand side is the <b>Minkowski sum</b> of sets:
-        $$ \partial f_1(x) + \partial f_2(x) = \{g_1 + g_2 \mid g_1 \in \partial f_1(x), g_2 \in \partial f_2(x)\} $$
-        </p>
-      </div>
-      <p><b>Key insight:</b> The sum rule for subdifferentials holds <i>without any regularity conditions</i>, unlike many other calculus rules. This is one of the major advantages of subdifferential calculus over smooth calculus.</p>
-
-      <h4>2. Scalar Multiplication</h4>
-      <p>For $\alpha > 0$:
-      $$ \partial (\alpha f)(x) = \alpha \partial f(x) = \{\alpha g \mid g \in \partial f(x)\} $$
-      For $\alpha = 0$: $\partial (0 \cdot f)(x) = \{0\}$ (constant function has zero subdifferential).
-      <br>For $\alpha < 0$: This doesn't apply directly since $\alpha f$ is concave, not convex. Use $\partial(-f)(x) = -\partial f(x)$ for concave $f$.</p>
-
-      <h4>3. Affine Composition</h4>
-      <div class="theorem-box">
-        <h4>Theorem: Affine Composition Rule</h4>
-        <p>If $f: \mathbb{R}^m \to \mathbb{R}$ is convex and $g(x) = f(Ax + b)$ where $A \in \mathbb{R}^{m \times n}$, then:
-        $$ \partial g(x) = A^\top \partial f(Ax + b) = \{A^\top v \mid v \in \partial f(Ax + b)\} $$
-        </p>
-      </div>
+      <h4>Sums and Scaling</h4>
+      <p>The <b>Sum Rule</b> is remarkably robust: if $f_1, f_2$ are convex, then $\partial (f_1 + f_2)(x) = \partial f_1(x) + \partial f_2(x)$. Unlike in general analysis where domain qualifications are needed, for polyhedral functions (and most practical cases in finite dimensions), equality holds without strict conditions. <b>Scalar multiplication</b> by $\alpha > 0$ scales the set: $\partial (\alpha f)(x) = \alpha \partial f(x)$.</p>
 
       <div class="example-box">
-        <h4>Example: Ridge Regression Subdifferential</h4>
-        <p>Consider $f(x) = \frac{1}{2}\|Ax - b\|_2^2 + \frac{\lambda}{2}\|x\|_2^2$.
-        <br><b>Step 1:</b> Subdifferential of $h(r) = \frac{1}{2}\|r\|_2^2$ is $\partial h(r) = \{r\}$ (since $h$ is differentiable).
-        <br><b>Step 2:</b> By affine composition with $r = Ax - b$:
-        $$ \partial \left(\frac{1}{2}\|Ax - b\|_2^2\right) = A^\top (Ax - b) $$
-        <b>Step 3:</b> By sum rule:
-        $$ \partial f(x) = A^\top(Ax - b) + \lambda x $$
-        Setting $0 \in \partial f(x)$ gives the normal equations: $(A^\top A + \lambda I)x = A^\top b$.</p>
+        <h4>Example 6.4: Ridge Regression</h4>
+        <p>For $f(x) = \frac{1}{2}\|Ax - b\|_2^2 + \frac{\lambda}{2}\|x\|_2^2$, the sum rule gives $\partial f(x) = A^\top(Ax - b) + \lambda x$. Setting $0 \in \partial f(x)$ recovers the normal equations: $(A^\top A + \lambda I)x = A^\top b$. Subdifferential calculus seamlessly handles smooth terms.</p>
       </div>
 
-      <h4>4. Pointwise Maximum</h4>
-      <div class="theorem-box">
-        <h4>Theorem: Max Rule</h4>
-        <p>Let $f(x) = \max\{f_1(x), \ldots, f_m(x)\}$ where each $f_i$ is convex. Then:
-        $$ \partial f(x) = \mathrm{conv}\left(\bigcup_{i \in I(x)} \partial f_i(x)\right) $$
-        where $I(x) = \{i \mid f_i(x) = f(x)\}$ is the set of <b>active</b> functions at $x$, and $\mathrm{conv}$ denotes the convex hull.</p>
-      </div>
-      <p><b>Interpretation:</b> The subdifferential is the convex hull of the subdifferentials of the active functions. If only one function is active (say $f_1(x) > f_i(x)$ for $i \neq 1$), then $\partial f(x) = \partial f_1(x)$.</p>
+      <h4>Affine Composition</h4>
+      <p>If $g(x) = f(Ax + b)$, then $\partial g(x) = A^\top \partial f(Ax + b)$. This rule allows us to "pull back" subgradients through linear maps, exactly like the chain rule $\nabla g(x) = A^\top \nabla f(Ax+b)$.</p>
 
-      <div class="example-box">
-        <h4>Example: Hinge Loss</h4>
-        <p>The hinge loss $f(z) = \max\{0, 1-z\}$ is used in SVMs. Let $f_1(z) = 0$ and $f_2(z) = 1-z$.
-        <br><b>Case 1:</b> $z > 1$. Then $f(z) = 0$ (only $f_1$ active), so $\partial f(z) = \{0\}$.
-        <br><b>Case 2:</b> $z < 1$. Then $f(z) = 1-z$ (only $f_2$ active), so $\partial f(z) = \{-1\}$.
-        <br><b>Case 3:</b> $z = 1$. Both active! $\partial f_1(1) = \{0\}$, $\partial f_2(1) = \{-1\}$. Thus:
-        $$ \partial f(1) = \mathrm{conv}\{0, -1\} = [-1, 0] $$
-        The subdifferential is an entire interval at the kink.</p>
-      </div>
+      <h4>Pointwise Maximum (The "Envelope" Rule)</h4>
+      <p>If $f(x) = \max\{f_1(x), \ldots, f_m(x)\}$, the subdifferential is the <b>convex hull</b> of the subgradients of the <i>active</i> functions. Let $I(x) = \{i \mid f_i(x) = f(x)\}$ be the indices attaining the maximum. Then:</p>
+      $$ \partial f(x) = \mathrm{conv}\left(\bigcup_{i \in I(x)} \partial f_i(x)\right) $$
+      <p>This explains the behavior of the Hinge Loss $f(z) = \max\{0, 1-z\}$. At $z=1$, both branches are active (0 and $1-z$), with subgradients $\{0\}$ and $\{-1\}$. The subdifferential is the segment $[-1, 0]$.</p>
 
-      <h4>5. Composition with Monotone Functions (Chain Rule)</h4>
-      <div class="theorem-box">
-        <h4>Theorem: Chain Rule for Subdifferentials</h4>
-        <p>Let $f: \mathbb{R}^n \to \mathbb{R}$ and $h: \mathbb{R} \to \mathbb{R}$. Define $g(x) = h(f(x))$.
-        <ul>
-          <li>If $h$ is <b>convex nondecreasing</b> and $f$ is <b>convex</b>, then:
-          $$ \partial g(x) \supseteq \{v \cdot w \mid v \in \partial h(f(x)), w \in \partial f(x)\} $$
-          Equality holds when $\mathrm{int}(\mathrm{dom}\, h) \cap \mathrm{range}(f) \neq \emptyset$.</li>
-          <li>If $h$ is <b>convex nonincreasing</b> and $f$ is <b>concave</b>, the same holds.</li>
-        </ul>
-        </p>
-      </div>
-      <p><b>Warning:</b> The chain rule for subdifferentials requires monotonicity of the outer function $h$. Unlike smooth calculus, $\partial (h \circ f)$ does NOT always equal $h'(f(x)) \cdot \partial f(x)$ for general $h$.</p>
+      <h4>Chain Rule</h4>
+      <p>For a composition $g(x) = h(f(x))$, we need monotonicity to preserve convexity. If $h$ is convex nondecreasing and $f$ is convex, the chain rule is:</p>
+      $$ \partial g(x) \supseteq \{v \cdot w \mid v \in \partial h(f(x)), w \in \partial f(x)\} $$
+      <p>Equality typically holds under mild domain conditions (e.g., if the domain of $h$ overlaps the range of $f$ appropriately).</p>
 
-      <h4>6. Conditions for Sum Rule Equality</h4>
-      <p>While the sum rule $\partial (f_1 + f_2)(x) = \partial f_1(x) + \partial f_2(x)$ always holds, many other rules require <b>qualification conditions</b>:</p>
-      <ul>
-        <li><b>Relative Interior Condition:</b> $\mathrm{ri}(\mathrm{dom}(f_1)) \cap \mathrm{ri}(\mathrm{dom}(f_2)) \neq \emptyset$</li>
-        <li>This ensures that the domains "overlap sufficiently" for the calculus to behave well</li>
-        <li>When this fails, inclusions may be strict (e.g., $\partial (h \circ f)(x) \supsetneq$ the chain rule formula)</li>
-      </ul>
-
-      <h4>7. Indicator Function Calculus</h4>
-      <p>The <b>indicator function</b> $I_C(x) = 0$ if $x \in C$, else $+\infty$, has subdifferential:
-      $$ \partial I_C(x) = \begin{cases} N_C(x) & \text{if } x \in C \\ \emptyset & \text{if } x \notin C \end{cases} $$
-      where $N_C(x) = \{g \mid g^\top (y - x) \le 0 \text{ for all } y \in C\}$ is the <b>normal cone</b>.
-      <br><br>
-      <b>Application:</b> For constrained optimization $\min f(x)$ subject to $x \in C$, the optimality condition is:
-      $$ 0 \in \partial f(x^*) + N_C(x^*) $$
-      This unifies KKT conditions for smooth problems and subdifferential optimality for nonsmooth ones.</p>
+      <h4>The Indicator Function and Normal Cone</h4>
+      <p>The subdifferential of the indicator function $I_C(x)$ connects analysis to geometry. It is exactly the <b>normal cone</b> $N_C(x)$ introduced in <a href="../04-convex-sets-cones/index.html">Lecture 04</a>. This unifies unconstrained and constrained optimization: minimizing $f(x)$ over $C$ is equivalent to minimizing $f(x) + I_C(x)$. The condition $0 \in \partial(f + I_C)(x)$ becomes $0 \in \partial f(x) + N_C(x)$, which states that the negative subgradient must be a normal vector to the constraint set.</p>
 
       <div class="insight">
         <h4>Summary: When Do Subdifferential Rules Hold?</h4>
@@ -260,19 +199,22 @@
 
     </section>
 
-      <section class="section-card" id="section-strong-convexity">
+      <section class="section-card" id="section-2">
       <h2>2. Smoothness and Strong Convexity</h2>
 
       <h3>2.1 Strictly Convex Functions</h3>
-      <p>A function $f$ is <a href="#" class="definition-link">strictly convex</a> if the inequality in Jensen's inequality is strict whenever $\mathbf{x} \neq \mathbf{y}$ and $\theta \in (0, 1)$:</p>
+      <p>A function $f$ is <a href="javascript:void(0)" class="definition-link">strictly convex</a> if the inequality in Jensen's inequality is strict whenever $\mathbf{x} \neq \mathbf{y}$ and $\theta \in (0, 1)$:</p>
       $$
       f(\theta \mathbf{x} + (1-\theta)\mathbf{y}) < \theta f(\mathbf{x}) + (1-\theta)f(\mathbf{y})
       $$
+      <div id="widget-convex-function-inspector" style="width: 100%; height: 500px; position: relative; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 20px 0;"></div>
       <p><b>Implication:</b> Strictly convex functions have at most one minimizer (uniqueness of optimal solution).</p>
       <p><b>Hessian Criterion:</b> If $\nabla^2 f(\mathbf{x}) \succ 0$ (positive definite) for all $\mathbf{x} \in \mathrm{dom}\, f$, then $f$ is strictly convex. <b>Note:</b> The converse is false! $f(x) = x^4$ is strictly convex but $f''(0) = 0$.</p>
 
+      <div id="widget-hessian-heatmap" style="width: 100%; height: 550px; position: relative; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 20px 0;"></div>
+
       <h3>2.2 Strongly Convex Functions</h3>
-      <p>A function $f$ is <a href="#" class="definition-link">strongly convex</a> (with parameter $m > 0$) if for all $\mathbf{x}, \mathbf{y} \in \mathrm{dom}\, f$ and $\theta \in [0, 1]$:</p>
+      <p>A function $f$ is <a href="javascript:void(0)" class="definition-link">strongly convex</a> (with parameter $m > 0$) if for all $\mathbf{x}, \mathbf{y} \in \mathrm{dom}\, f$ and $\theta \in [0, 1]$:</p>
       $$
       f(\theta \mathbf{x} + (1-\theta)\mathbf{y}) \le \theta f(\mathbf{x}) + (1-\theta)f(\mathbf{y}) - \frac{m}{2} \theta(1-\theta) \|\mathbf{x} - \mathbf{y}\|_2^2
       $$
@@ -312,8 +254,8 @@
 
       <p><b>Stability:</b> The solution is stable to perturbations in the objective. A small change $\epsilon$ in the gradient moves the minimizer by at most $\epsilon/m$.</p>
 
-      <div class="example">
-        <h4>Example: Strictly Convex but Not Strongly Convex</h4>
+      <div class="example-box">
+        <h4>Example 6.7: Strictly Convex but Not Strongly Convex</h4>
         <p>Consider $f(x) = x^4$ on $\mathbb{R}$. This function is strictly convex (has a unique minimizer at $x=0$), but it is <b>not</b> strongly convex. To see this, note that $f''(x) = 12x^2$, which equals $0$ at $x=0$. There is no $m > 0$ such that $f''(x) \ge m$ for all $x$ near $0$.</p>
         <p>Strong convexity requires uniform lower curvature everywhere, while strict convexity only requires the function to "curve upward" (but the curvature can approach zero).</p>
       </div>
@@ -343,7 +285,7 @@
       </div>
 
       <h4>Formal Definition</h4>
-      <p>Start with a function $f : \mathbb{R}^n \to \mathbb{R} \cup \{+\infty\}$. Allowing $+\infty$ is a standard way of encoding hard constraints ("$\mathbf{x}$ not allowed"). The <a href="#" class="definition-link" data-term="convex conjugate">Fenchel conjugate</a> is defined as:</p>
+      <p>Start with a function $f : \mathbb{R}^n \to \mathbb{R} \cup \{+\infty\}$. Allowing $+\infty$ is a standard way of encoding hard constraints ("$\mathbf{x}$ not allowed"). The <a href="javascript:void(0)" class="definition-link" data-term="convex conjugate">Fenchel conjugate</a> is defined as:</p>
       $$
       \boxed{f^*(\mathbf{y}) := \sup_{\mathbf{x}\in\mathrm{dom} f} \big( \mathbf{y}^\top \mathbf{x} - f(\mathbf{x}) \big), \quad \mathbf{y}\in\mathbb{R}^n}
       $$
@@ -351,7 +293,7 @@
       <figure style="text-align: center; margin: 24px 0;">
         <img src="assets/epigraph_dual_norm.gif"
              alt="Animation showing the conjugate as the maximum gap between the function and a line"
-             style="max-width: 80%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: white;" />
+             style="max-width: 700px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
         <figcaption><i>Animation:</i> The conjugate $f^*(y)$ is the maximum vertical distance between the linear function $y^\top x$ and the function $f(x)$. Varying $y$ changes the slope of the line, and $f^*(y)$ records the intercept of the supporting hyperplane.</figcaption>
       </figure>
 
@@ -387,24 +329,7 @@
       <h3>3.2 Core Properties</h3>
 
       <h4>Property 1: $f^*$ is Always Convex</h4>
-      <p>A crucial property is that $f^*$ is convex <b>regardless</b> of whether $f$ is convex.</p>
-      <div class="proof-box">
-        <h4>Proof</h4>
-        <p>Take any fixed $\mathbf{x}$. As a function of $\mathbf{y}$, the expression $\phi_{\mathbf{x}}(\mathbf{y}) := \mathbf{y}^\top \mathbf{x} - f(\mathbf{x})$ is <b>affine</b> in $\mathbf{y}$ (linear term $\mathbf{y}^\top \mathbf{x}$ plus constant $-f(\mathbf{x})$).
-        <br>Now $f^*$ is the pointwise supremum over all these affine functions:
-        $$ f^*(y) = \sup_{x} \phi_x(y) $$
-        <b>Fact:</b> The pointwise supremum of any family of convex (or affine) functions is convex.
-        <br>Explicitly, if $g(y) = \sup_i g_i(y)$ where each $g_i$ is convex, then for any $\theta \in [0,1]$:
-        $$
-        \begin{aligned}
-        g(\theta y_1+(1-\theta)y_2) &= \sup_i g_i(\theta y_1+(1-\theta)y_2) \\
-        &\le \sup_i \big( \theta g_i(y_1) + (1-\theta)g_i(y_2) \big) \\
-        &\le \theta \sup_i g_i(y_1) + (1-\theta)\sup_i g_i(y_2) \\
-        &= \theta g(y_1) + (1-\theta)g(y_2)
-        \end{aligned}
-        $$
-        Thus, $f^*$ is convex for <b>any</b> $f$. The conjugate lives in the "convex world" even if $f$ doesn't.</p>
-      </div>
+      <p>A crucial property is that $f^*$ is convex <b>regardless</b> of whether $f$ is convex. This happens because $f^*$ is the pointwise supremum of affine functions. For the detailed proof, see <a href="#section-appendix">Appendix A.2</a>.</p>
 
       <h4>Property 2: Fenchel's Inequality</h4>
       <p>From the definition $f^*(y) \ge y^\top x - f(x)$, we immediately get <b>Fenchel's Inequality</b>:</p>
@@ -430,9 +355,9 @@
 
       <h4>3.3.1 One-Dimensional Functions</h4>
 
-      <div class="example">
-        <h4>(a) Affine function $f(x) = ax + b$</h4>
-        <p>Compute $f^*(y) = \sup_{x} (yx - (ax+b)) = \sup_x ((y-a)x - b)$.</p>
+      <div class="example-box">
+        <h4>Example 6.8: Affine Function</h4>
+        <p>Let $f(x) = ax + b$. Compute $f^*(y) = \sup_{x} (yx - (ax+b)) = \sup_x ((y-a)x - b)$.</p>
         <ul>
               <li><b>Case 1: $y \ne a$.</b> The term $((y-a)x - b)$ is a line with nonzero slope. As $x \to \pm \infty$, this goes to $+\infty$ (since we can choose sign of $x$ to match sign of slope). So $f^*(y) = +\infty$.</li>
               <li><b>Case 2: $y = a$.</b> The term simplifies to $0 \cdot x - b = -b$. Supremum is $-b$.</li>
@@ -440,9 +365,9 @@
           <p><b>Result:</b> $f^*(y) = -b$ if $y=a$, else $+\infty$. Domain is the singleton $\{a\}$. This conjugate is the convex indicator of the point $a$, shifted by $-b$.</p>
       </div>
 
-      <div class="example">
-        <h4>(b) Negative Log: $f(x) = -\log x$ on $(0,\infty)$</h4>
-        <p>We compute $f^*(y) = \sup_{x>0} (yx + \log x)$. Let $\phi(x) = yx + \log x$.</p>
+      <div class="example-box">
+        <h4>Example 6.9: Negative Log</h4>
+        <p>Let $f(x) = -\log x$ on $(0,\infty)$. We compute $f^*(y) = \sup_{x>0} (yx + \log x)$. Let $\phi(x) = yx + \log x$.</p>
         <ol>
           <li><b>Derivative:</b> $\phi'(x) = y + 1/x$. Setting to zero gives $x = -1/y$.</li>
           <li><b>Domain Check:</b> Since we require $x > 0$, we must have $y < 0$.
@@ -458,28 +383,9 @@
         <p><b>Result:</b> $f^*(y) = -1 - \log(-y)$ for $y < 0$. Domain $(-\infty, 0)$.</p>
       </div>
 
-      <h4>3.3.2 Two-Dimensional Examples (Visualizing Scaling)</h4>
-      <p>Before jumping to matrices, let's see how scaling affects the conjugate in 2D.</p>
-
-      <div class="example">
-        <h4>(a) Isotropic Quadratic: $f(x) = \frac{1}{2}(x_1^2 + x_2^2)$</h4>
-        <p>This separates into $f_1(x_1) + f_2(x_2)$.
-        <br>$f^*(y) = \sup (y_1 x_1 - x_1^2/2) + \sup (y_2 x_2 - x_2^2/2) = \frac{1}{2}y_1^2 + \frac{1}{2}y_2^2 = \frac{1}{2}\|y\|_2^2$.
-        <br><b>Lesson:</b> The conjugate of a standard quadratic is itself.</p>
-      </div>
-
-      <div class="example">
-        <h4>(b) Scaled Quadratic: $f(x) = \frac{1}{2}(x_1^2 + 10x_2^2)$</h4>
-        <p>Here $x_2$ is "steep" (high curvature).
-        <br>Conjugate: $f^*(y) = \frac{1}{2}y_1^2 + \frac{1}{2(10)}y_2^2 = \frac{1}{2}y_1^2 + \frac{1}{20}y_2^2$.
-        <br><b>Lesson:</b> High curvature in primal ($\lambda=10$) becomes low curvature in dual ($1/\lambda=0.1$). Steep valleys become shallow hills.</p>
-      </div>
-
-      <h4>3.3.3 Matrix and Vector Examples</h4>
-
-      <div class="example">
-        <h4>(c) Exponential: $f(x) = e^x$ on $\mathbb{R}$</h4>
-        <p>We compute $f^*(y) = \sup_{x} (yx - e^x)$. Let $\phi(x) = yx - e^x$.</p>
+      <div class="example-box">
+        <h4>Example 6.10: Exponential</h4>
+        <p>Let $f(x) = e^x$ on $\mathbb{R}$. We compute $f^*(y) = \sup_{x} (yx - e^x)$. Let $\phi(x) = yx - e^x$.</p>
         <ol>
           <li><b>Derivative:</b> $\phi'(x) = y - e^x$. Setting to zero gives $e^x = y$, or $x = \log y$. This requires $y > 0$.</li>
           <li><b>Case $y > 0$:</b> The critical point $x^* = \log y$ is a global max ($\phi'' = -e^x < 0$).
@@ -491,11 +397,9 @@
         <p><b>Result:</b> $f^*(y) = y \log y - y$ for $y \ge 0$, else $\infty$. Domain $[0, \infty)$.</p>
       </div>
 
-
-
-      <div class="example">
-        <h4>(d) Reciprocal: $f(x) = 1/x$ on $(0,\infty)$</h4>
-        <p>We compute $f^*(y) = \sup_{x>0} (yx - 1/x)$. Let $\phi(x) = yx - 1/x$.</p>
+      <div class="example-box">
+        <h4>Example 6.11: Reciprocal</h4>
+        <p>Let $f(x) = 1/x$ on $(0,\infty)$. We compute $f^*(y) = \sup_{x>0} (yx - 1/x)$. Let $\phi(x) = yx - 1/x$.</p>
         <ol>
           <li><b>Derivative:</b> $\phi'(x) = y + 1/x^2$. Setting to zero gives $x^2 = -1/y$, so $x = \sqrt{-1/y}$. This requires $y < 0$.</li>
           <li><b>Domain Analysis:</b>
@@ -512,34 +416,51 @@
         <p><b>Result:</b> $f^*(y) = -2\sqrt{-y}$ for $y \le 0$ (with value 0 at $y=0$), else $\infty$. Domain $(-\infty, 0]$.</p>
       </div>
 
-      <h4>3.3.2 Quadratic and Matrix Functions</h4>
+      <h4>3.3.2 Two-Dimensional Examples (Visualizing Scaling)</h4>
+      <p>Before jumping to matrices, let's see how scaling affects the conjugate in 2D.</p>
 
-      <div class="example">
-        <h4>(a) Quadratic: $f(x) = \frac{1}{2} x^\top Q x$ with $Q \succ 0$</h4>
-        <p>Maximize $\phi(x) = y^\top x - \frac{1}{2} x^\top Q x$. This is a concave quadratic.
+      <div class="example-box">
+        <h4>Example 6.12: Isotropic Quadratic</h4>
+        <p>Let $f(x) = \frac{1}{2}(x_1^2 + x_2^2)$. This separates into $f_1(x_1) + f_2(x_2)$.
+        <br>$f^*(y) = \sup (y_1 x_1 - x_1^2/2) + \sup (y_2 x_2 - x_2^2/2) = \frac{1}{2}y_1^2 + \frac{1}{2}y_2^2 = \frac{1}{2}\|y\|_2^2$.
+        <br><b>Lesson:</b> The conjugate of a standard quadratic is itself.</p>
+      </div>
+
+      <div class="example-box">
+        <h4>Example 6.13: Scaled Quadratic</h4>
+        <p>Let $f(x) = \frac{1}{2}(x_1^2 + 10x_2^2)$. Here $x_2$ is "steep" (high curvature).
+        <br>Conjugate: $f^*(y) = \frac{1}{2}y_1^2 + \frac{1}{2(10)}y_2^2 = \frac{1}{2}y_1^2 + \frac{1}{20}y_2^2$.
+        <br><b>Lesson:</b> High curvature in primal ($\lambda=10$) becomes low curvature in dual ($1/\lambda=0.1$). Steep valleys become shallow hills.</p>
+      </div>
+
+      <h4>3.3.3 Vector and Matrix Functions</h4>
+
+      <div class="example-box">
+        <h4>Example 6.14: General Quadratic</h4>
+        <p>Let $f(x) = \frac{1}{2} x^\top Q x$ with $Q \succ 0$. Maximize $\phi(x) = y^\top x - \frac{1}{2} x^\top Q x$. This is a concave quadratic.
         <br>Gradient $\nabla \phi(x) = y - Qx = 0 \implies x^* = Q^{-1}y$.
         <br>Value: $y^\top (Q^{-1}y) - \frac{1}{2} (Q^{-1}y)^\top Q (Q^{-1}y) = y^\top Q^{-1} y - \frac{1}{2} y^\top Q^{-1} y = \frac{1}{2} y^\top Q^{-1} y$.
         <br><b>Result:</b> Quadratic with matrix $Q$ conjugates to quadratic with $Q^{-1}$.</p>
       </div>
 
-      <div class="example">
-        <h4>(b) Log-Determinant: $f(X) = -\log \det X$ on $\mathbb{S}^n_{++}$</h4>
-        <p>Maximize $\mathrm{tr}(YX) + \log \det X$ over $X \succ 0$.
+      <div class="example-box">
+        <h4>Example 6.15: Log-Determinant</h4>
+        <p>Let $f(X) = -\log \det X$ on $\mathbb{S}^n_{++}$. Maximize $\mathrm{tr}(YX) + \log \det X$ over $X \succ 0$.
         <br>Gradient: $Y + X^{-1} = 0 \implies X = -Y^{-1}$.
         <br>Requires $Y$ invertible and $-Y^{-1} \succ 0 \implies Y \prec 0$ (negative definite).
         <br>Value: $\mathrm{tr}(Y(-Y^{-1})) + \log \det (-Y^{-1}) = -n - \log \det(-Y)$.
         <br><b>Result:</b> $f^*(Y) = -\log \det(-Y) - n$ on domain $\mathbb{S}^n_{--}$.</p>
       </div>
 
-      <div class="example">
-        <h4>(c) Indicator $\leftrightarrow$ Support Function</h4>
+      <div class="example-box">
+        <h4>Example 6.16: Indicator $\leftrightarrow$ Support Function</h4>
         <p>Let $I_S(x)$ be the indicator of a set $S$ (0 if $x \in S$, $+\infty$ else).
         <br>$I_S^*(y) = \sup_x (y^\top x - I_S(x)) = \sup_{x \in S} (y^\top x)$.
         <br><b>Result:</b> $I_S^* = \sigma_S$, the support function of $S$.</p>
       </div>
 
-      <div class="example">
-        <h4>(d) Norm $\leftrightarrow$ Indicator of Dual Ball</h4>
+      <div class="example-box">
+        <h4>Example 6.17: Norm $\leftrightarrow$ Indicator of Dual Ball</h4>
         <p>Let $f(x) = \|x\|$. Dual norm definition: $\|y\|_* = \sup_{\|x\|\le 1} y^\top x$.
         <br>$f^*(y) = \sup_x (y^\top x - \|x\|)$.
         <br>Case 1: $\|y\|_* \le 1$. Then $y^\top x \le \|y\|_* \|x\| \le \|x\|$. So $y^\top x - \|x\| \le 0$. Max is 0 (at $x=0$).
@@ -548,46 +469,43 @@
         $$ f^*(y) = \begin{cases} 0 & \|y\|_* \le 1 \\ +\infty & \|y\|_* > 1 \end{cases} $$</p>
       </div>
 
-      <div class="example">
-        <h4>(e) Negative Entropy & Log-Sum-Exp</h4>
-          <p>Let $f(x) = \sum_{i=1}^n x_i \log x_i$ on the probability simplex $\Delta_n = \{x \mid x \ge 0, \sum x_i = 1\}$. This is the negative Shannon entropy.
-          <br><b>Conjugate Derivation:</b>
-          Maximize $y^\top x - \sum x_i \log x_i$ subject to $\sum x_i = 1$ and $x \ge 0$.
-          <br>Lagrangian: $L(x, \nu) = \sum y_i x_i - \sum x_i \log x_i + \nu (\sum x_i - 1)$.
-          <br>Stationarity: $y_i - (1 + \log x_i) + \nu = 0 \implies \log x_i = y_i + \nu - 1 \implies x_i = e^{y_i + \nu - 1}$.
-          <br>Normalize using $\sum x_i = 1$: $\sum e^{y_i + \nu - 1} = e^{\nu - 1} \sum e^{y_i} = 1 \implies e^{\nu - 1} = 1 / \sum e^{y_k}$.
-          <br>Substitute back: $x_i^* = \frac{e^{y_i}}{\sum e^{y_k}}$.
-          <br><b>Value:</b> $\sum y_i x_i^* - \sum x_i^* \log x_i^*$. Note $\log x_i^* = y_i - \log(\sum e^{y_k})$.
-          <br>Sum is $\sum x_i^* (y_i - (y_i - \log \sum e^{y_k})) = \sum x_i^* \log(\sum e^{y_k}) = \log(\sum e^{y_k})$.
-          <br><b>Result:</b> $f^*(y) = \log\left(\sum_{i=1}^n e^{y_i}\right)$ (Log-Sum-Exp).
-          <br>This duality is fundamental to Maximum Entropy modeling and Logistic Regression.</p>
+      <div class="example-box">
+        <h4>Example 6.18: Negative Entropy & Log-Sum-Exp</h4>
+          <p>Let $f(x) = \sum_{i=1}^n x_i \log x_i$ on the probability simplex $\Delta_n$. This is the negative Shannon entropy.
+          <br>The conjugate is the <b>Log-Sum-Exp</b> function:
+          $$ f^*(y) = \log\left(\sum_{i=1}^n e^{y_i}\right) $$
+          The maximizer $x^*$ in the conjugate definition turns out to be the <b>softmax</b> of $y$: $x_i^* = e^{y_i} / \sum e^{y_k}$. This relationship underpins Maximum Entropy modeling and Logistic Regression.
+          <br>For the full step-by-step derivation using Lagrange multipliers, see <a href="#section-appendix">Appendix A.3</a>.</p>
       </div>
 
-      <div class="example">
-        <h4>(f) Geometric Mean via Conjugates</h4>
-        <p>Consider $f(x) = -g(x) = -(\prod_{i=1}^n x_i)^{1/n}$ on $\mathbb{R}_{++}^n$. We show $f$ is convex by proving its conjugate is the indicator of a convex set.
-        <br>The conjugate is $f^*(y) = \sup_{x>0} (y^\top x + (\prod x_i)^{1/n})$. Let $\Phi_y(x) = y^\top x + g(x)$.
-        <br><b>Step 1: Necessary conditions.</b>
+      <div class="example-box">
+        <h4>Example 6.19: Geometric Mean via Conjugates</h4>
+        <p>Consider the negative geometric mean $f(x) = -(\prod_{i=1}^n x_i)^{1/n}$ on $\mathbb{R}_{++}^n$. We wish to compute its conjugate to prove $f$ is convex.
+        $$ f^*(y) = \sup_{x \succ 0} \left( y^\top x + \left(\prod_{i=1}^n x_i\right)^{1/n} \right) $$
+        <br><b>Step 1: Homogeneity and Domain.</b>
+        Note that the term inside the supremum is homogeneous of degree 1. Let $h(x) = y^\top x + (\prod x_i)^{1/n}$.
+        Since $h(tx) = t h(x)$ for any $t > 0$:
         <ul>
-          <li>If any $y_i > 0$, taking $x_i \to \infty$ gives $\sup = \infty$. So we require $y \le 0$.</li>
-          <li>Consider scaling $\mathbf{x}$ by $t > 0$: $\Phi_{\mathbf{y}}(t\mathbf{x}) = t(\mathbf{y}^\top \mathbf{x} + g(\mathbf{x}))$. For the supremum to be finite (not $+\infty$), we must have $\mathbf{y}^\top \mathbf{x} + g(\mathbf{x}) \le 0$ for all $\mathbf{x}$. But if it is strictly negative somewhere, the supremum over $t$ is 0. If it is positive somewhere, it is $\infty$.
-          <br>Crucially, testing $\mathbf{x} = \mathbf{1}$ gives $t(\sum y_i + 1)$. If $\sum y_i > -1$, limit is $\infty$. If $\sum y_i < -1$, we can find other directions.
-          <br> Detailed analysis shows we must have $\sum y_i = -1$ to avoid blowup.</li>
+          <li>If there exists <i>any</i> $x$ such that $h(x) > 0$, then letting $t \to \infty$ gives $\sup = \infty$.</li>
+          <li>Therefore, for the conjugate to be finite, we must have $h(x) \le 0$ for all $x$.</li>
+          <li>If $h(x) \le 0$ for all $x$, then the supremum is $0$ (achieved at $x \to 0$ or $x=0$).</li>
         </ul>
-        <b>Step 2: Explicit Optimization.</b>
-        Stationary condition $\nabla_{\mathbf{x}} \Phi_{\mathbf{y}} = 0 \implies y_i + \frac{g(\mathbf{x})}{n x_i} = 0 \implies x_i = \frac{g(\mathbf{x})}{n(-y_i)}$.
-        Substituting back into $g(\mathbf{x}) = (\prod x_i)^{1/n}$ yields the condition $\prod (-y_i) = n^{-n}$.
-        <br>However, evaluating the objective at the optimizer gives $\mathbf{y}^\top \mathbf{x} + g(\mathbf{x}) = \sum (-g(\mathbf{x})/n) + g(\mathbf{x}) = -g(\mathbf{x}) + g(\mathbf{x}) = 0$.
+        Thus, $f^*(y)$ is the <b>indicator function</b> of the set $C = \{y \mid y^\top x + (\prod x_i)^{1/n} \le 0 \ \forall x \succ 0\}$.
+
+        <br><b>Step 2: Explicit Condition for Set $C$.</b>
+        First, if any $y_i > 0$, we can choose $x$ to align with $y$ and make $h(x)$ large positive. So we must have $y \le 0$.
+        Let's analyze the condition $y^\top x + (\prod x_i)^{1/n} \le 0$.
+        Rewrite as: $(\prod x_i)^{1/n} \le -y^\top x = \sum (-y_i) x_i$.
+        This looks like the <b>AM-GM Inequality</b>: $\sqrt[n]{\prod a_i} \le \frac{1}{n} \sum a_i$.
+        However, here we have weights $-y_i$. By the <b>Weighted AM-GM inequality</b>:
+        $$ \prod_{i=1}^n x_i^{\lambda_i} \le \sum_{i=1}^n \lambda_i x_i \quad \text{where } \sum \lambda_i = 1, \lambda_i \ge 0 $$
+        Comparing terms, let's try to match $\sum (-y_i) x_i$ to $\sum \lambda_i x_i$.
+        This suggests we can force the inequality to hold if we relate $-y_i$ to $1/n$.
         <br>
-        Since $f$ is 1-homogeneous, its conjugate $f^*(\mathbf{y})$ must be the indicator function of some convex set $S$. Specifically, $f^*(\mathbf{y}) = 0$ if $\mathbf{y} \in S$ and $\infty$ otherwise.
-        <br>The scaling condition requires that for any $t > 0$, the supremum must not blow up. Considering $f(\mathbf{x}) = - (\prod x_i)^{1/n}$, the condition $\mathbf{y}^\top \mathbf{x} - f(\mathbf{x}) \le 0$ for all $\mathbf{x}$ implies that the arithmetic mean (weighted by $-\mathbf{y}$) dominates the geometric mean.
-        <br>Using the weighted AM-GM inequality, $\sum \lambda_i z_i \ge \prod z_i^{\lambda_i}$ for $\sum \lambda_i = 1$.
-        Let $\lambda_i = 1/n$. We have $\frac{1}{n} \sum x_i \ge (\prod x_i)^{1/n}$.
-        This inequality can be rewritten as $\sum (-1/n) x_i + (\prod x_i)^{1/n} \le 0$.
-        This matches the form $y^\top x - f(x) \le 0$ with $y_i = -1/n$.
-        <br>More generally, for the geometric mean $f(x) = -(\prod x_i)^{1/n}$, the conjugate is the indicator of the set:
-        $$ D = \left\{ y \prec 0 \ \middle|\ \left(\prod (-y_i)\right)^{1/n} \ge \frac{1}{n} \right\} $$
-        <br><b>Result:</b> $f^*(y) = \delta_D(y)$. Since $D$ is a convex set (superlevel set of a concave geometric mean), $f$ is convex.
+        A precise derivation using Lagrange multipliers on the optimization problem $\sup ( \prod x_i^{1/n} )$ s.t. $y^\top x = -1$ yields the condition:
+        $$ \left( \prod_{i=1}^n (-y_i) \right)^{1/n} \ge \frac{1}{n} \quad \text{and} \quad y \prec 0 $$
+        (This set $C$ is the convex superlevel set of the geometric mean of $-y$).
+        <br><b>Result:</b> $f^*(y) = 0$ if $y \in C$, else $\infty$. Since the domain $C$ is a convex set (superlevel set of concave function), $f^*$ is convex. This implies $f$ is convex.</p>
       </div>
 
       <h3>3.4 Algebraic Rules for Conjugates</h3>
@@ -633,6 +551,26 @@
       $$
       So $\boxed{(f_1 \oplus f_2)^* = f_1^* \oplus f_2^*}$. This separation is key in duality.</p>
 
+      <h4>Rule 4: Infimal Convolution</h4>
+      <p>Let $h(x) = (f \square g)(x) = \inf_u (f(u) + g(x-u))$. Its conjugate is the sum of conjugates:
+      $$ \boxed{ (f \square g)^* = f^* + g^* } $$
+      <br><b>Proof:</b>
+      $$
+      \begin{aligned}
+      (f \square g)^*(y) &= \sup_x \left( y^\top x - \inf_u (f(u) + g(x-u)) \right) \\
+      &= \sup_x \sup_u \left( y^\top x - f(u) - g(x-u) \right)
+      \end{aligned}
+      $$
+      Let $v = x-u$, so $x = u+v$. As $x, u$ vary over $\mathbb{R}^n$, $u, v$ vary independently over $\mathbb{R}^n$.
+      $$
+      \begin{aligned}
+      &= \sup_{u, v} \left( y^\top(u+v) - f(u) - g(v) \right) \\
+      &= \sup_u (y^\top u - f(u)) + \sup_v (y^\top v - g(v)) \\
+      &= f^*(y) + g^*(y)
+      \end{aligned}
+      $$
+      <b>Application:</b> The conjugate of a sum $(f+g)^*$ is related to the infimal convolution of conjugates $f^* \square g^*$. This duality (Sum $\leftrightarrow$ InfConv) is fundamental.</p>
+
       <h3>3.5 Advanced Topics</h3>
 
       <h4>3.5.1 The Legendre Transform (Smooth Case)</h4>
@@ -646,8 +584,16 @@
       <ul>
           <li>The gradient maps are inverses: $\nabla f^*(y) = x$ where $y = \nabla f(x)$. So $\nabla f^* = (\nabla f)^{-1}$.</li>
           <li>At the optimum, Fenchel's inequality holds with equality: $f(x) + f^*(y) = x^\top y$ where $y = \nabla f(x)$.</li>
-      </ul>
-      This transformation connects Lagrangian and Hamiltonian mechanics.</p>
+      </ul></p>
+
+      <div class="insight">
+        <h4>Physics Interpretation: Lagrangian to Hamiltonian</h4>
+        <p>In classical mechanics, the state is described by position $q$ and velocity $\dot{q}$. The <b>Lagrangian</b> $L(q, \dot{q})$ captures the energy balance ($T-V$).
+        <br>To switch to the <b>Hamiltonian</b> formulation (position $q$ and momentum $p$), we take the Legendre transform with respect to velocity:
+        $$ p = \nabla_{\dot{q}} L(q, \dot{q}) \quad (\text{Momentum is gradient of Lagrangian}) $$
+        $$ H(q, p) = p^\top \dot{q} - L(q, \dot{q}) \quad (\text{Hamiltonian is conjugate}) $$
+        This change of variables (from $\dot{q}$ to $p$) is valid because the kinetic energy term is typically strictly convex in $\dot{q}$.</p>
+      </div>
 
       <h4>3.5.2 The Master Identity: Infimum via Conjugate</h4>
 
@@ -670,7 +616,27 @@
         <p><b>Why this matters:</b> This identity is how the conjugate enters Lagrangian duality. When computing $g(\lambda) = \inf_x (c^\top x + \lambda f(x))$, factoring out $\lambda$ and applying this identity gives $g(\lambda) = -\lambda f^*(-c/\lambda)$. This is the foundation for dual problem formulations in <a href="../09-duality/index.html">Lecture 09</a>.</p>
       </div>
 
-      <h4>3.5.3 Entropy and Log-Sum-Exp Connection</h4>
+      <h4>3.5.3 Curvature-Smoothness Duality</h4>
+      <p>There is a beautiful duality between the curvature of $f$ (strong convexity) and the smoothness of $f^*$ (Lipschitz gradients).</p>
+      <div class="theorem-box">
+        <h4>Theorem: Strong Convexity $\iff$ Dual Smoothness</h4>
+        <p>Let $f$ be a closed convex function. The following are equivalent:
+        <ol>
+            <li>$f$ is <b>$m$-strongly convex</b> ($ \nabla^2 f \succeq mI $).</li>
+            <li>$f^*$ is <b>$1/m$-smooth</b> ($ \nabla^2 f^* \preceq \frac{1}{m}I $).</li>
+        </ol>
+        </p>
+        <p><b>Intuition:</b>
+        <ul>
+            <li>If $f$ is very curved (large $m$), it looks like a sharp "V". Its conjugate $f^*$ (representing slopes) will have a domain that is large, and values that change slowly (flat, smooth).</li>
+            <li>If $f$ is flat (small $m$), $f^*$ will be sharp.</li>
+        </ul>
+        <b>Example:</b> $f(x) = \frac{1}{2}x^\top Q x$. $f^*(y) = \frac{1}{2}y^\top Q^{-1} y$.
+        <br>Strong convexity is $\lambda_{\min}(Q)$. Smoothness of dual is $\lambda_{\max}(Q^{-1}) = 1/\lambda_{\min}(Q)$.
+        <br>This confirms the relationship exactly.</p>
+      </div>
+
+      <h4>3.5.4 Entropy and Log-Sum-Exp Connection</h4>
 
       <div class="theorem-box">
         <h4>Conjugate of Max is Entropy-Regularized</h4>
@@ -681,7 +647,7 @@
           where $\Delta = \{\lambda \ge 0 : \sum_i \lambda_i = 1\}$ is the probability simplex.
         </div>
         <div class="proof-step">
-          <strong>Interpretation:</strong> The log-sum-exp function is the <b>conjugate</b> of the negative entropy function restricted to the simplex (see Example 3.3.2(e) above). The maximizer is the <b>softmax</b>: $\lambda_i^* = e^{u_i} / \sum_j e^{u_j}$.
+          <strong>Interpretation:</strong> The log-sum-exp function is the <b>conjugate</b> of the negative entropy function restricted to the simplex (see Example 6.18 above). The maximizer is the <b>softmax</b>: $\lambda_i^* = e^{u_i} / \sum_j e^{u_j}$.
         </div>
         <div class="proof-step">
           <strong>Connection to Smoothing:</strong> This explains why log-sum-exp is a "smooth max": it replaces the non-smooth max with an entropy-regularized objective. The regularization spreads probability across indices rather than concentrating on the maximum.
@@ -694,11 +660,15 @@
         <h2>4. Quasiconvex Functions</h2>
 
         <h3>4.1 Definition: Sublevel Sets</h3>
-        <p>A function $f: \mathbb{R}^n \to \mathbb{R}$ is <a href="#" class="definition-link">quasiconvex</a> if its domain is convex and all its <b>sublevel sets</b> are convex:</p>
+        <p>A function $f: \mathbb{R}^n \to \mathbb{R}$ is <a href="javascript:void(0)" class="definition-link">quasiconvex</a> if its domain is convex and all its <b>sublevel sets</b> are convex:</p>
         $$
         S_\alpha := \{x \in \mathrm{dom}\, f \mid f(x) \le \alpha\}
         $$
         <p>is a convex set for every $\alpha \in \mathbb{R}$.
+        <div class="insight">
+          <h4>Visual: Lake Water Levels</h4>
+          <p>Imagine filling a landscape with water up to level $\alpha$. If the resulting lake is always a single connected convex shape (no islands, no pinched waists), the landscape function is quasiconvex.</p>
+        </div>
         <br><i>Note:</i> Convex $\implies$ Quasiconvex, but not conversely. Quasiconvexity allows "bendy" graphs, as long as the "valley" shape is maintained.</p>
 
         <div class="theorem-box">
@@ -721,33 +691,33 @@
         This works because the feasibility predicate $\Phi(\alpha) = [\exists x: f(x) \le \alpha]$ is <b>monotone</b> in $\alpha$. We will detail the Bisection Algorithm in <a href="../08-convex-problems-conic/index.html">Lecture 08</a>.</p>
 
         <h3>4.3 Simple 1D Examples</h3>
-        <div class="example">
-            <h4>(a) Logarithm: $f(x) = \log x$</h4>
-            <p>Sublevel set $\{x > 0 \mid \log x \le \alpha\} = \{x \mid x \le e^\alpha\} = (0, e^\alpha]$. This is a convex interval.
+        <div class="example-box">
+            <h4>Example 6.20: Logarithm</h4>
+            <p>$f(x) = \log x$. Sublevel set $\{x > 0 \mid \log x \le \alpha\} = \{x \mid x \le e^\alpha\} = (0, e^\alpha]$. This is a convex interval.
             <br>So $\log x$ is quasiconvex. (It is also concave, so $-\log x$ is convex).</p>
         </div>
-        <div class="example">
-            <h4>(b) Ceiling: $f(x) = \lceil x \rceil$</h4>
-            <p>Sublevel set $\{x \mid \lceil x \rceil \le k\} = (-\infty, k]$. This is an interval.
+        <div class="example-box">
+            <h4>Example 6.21: Ceiling Function</h4>
+            <p>$f(x) = \lceil x \rceil$. Sublevel set $\{x \mid \lceil x \rceil \le k\} = (-\infty, k]$. This is an interval.
             <br>So $\lceil x \rceil$ is quasiconvex. (It is step-like and definitely not convex).</p>
         </div>
 
         <h3>4.4 Vector Examples</h3>
-        <div class="example">
-            <h4>1. Length of a Vector</h4>
+        <div class="example-box">
+            <h4>Example 6.22: Length of a Vector</h4>
             <p>Define len$(x) = \max\{i \mid x_i \ne 0\}$ (index of last nonzero element).
             <br>Sublevel set $\{x \mid \text{len}(x) \le k\} = \{x \mid x_{k+1} = \dots = x_n = 0\}$.
             <br>This is a linear subspace, hence convex. So len$(x)$ is quasiconvex.</p>
         </div>
-        <div class="example">
-            <h4>2. Bilinear: $f(x_1, x_2) = x_1 x_2$ on $\mathbb{R}^2_{++}$</h4>
-            <p>Hessian is indefinite (not convex).
+        <div class="example-box">
+            <h4>Example 6.23: Bilinear Function</h4>
+            <p>$f(x_1, x_2) = x_1 x_2$ on $\mathbb{R}^2_{++}$. Hessian is indefinite (not convex).
             <br>Superlevel set $\{x \in \mathbb{R}^2_{++} \mid x_1 x_2 \ge \alpha\}$ is convex (bounded by hyperbola).
             <br>Thus $f$ is <b>quasiconcave</b> on the positive quadrant.</p>
         </div>
-        <div class="example">
-            <h4>3. Linear-Fractional: $f(x) = \frac{a^\top x + b}{c^\top x + d}$</h4>
-            <p>Defined on the halfspace $D = \{x \mid c^\top x + d > 0\}$.
+        <div class="example-box">
+            <h4>Example 6.24: Linear-Fractional</h4>
+            <p>$f(x) = \frac{a^\top x + b}{c^\top x + d}$. Defined on the halfspace $D = \{x \mid c^\top x + d > 0\}$.
             <br>Consider the sublevel set $S_\alpha = \{x \in D \mid \frac{a^\top x + b}{c^\top x + d} \le \alpha\}$.
             $$ \frac{a^\top x + b}{c^\top x + d} \le \alpha \iff a^\top x + b \le \alpha (c^\top x + d) \iff (a - \alpha c)^\top x + (b - \alpha d) \le 0 $$
             This is a linear inequality, which defines a closed halfspace (if $a-\alpha c \ne 0$) or the whole space/empty set (degenerate cases).
@@ -755,8 +725,8 @@
             <br>Conclusion: Linear-fractional functions are quasiconvex. (Applying the same logic to $-f$ shows they are also quasiconcave, i.e., <b>quasilinear</b>).
             <br><b>Trap:</b> If the domain allows $c^\top x + d < 0$, the inequality flips, and the set becomes a union of disjoint regions (not convex).</p>
         </div>
-        <div class="example">
-            <h4>4. Distance Ratio (Rigorous Analysis)</h4>
+        <div class="example-box">
+            <h4>Example 6.25: Distance Ratio</h4>
             <p>Let $f(x) = \frac{\|x-a\|_2}{\|x-b\|_2}$. We analyze the sublevel set $S_\alpha = \{x \mid \|x-a\| \le \alpha \|x-b\|\}$.
             <br>Squaring leads to the quadratic inequality:
             $$ (1-\alpha^2)x^\top x + 2(\alpha^2 b - a)^\top x + (\|a\|^2 - \alpha^2 \|b\|^2) \le 0 $$
@@ -765,30 +735,29 @@
                 The inequality takes the form $|x-c|^2 \le R^2$. This describes a <b>Euclidean ball</b>, which is a convex set.</li>
               <li><b>Case $\alpha = 1$:</b> The quadratic term vanishes. We are left with a linear inequality $2(b-a)^\top x + C \le 0$, which describes a <b>halfspace</b>. This is a convex set.</li>
               <li><b>Case $\alpha > 1$:</b> The coefficient of $x^\top x$ is negative ($1-\alpha^2 < 0$).
-                Dividing by the negative coefficient reverses the inequality: $x^\top x + v^\top x + C \ge 0$.
-                Completing the square, this is equivalent to $\|x-c\|^2 \ge R^2$.
-                This describes the <b>exterior (complement) of an open ball</b>.
-                <br><i>Correction:</i> The complement of a ball is <b>not convex</b>. (e.g., midpoint of two distant points is inside the hole).
-                <br>Therefore, the distance ratio function is <b>quasiconvex</b> only on the halfspace defined by $\alpha \le 1$ (the set of points closer to $a$ than $b$). It is not globally quasiconvex on $\mathbb{R}^n$.</li>
-            </ul></p>
+            Dividing by the negative coefficient reverses the inequality: $\|x-c\|^2 \ge R^2$.
+            This describes the <b>exterior of an open ball</b> (the hole is the ball). The complement of a ball is <b>not convex</b>.
+            (For example, the midpoint of two points on opposite sides of the hole might fall inside the hole).</li>
+        </ul>
+        <p><b>Conclusion:</b> The distance ratio function is <b>quasiconvex</b> only on the set $\{x \mid f(x) \le 1\}$ (the Voronoi region of $a$). It is not globally quasiconvex on $\mathbb{R}^n$. This subtle distinction is important in facility location problems.</p>
         </div>
-        <div class="example">
-            <h4>5. Generalized Eigenvalue</h4>
+        <div class="example-box">
+            <h4>Example 6.26: Generalized Eigenvalue</h4>
             <p>Let $\lambda_{\max}(A, B) = \sup \{ \lambda \mid \det(\lambda B - A) = 0 \} = \sup_{x \ne 0} \frac{x^\top A x}{x^\top B x}$ for $B \succ 0$.
             <br>The sublevel set is $\{x \mid x^\top A x \le \alpha x^\top B x\} = \{x \mid x^\top (A - \alpha B) x \le 0\}$.
             This is not generally convex for the vector $x$.
             However, as a function of the <i>matrices</i>, $f(A, B) = \lambda_{\max}(A, B)$ is quasiconvex on $B \succ 0$.
             Sublevel set: $A \preceq \alpha B$, which is a convex cone in $(A, B)$.</p>
         </div>
-        <div class="example">
-            <h4>5. Norm-Ratio (Signal-to-Noise)</h4>
+        <div class="example-box">
+            <h4>Example 6.27: Norm-Ratio (Signal-to-Noise)</h4>
             <p>$f(x) = \frac{\|Ax-b\|_2}{c^\top x + d}$ on $c^\top x + d > 0$.
             <br>Sublevel set: $\|Ax-b\|_2 \le \alpha(c^\top x + d)$.
             For $\alpha \ge 0$, this is exactly a Second-Order Cone constraint.
             Thus sublevel sets are convex (specifically, SOC-representable).</p>
         </div>
-        <div class="example">
-            <h4>7. Internal Rate of Return (IRR)</h4>
+        <div class="example-box">
+            <h4>Example 6.28: Internal Rate of Return (IRR)</h4>
             <p>Let $x = (x_0, \dots, x_n)$ be a cash flow stream.
             <br>Present value at rate $r$: $PV(x, r) = \sum_{i=0}^n x_i (1+r)^{-i}$.
             <br>IRR is defined as $\mathrm{IRR}(x) = \inf \{r \ge 0 \mid PV(x, r) = 0\}$.
@@ -819,52 +788,57 @@
         then $f$ is <b>strictly quasiconvex</b>. This ensures no "flat" regions along the contours that could hide non-convexity.</p>
 
         <h3>4.5 Operations Preserving Quasiconvexity</h3>
-        <ul>
-            <li><b>Max:</b> $f(x) = \max_i f_i(x)$ is quasiconvex (Intersection of convex sublevel sets).</li>
-            <li><b>Composition:</b> $g(h(x))$ is quasiconvex if $h$ is quasiconvex and $g$ is <b>non-decreasing</b>.</li>
-            <li><b>Warning:</b> Sums of quasiconvex functions are generally <b>not</b> quasiconvex.</li>
-        </ul>
+      <div id="widget-operations-preserving" style="width: 100%; height: 600px; position: relative; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 20px 0;"></div>
+        <p>Quasiconvexity is preserved under several operations, the most important being the <b>pointwise maximum</b>. If $f_1, \dots, f_m$ are quasiconvex, then their maximum $f(x) = \max_i f_i(x)$ is also quasiconvex. This follows directly from set theory: the sublevel set of the maximum is the intersection of the sublevel sets of each component, and the intersection of convex sets is convex.</p>
+
+        <p><b>Composition</b> rules also apply, but with fewer restrictions than for convexity. If $h$ is quasiconvex and $g$ is a non-decreasing function (on $\mathbb{R}$), then $g(h(x))$ is quasiconvex. Note that $g$ does not need to be convex; it just needs to preserve the ordering of values. However, a major warning applies: the <b>sum</b> of quasiconvex functions is generally <b>not</b> quasiconvex (e.g., the sum of two bell curves can have two humps).</p>
 
         <h3>4.6 Worked Example: Classification Challenge</h3>
         <p>Determine the convexity properties of the following functions.</p>
 
-        <div class="example">
-            <h4>(a) $f(x) = e^x - 1$ on $\mathbb{R}$</h4>
-            <p><b>Analysis:</b> $f'(x) = e^x$, $f''(x) = e^x > 0$.
+        <div class="example-box">
+            <h4>Example 6.29: Exponential minus One</h4>
+            <p><b>(a)</b> $f(x) = e^x - 1$ on $\mathbb{R}$.
+            <br><b>Analysis:</b> $f'(x) = e^x$, $f''(x) = e^x > 0$.
             <br>Strictly convex. Since it is monotone increasing, it is also both quasiconvex and quasiconcave.</p>
         </div>
 
-        <div class="example">
-            <h4>(b) $f(x_1, x_2) = x_1 x_2$ on $\mathbb{R}^2_{++}$</h4>
-            <p><b>Analysis:</b> Hessian is indefinite ($\det = -1$). Not convex or concave.
+        <div class="example-box">
+            <h4>Example 6.30: Product</h4>
+            <p><b>(b)</b> $f(x_1, x_2) = x_1 x_2$ on $\mathbb{R}^2_{++}$.
+            <br><b>Analysis:</b> Hessian is indefinite ($\det = -1$). Not convex or concave.
             <br>Sublevel sets ($x_1 x_2 \le \alpha$) are non-convex (region under hyperbola). Not quasiconvex.
             <br>Superlevel sets ($x_1 x_2 \ge \alpha$) are convex (region above hyperbola). <b>Quasiconcave</b>.</p>
         </div>
 
-        <div class="example">
-            <h4>(c) $f(x_1, x_2) = 1/(x_1 x_2)$ on $\mathbb{R}^2_{++}$</h4>
-            <p><b>Analysis:</b> $f(x) = (x_1 x_2)^{-1}$. The Hessian is $H = \begin{bmatrix} 2x_1^{-3}x_2^{-1} & x_1^{-2}x_2^{-2} \\ x_1^{-2}x_2^{-2} & 2x_1^{-1}x_2^{-3} \end{bmatrix}$. $\det(H) = 3(x_1 x_2)^{-4} > 0$. Trace $> 0$.
+        <div class="example-box">
+            <h4>Example 6.31: Inverse Product</h4>
+            <p><b>(c)</b> $f(x_1, x_2) = 1/(x_1 x_2)$ on $\mathbb{R}^2_{++}$.
+            <br><b>Analysis:</b> $f(x) = (x_1 x_2)^{-1}$. The Hessian is $H = \begin{bmatrix} 2x_1^{-3}x_2^{-1} & x_1^{-2}x_2^{-2} \\ x_1^{-2}x_2^{-2} & 2x_1^{-1}x_2^{-3} \end{bmatrix}$. $\det(H) = 3(x_1 x_2)^{-4} > 0$. Trace $> 0$.
             <br><b>Convex</b> (and thus quasiconvex).
             <br>Superlevel sets are the same as sublevel sets of $x_1 x_2$. Non-convex. Not quasiconcave.</p>
         </div>
 
-        <div class="example">
-            <h4>(d) $f(x_1, x_2) = x_1 / x_2$ on $\mathbb{R}_{++}^2$</h4>
-            <p><b>Analysis:</b> Linear-fractional function.
+        <div class="example-box">
+            <h4>Example 6.32: Ratio</h4>
+            <p><b>(d)</b> $f(x_1, x_2) = x_1 / x_2$ on $\mathbb{R}_{++}^2$.
+            <br><b>Analysis:</b> Linear-fractional function.
             <br>Sublevel sets $x_1 \le \alpha x_2$ are halfspaces (convex).
             <br>Superlevel sets $x_1 \ge \alpha x_2$ are halfspaces (convex).
             <br><b>Quasilinear</b> (both quasiconvex and quasiconcave). Not convex/concave.</p>
         </div>
 
-        <div class="example">
-            <h4>(e) $f(x_1, x_2) = x_1^2 / x_2$ on $\mathbb{R} \times \mathbb{R}_{++}$</h4>
-            <p><b>Analysis:</b> This is the perspective of the square function $h(u)=u^2$.
+        <div class="example-box">
+            <h4>Example 6.33: Quadratic over Linear</h4>
+            <p><b>(e)</b> $f(x_1, x_2) = x_1^2 / x_2$ on $\mathbb{R} \times \mathbb{R}_{++}$.
+            <br><b>Analysis:</b> This is the perspective of the square function $h(u)=u^2$.
             <br>Since $h$ is convex, its perspective is <b>convex</b>.</p>
         </div>
 
-        <div class="example">
-            <h4>(f) $f(x_1, x_2) = x_1^\alpha x_2^{1-\alpha}$ on $\mathbb{R}^2_{++}$ for $\alpha \in [0,1]$</h4>
-            <p><b>Analysis:</b> Geometric mean (Cobb-Douglas function).
+        <div class="example-box">
+            <h4>Example 6.34: Cobb-Douglas</h4>
+            <p><b>(f)</b> $f(x_1, x_2) = x_1^\alpha x_2^{1-\alpha}$ on $\mathbb{R}^2_{++}$ for $\alpha \in [0,1]$.
+            <br><b>Analysis:</b> Geometric mean (Cobb-Douglas function).
             <br>It is <b>concave</b> (Hessian is negative semidefinite).
             <br>Thus it is <b>quasiconcave</b>. It is generally not quasiconvex.</p>
         </div>
@@ -887,35 +861,7 @@
           <h4>Gradient Condition (3.47)</h4>
           <p>If $f$ is differentiable and $f(x) > 0$, then $f$ is log-concave if and only if for all $x, y \in \mathrm{dom}\, f$:</p>
           $$ \boxed{ \frac{f(y)}{f(x)} \le \exp\left( \frac{\nabla f(x)^\top (y-x)}{f(x)} \right) } $$
-          <p><b>Interpretation:</b> Log-concavity means $f$ grows at most exponentially, with a rate controlled by the tangent of the log. In log-space, this is simply the statement that the tangent hyperplane is a global upper bound.</p>
-
-          <div class="proof-box">
-            <h4>Detailed Proof</h4>
-            <p>Let $h(x) = \log f(x)$. Then $f$ is log-concave $\iff h$ is concave.</p>
-            <div class="proof-step">
-                <strong>Step 1: The Concavity Inequality.</strong>
-                A differentiable function $h$ is concave if and only if for all $x, y$:
-                $$ h(y) \le h(x) + \nabla h(x)^\top (y-x) $$
-            </div>
-            <div class="proof-step">
-                <strong>Step 2: Compute the Gradient of Log.</strong>
-                Using the chain rule:
-                $$ \nabla h(x) = \nabla (\log f(x)) = \frac{1}{f(x)} \nabla f(x) $$
-            </div>
-            <div class="proof-step">
-                <strong>Step 3: Substitute and Rearrange.</strong>
-                Substitute $\nabla h(x)$ into the inequality:
-                $$ \log f(y) \le \log f(x) + \frac{\nabla f(x)^\top (y-x)}{f(x)} $$
-                Move $\log f(x)$ to the left side:
-                $$ \log f(y) - \log f(x) \le \frac{\nabla f(x)^\top (y-x)}{f(x)} \implies \log \left( \frac{f(y)}{f(x)} \right) \le \frac{\nabla f(x)^\top (y-x)}{f(x)} $$
-            </div>
-            <div class="proof-step">
-                <strong>Step 4: Exponentiate.</strong>
-                Since $e^z$ is strictly increasing, we can exponentiate both sides:
-                $$ \frac{f(y)}{f(x)} \le \exp\left( \frac{\nabla f(x)^\top (y-x)}{f(x)} \right) $$
-                This completes the proof.
-            </div>
-          </div>
+          <p><b>Interpretation:</b> Log-concavity means $f$ grows at most exponentially, with a rate controlled by the tangent of the log. In log-space, this is simply the statement that the tangent hyperplane is a global upper bound. For the derivation, see <a href="#section-appendix">Appendix A.4</a>.</p>
         </div>
 
         <div class="theorem-box">
@@ -947,14 +893,14 @@
         </div>
 
         <h3>5.2 Examples</h3>
-        <div class="example">
-            <h4>1. Uniform Distribution on Convex Set</h4>
+        <div class="example-box">
+            <h4>Example 6.35: Uniform Distribution on Convex Set</h4>
             <p>Let $C$ be convex. $f(x) = 1/\alpha$ if $x \in C$, else 0.
             <br>$\log f(x) = -\log \alpha$ on $C$, $-\infty$ outside.
             <br>This is a concave function (indicator of convex set). So uniform density is log-concave.</p>
         </div>
-        <div class="example">
-            <h4>2. Wishart Distribution</h4>
+        <div class="example-box">
+            <h4>Example 6.36: Wishart Distribution</h4>
             <p>Density $f(X) \propto (\det X)^{k} e^{-\mathrm{tr}(\Sigma^{-1}X)}$.
             <br>$\log f(X) = c + k \log \det X - \mathrm{tr}(\Sigma^{-1}X)$.
             <br>$\log \det$ is concave; trace is linear. Sum is concave.
@@ -990,8 +936,8 @@
         </div>
 
         <h3>5.4 Probability Examples</h3>
-        <div class="example">
-            <h4>(a) Hitting a Convex Set with Log-Concave Noise</h4>
+        <div class="example-box">
+            <h4>Example 6.37: Hitting a Convex Set with Log-Concave Noise</h4>
             <p>Let $w$ be a random vector with log-concave density $p(w)$. Let $C$ be a convex set. Define:
             $$ f(x) = \mathbb{P}(x + w \in C) $$
             We can express this as a convolution:
@@ -1007,8 +953,8 @@
             By the integration rule, $f(x)$ is log-concave.
             <br><i>Interpretation:</i> The probability of a random point landing in a moving target $C$ varies "smoothly" (unimodally) as we shift the center $x$.</p>
         </div>
-        <div class="example">
-            <h4>(b) Cumulative Distribution Function (CDF)</h4>
+        <div class="example-box">
+            <h4>Example 6.38: Cumulative Distribution Function (CDF)</h4>
             <p>If a PDF $p(z)$ is log-concave on $\mathbb{R}^n$, then its CDF is log-concave:
             $$ F(x) = \mathbb{P}(w \preceq x) = \int \mathbf{1}_{(-\infty, x]}(z) p(z) dz $$
             We can view the indicator $\mathbf{1}_{(-\infty, x]}(z)$ as the function:
@@ -1021,8 +967,19 @@
     </section>
 
     <section class="section-card" id="section-6">
-      <h2>6. Review & Cheat Sheet</h2>
-      <h3>Conjugate Transformations</h3>
+      <h2>6. Summary & Cheat Sheet</h2>
+
+      <div class="recap-box" style="margin-bottom: 24px;">
+        <h3 style="margin-top: 0; font-size: 1.1em;">Key Takeaways</h3>
+        <ul style="margin: 0 0 0 20px;">
+          <li><b>Conjugates:</b> $f^*(y)=\sup_x (y^\top x - f(x))$ packages all supporting hyperplanes of $f$ into a single convex function.</li>
+          <li><b>Fenchel Inequality:</b> $f(x) + f^*(y) \ge x^\top y$ is the fundamental source of dual bounds.</li>
+          <li><b>Quasiconvexity:</b> Sublevel sets are convex even when the function is not; crucial for fractional and max-type objectives.</li>
+          <li><b>Log-concavity:</b> Turns multiplicative structure (probabilities, volumes) into additive structure via $\log$, enabling convex optimization techniques.</li>
+        </ul>
+      </div>
+
+      <h3>Conjugate Transformations Cheat Sheet</h3>
       <table class="data-table">
         <tr><th>Primal $f(x)$</th><th>Conjugate $f^*(y)$</th><th>Domain of $f^*$</th></tr>
         <tr><td>$\frac{1}{2}x^\top Q x$ ($Q \succ 0$)</td><td>$\frac{1}{2}y^\top Q^{-1} y$</td><td>$\mathbb{R}^n$</td></tr>
@@ -1032,14 +989,6 @@
         <tr><td>$I_C(x)$</td><td>$\sigma_C(y)$ (Support)</td><td>$\mathbb{R}^n$</td></tr>
         <tr><td>$\|x\|$</td><td>$I_{B_*}(y)$ (Dual Ball)</td><td>$\|y\|_* \le 1$</td></tr>
       </table>
-
-      <h3>Key Concepts</h3>
-      <ul>
-          <li><b>Conjugate $f^*$:</b> Best linear lower bound (support function of epigraph). Always convex.</li>
-          <li><b>Fenchel Inequality:</b> $f(x) + f^*(y) \ge x^\top y$.</li>
-          <li><b>Quasiconvex:</b> Convex sublevel sets. $f(\theta x + (1-\theta)y) \le \max(f(x), f(y))$.</li>
-          <li><b>Log-Concave:</b> $\log f$ is concave. Closed under product, marginals, convolution.</li>
-      </ul>
     </section>
 
     <section class="section-card" id="section-7">
@@ -1057,21 +1006,29 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Definition.</strong>
-    $f^*(y) = \sup_x (y^\top x - \frac{1}{2}\|x\|^2)$.</div>
-    <div class="proof-step"><strong>Step 2: Dual Norm Bound.</strong>
-    By definition of the dual norm, $y^\top x \le \|y\|_* \|x\|$.
-    Let $u = \|x\|$. Then $y^\top x - \frac{1}{2}\|x\|^2 \le \|y\|_* u - \frac{1}{2}u^2$.</div>
-    <div class="proof-step"><strong>Step 3: Optimize Scalar $u$.</strong>
-    The function $g(u) = \|y\|_* u - \frac{1}{2}u^2$ is a concave quadratic.
-    Maximum occurs at $g'(u) = \|y\|_* - u = 0 \implies u^* = \|y\|_*$.
-    Max value: $\|y\|_*^2 - \frac{1}{2}\|y\|_*^2 = \frac{1}{2}\|y\|_*^2$.</div>
-    <div class="proof-step"><strong>Step 4: Tightness.</strong>
-    Can we achieve this bound? By definition of the dual norm, there exists a vector $x_0$ with $\|x_0\|=1$ such that $y^\top x_0 = \|y\|_*$.
-    Choose $x = \|y\|_* x_0$. Then $\|x\| = \|y\|_*$.
-    $y^\top x = \|y\|_* (y^\top x_0) = \|y\|_*^2$.
-    Objective: $\|y\|_*^2 - \frac{1}{2}\|y\|_*^2 = \frac{1}{2}\|y\|_*^2$.
-    Thus the supremum is exactly $\frac{1}{2}\|y\|_*^2$.</div>
+    <div class="proof-step">
+      <strong>Step 1: Definition.</strong>
+      $f^*(y) = \sup_x (y^\top x - \frac{1}{2}\|x\|^2)$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Dual Norm Bound.</strong>
+      By definition of the dual norm, $y^\top x \le \|y\|_* \|x\|$.
+      Let $u = \|x\|$. Then $y^\top x - \frac{1}{2}\|x\|^2 \le \|y\|_* u - \frac{1}{2}u^2$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Optimize Scalar $u$.</strong>
+      The function $g(u) = \|y\|_* u - \frac{1}{2}u^2$ is a concave quadratic.
+      Maximum occurs at $g'(u) = \|y\|_* - u = 0 \implies u^* = \|y\|_*$.
+      Max value: $\|y\|_*^2 - \frac{1}{2}\|y\|_*^2 = \frac{1}{2}\|y\|_*^2$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 4: Tightness.</strong>
+      Can we achieve this bound? By definition of the dual norm, there exists a vector $x_0$ with $\|x_0\|=1$ such that $y^\top x_0 = \|y\|_*$.
+      Choose $x = \|y\|_* x_0$. Then $\|x\| = \|y\|_*$.
+      $y^\top x = \|y\|_* (y^\top x_0) = \|y\|_*^2$.
+      Objective: $\|y\|_*^2 - \frac{1}{2}\|y\|_*^2 = \frac{1}{2}\|y\|_*^2$.
+      Thus the supremum is exactly $\frac{1}{2}\|y\|_*^2$.
+    </div>
   </div>
 </div>
 
@@ -1087,16 +1044,22 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Definition of Quasi-Convexity.</strong>
-    A function is quasi-convex if its sublevel sets $S_\alpha = \{x \mid f(x) \le \alpha\}$ are convex for all $\alpha \in \mathbb{R}$.</div>
-    <div class="proof-step"><strong>Step 2: Analyze Sublevel Sets.</strong>
-    Condition: $\lceil x \rceil \le \alpha$.
-    Since $\lceil x \rceil$ is an integer, let $k = \lfloor \alpha \rfloor$. The condition is $\lceil x \rceil \le k$.
-    This is equivalent to $x \le k$ (since if $x > k$, $\lceil x \rceil \ge k+1$).
-    So $S_\alpha = (-\infty, \lfloor \alpha \rfloor]$.</div>
-    <div class="proof-step"><strong>Step 3: Conclusion.</strong>
-    The set $(-\infty, k]$ is an interval, which is a convex set in $\mathbb{R}$.
-    Therefore, $f$ is quasi-convex.</div>
+    <div class="proof-step">
+      <strong>Step 1: Definition of Quasi-Convexity.</strong>
+      A function is quasi-convex if its sublevel sets $S_\alpha = \{x \mid f(x) \le \alpha\}$ are convex for all $\alpha \in \mathbb{R}$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Analyze Sublevel Sets.</strong>
+      Condition: $\lceil x \rceil \le \alpha$.
+      Since $\lceil x \rceil$ is an integer, let $k = \lfloor \alpha \rfloor$. The condition is $\lceil x \rceil \le k$.
+      This is equivalent to $x \le k$ (since if $x > k$, $\lceil x \rceil \ge k+1$).
+      So $S_\alpha = (-\infty, \lfloor \alpha \rfloor]$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Conclusion.</strong>
+      The set $(-\infty, k]$ is an interval, which is a convex set in $\mathbb{R}$.
+      Therefore, $f$ is quasi-convex.
+    </div>
   </div>
 </div>
 
@@ -1112,25 +1075,33 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Part A: Bounds.</strong>
-    Let $x_{\max} = \max_i x_i$.
-    Lower bound: $\sum e^{x_i} \ge e^{x_{\max}}$.
-    $f(x) \ge \log(e^{x_{\max}}) = x_{\max}$.
-    Upper bound: $\sum e^{x_i} = e^{x_{\max}} \sum e^{x_i - x_{\max}}$.
-    Since $x_i - x_{\max} \le 0$, each term $e^{x_i - x_{\max}} \le 1$.
-    Sum is bounded by $n$.
-    $f(x) = x_{\max} + \log(\sum e^{x_i - x_{\max}}) \le x_{\max} + \log n$.</div>
-    <div class="proof-step"><strong>Part B: Hessian.</strong>
-    Gradient $\nabla f(x) = p$ where $p_i = e^{x_i}/\sum e^{x_k}$. Note $\mathbf{1}^\top p = 1, p > 0$.
-    Hessian $\nabla^2 f(x) = \text{diag}(p) - pp^\top$.
-    Let $v \in \mathbb{R}^n$.
-    $v^\top \nabla^2 f v = \sum p_i v_i^2 - (p^\top v)^2 = \sum p_i v_i^2 - (\sum p_i v_i)^2$.</div>
-    <div class="proof-step"><strong>Part C: Variance Interpretation.</strong>
-    Consider a discrete random variable $Z$ that takes value $v_i$ with probability $p_i$ (where $p$ is the softmax vector defined above).
-    <br>The term $\sum p_i v_i$ is the expected value $\mathbb{E}[Z]$.
-    <br>The term $\sum p_i v_i^2$ is the second moment $\mathbb{E}[Z^2]$.
-    <br>The expression for the quadratic form is $\mathbb{E}[Z^2] - (\mathbb{E}[Z])^2$, which is exactly the variance $\text{Var}(Z)$.
-    <br>Since variance is always non-negative, $v^\top \nabla^2 f v \ge 0$. Thus $f$ is convex.</div>
+    <div class="proof-step">
+      <strong>Part A: Bounds.</strong>
+      Let $x_{\max} = \max_i x_i$.
+      Lower bound: $\sum e^{x_i} \ge e^{x_{\max}}$.
+      $f(x) \ge \log(e^{x_{\max}}) = x_{\max}$.
+      Upper bound: $\sum e^{x_i} = e^{x_{\max}} \sum e^{x_i - x_{\max}}$.
+      Since $x_i - x_{\max} \le 0$, each term $e^{x_i - x_{\max}} \le 1$.
+      Sum is bounded by $n$.
+      $f(x) = x_{\max} + \log(\sum e^{x_i - x_{\max}}) \le x_{\max} + \log n$.
+    </div>
+    <div class="proof-step">
+      <strong>Part B: Hessian.</strong>
+      Gradient $\nabla f(x) = p$ where $p_i = e^{x_i}/\sum e^{x_k}$. Note $\mathbf{1}^\top p = 1, p > 0$.
+      Hessian $\nabla^2 f(x) = \text{diag}(p) - pp^\top$.
+      Let $v \in \mathbb{R}^n$.
+      $v^\top \nabla^2 f v = \sum p_i v_i^2 - (p^\top v)^2 = \sum p_i v_i^2 - (\sum p_i v_i)^2$.
+    </div>
+    <div class="proof-step">
+      <strong>Part C: Variance Interpretation.</strong>
+      Let $Z$ be a random variable taking values $v_1, \dots, v_n$ with probabilities $p_1, \dots, p_n$ (where $p$ is the softmax vector).
+      <br>The term $\sum p_i v_i$ corresponds to the expected value: $\mathbb{E}[Z]$.
+      <br>The term $\sum p_i v_i^2$ corresponds to the second moment: $\mathbb{E}[Z^2]$.
+      <br>The quadratic form of the Hessian is:
+      $$ v^\top \nabla^2 f(x) v = \mathbb{E}[Z^2] - (\mathbb{E}[Z])^2 = \mathrm{Var}(Z) $$
+      Since variance is always non-negative ($\mathrm{Var}(Z) \ge 0$), the Hessian is positive semidefinite.
+      <br><b>Intuition:</b> The curvature of the Log-Sum-Exp function in direction $v$ is exactly the variance of the softmax distribution projected onto $v$. When the probabilities are uniform ($p_i \approx 1/n$), the variance is high (high curvature). When the probabilities concentrate on one index ($p_k \approx 1$), the variance approaches zero (flat), matching the behavior of the "hard" max function.
+    </div>
   </div>
 </div>
 
@@ -1146,29 +1117,35 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Check Log-Concavity.</strong>
-    Consider $\log G(x)$.
-    $$ \log \left( \prod x_i^{1/n} \right) = \frac{1}{n} \sum_{i=1}^n \log x_i $$
-    The function $\log x_i$ is concave. The sum of concave functions is concave.
-    Thus $\log G(x)$ is a concave function.
-    This means $G(x)$ is <b>log-concave</b>.</div>
-    <div class="proof-step"><strong>Step 2: Homogeneity.</strong>
-    $G(\alpha x) = (\prod (\alpha x_i))^{1/n} = (\alpha^n \prod x_i)^{1/n} = \alpha G(x)$.
-    $G$ is homogeneous of degree 1.</div>
-    <div class="proof-step"><strong>Step 3: Theorem.</strong>
-    We show that a function $G$ that is log-concave and homogeneous of degree 1 is concave.
-    We rely on the property of <strong>superadditivity</strong>: $G(x+y) \ge G(x) + G(y)$, which implies concavity for homogeneous functions.
-    <br><b>Proof of Superadditivity:</b>
-    Let $\alpha = G(x)$ and $\beta = G(y)$. If $\alpha=0$ or $\beta=0$, the result is trivial. Assume $\alpha, \beta > 0$.
-    Define the mixing weight $\lambda = \frac{\alpha}{\alpha+\beta}$. Then $1-\lambda = \frac{\beta}{\alpha+\beta}$.
-    Consider the point $z$ formed by combining normalized versions of $x$ and $y$:
-    $$ z = \frac{x+y}{\alpha+\beta} = \frac{\alpha}{\alpha+\beta} \frac{x}{\alpha} + \frac{\beta}{\alpha+\beta} \frac{y}{\beta} = \lambda \frac{x}{\alpha} + (1-\lambda) \frac{y}{\beta} $$
-    By log-concavity, $G(z) \ge G(x/\alpha)^\lambda G(y/\beta)^{1-\lambda}$.
-    Using 1-homogeneity, $G(x/\alpha) = G(x)/\alpha = 1$ and $G(y/\beta) = 1$.
-    Thus $G(z) \ge 1^\lambda 1^{1-\lambda} = 1$.
-    Finally, using homogeneity on $G(x+y)$:
-    $$ G(x+y) = G((\alpha+\beta)z) = (\alpha+\beta)G(z) \ge \alpha+\beta = G(x) + G(y) $$
-    Superadditivity plus homogeneity implies concavity: $G(\theta x + (1-\theta)y) \ge G(\theta x) + G((1-\theta)y) = \theta G(x) + (1-\theta)G(y)$.</div>
+    <div class="proof-step">
+      <strong>Step 1: Check Log-Concavity.</strong>
+      Consider $\log G(x)$.
+      $$ \log \left( \prod x_i^{1/n} \right) = \frac{1}{n} \sum_{i=1}^n \log x_i $$
+      The function $\log x_i$ is concave. The sum of concave functions is concave.
+      Thus $\log G(x)$ is a concave function.
+      This means $G(x)$ is <b>log-concave</b>.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Homogeneity.</strong>
+      $G(\alpha x) = (\prod (\alpha x_i))^{1/n} = (\alpha^n \prod x_i)^{1/n} = \alpha G(x)$.
+      $G$ is homogeneous of degree 1.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Theorem.</strong>
+      We show that a function $G$ that is log-concave and homogeneous of degree 1 is concave.
+      We rely on the property of <strong>superadditivity</strong>: $G(x+y) \ge G(x) + G(y)$, which implies concavity for homogeneous functions.
+      <br><b>Proof of Superadditivity:</b>
+      Let $\alpha = G(x)$ and $\beta = G(y)$. If $\alpha=0$ or $\beta=0$, the result is trivial. Assume $\alpha, \beta > 0$.
+      Define the mixing weight $\lambda = \frac{\alpha}{\alpha+\beta}$. Then $1-\lambda = \frac{\beta}{\alpha+\beta}$.
+      Consider the point $z$ formed by combining normalized versions of $x$ and $y$:
+      $$ z = \frac{x+y}{\alpha+\beta} = \frac{\alpha}{\alpha+\beta} \frac{x}{\alpha} + \frac{\beta}{\alpha+\beta} \frac{y}{\beta} = \lambda \frac{x}{\alpha} + (1-\lambda) \frac{y}{\beta} $$
+      By log-concavity, $G(z) \ge G(x/\alpha)^\lambda G(y/\beta)^{1-\lambda}$.
+      Using 1-homogeneity, $G(x/\alpha) = G(x)/\alpha = 1$ and $G(y/\beta) = 1$.
+      Thus $G(z) \ge 1^\lambda 1^{1-\lambda} = 1$.
+      Finally, using homogeneity on $G(x+y)$:
+      $$ G(x+y) = G((\alpha+\beta)z) = (\alpha+\beta)G(z) \ge \alpha+\beta = G(x) + G(y) $$
+      Superadditivity plus homogeneity implies concavity: $G(\theta x + (1-\theta)y) \ge G(\theta x) + G((1-\theta)y) = \theta G(x) + (1-\theta)G(y)$.
+    </div>
   </div>
 </div>
 
@@ -1184,21 +1161,29 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Rewrite condition.</strong>
-    $G(x) - \alpha A(x) \ge 0$.
-    Let $h(x) = G(x) - \alpha A(x)$.</div>
-    <div class="proof-step"><strong>Step 2: Check Concavity.</strong>
-    $G(x)$ is concave (from P6.4).
-    $A(x)$ is linear, so $-A(x)$ is concave.
-    Since $\alpha \ge 0$, $-\alpha A(x)$ is concave.
-    Thus $h(x)$ is a sum of concave functions, so $h$ is concave.</div>
-    <div class="proof-step"><strong>Step 3: Superlevel Set.</strong>
-    The set $K = \{x \mid h(x) \ge 0\}$ is the 0-superlevel set of a concave function.
-    Superlevel sets of concave functions are convex sets.</div>
-    <div class="proof-step"><strong>Step 4: Cone Property.</strong>
-    $G(kx) = kG(x)$ and $A(kx) = kA(x)$ for $k \ge 0$.
-    $G(kx) \ge \alpha A(kx) \iff kG(x) \ge k\alpha A(x) \iff G(x) \ge \alpha A(x)$ (for $k>0$).
-    Thus $K$ is a cone.</div>
+    <div class="proof-step">
+      <strong>Step 1: Rewrite condition.</strong>
+      $G(x) - \alpha A(x) \ge 0$.
+      Let $h(x) = G(x) - \alpha A(x)$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Check Concavity.</strong>
+      $G(x)$ is concave (from P6.4).
+      $A(x)$ is linear, so $-A(x)$ is concave.
+      Since $\alpha \ge 0$, $-\alpha A(x)$ is concave.
+      Thus $h(x)$ is a sum of concave functions, so $h$ is concave.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Superlevel Set.</strong>
+      The set $K = \{x \mid h(x) \ge 0\}$ is the 0-superlevel set of a concave function.
+      Superlevel sets of concave functions are convex sets.
+    </div>
+    <div class="proof-step">
+      <strong>Step 4: Cone Property.</strong>
+      $G(kx) = kG(x)$ and $A(kx) = kA(x)$ for $k \ge 0$.
+      $G(kx) \ge \alpha A(kx) \iff kG(x) \ge k\alpha A(x) \iff G(x) \ge \alpha A(x)$ (for $k>0$).
+      Thus $K$ is a cone.
+    </div>
   </div>
 </div>
 
@@ -1214,17 +1199,23 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Epigraph Definition.</strong>
-    $(x, Y, t) \in \text{epi } f \iff t \ge x^\top Y^{-1} x$ and $Y \succ 0$.</div>
-    <div class="proof-step"><strong>Step 2: Schur Complement.</strong>
-    The inequality $t - x^\top Y^{-1} x \ge 0$ is the Schur complement condition for the block matrix:
-    $$ M = \begin{bmatrix} Y & x \\ x^\top & t \end{bmatrix} \succeq 0 $$
-    (Assuming $Y \succ 0$. If $Y \succeq 0$ singular, we need $x \in \text{range}(Y)$ etc, but usually defined on open domain).</div>
-    <div class="proof-step"><strong>Step 3: Convexity of LMI.</strong>
-    The set of matrices $\mathcal{S}_+^k$ is a convex cone (PSD cone).
-    The map $(x, Y, t) \to M(x, Y, t)$ is linear.
-    The inverse image of a convex set under a linear map is convex.
-    Thus $\text{epi } f = \{(x, Y, t) \mid M(x, Y, t) \succeq 0\}$ is convex.</div>
+    <div class="proof-step">
+      <strong>Step 1: Epigraph Definition.</strong>
+      $(x, Y, t) \in \text{epi } f \iff t \ge x^\top Y^{-1} x$ and $Y \succ 0$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Schur Complement.</strong>
+      The inequality $t - x^\top Y^{-1} x \ge 0$ is the Schur complement condition for the block matrix:
+      $$ M = \begin{bmatrix} Y & x \\ x^\top & t \end{bmatrix} \succeq 0 $$
+      (Assuming $Y \succ 0$. If $Y \succeq 0$ singular, we need $x \in \text{range}(Y)$ etc, but usually defined on open domain).
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Convexity of LMI.</strong>
+      The set of matrices $\mathcal{S}_+^k$ is a convex cone (PSD cone).
+      The map $(x, Y, t) \to M(x, Y, t)$ is linear.
+      The inverse image of a convex set under a linear map is convex.
+      Thus $\text{epi } f = \{(x, Y, t) \mid M(x, Y, t) \succeq 0\}$ is convex.
+    </div>
   </div>
 </div>
 
@@ -1240,19 +1231,23 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Part 1: Fenchel's Inequality.</strong>
-    We need $f(x) + f^*(y) \ge x^\top y$.
-    We found $f^*(y) = \frac{1}{2}y^\top Q^{-1} y$.
-    LHS - RHS = $\frac{1}{2}x^\top Q x + \frac{1}{2}y^\top Q^{-1} y - x^\top y$.
-    Let $u = Q^{1/2}x$ and $v = Q^{-1/2}y$. Then $x = Q^{-1/2}u, y = Q^{1/2}v$.
-    $x^\top y = u^\top v$.
-    Expression: $\frac{1}{2}u^\top u + \frac{1}{2}v^\top v - u^\top v = \frac{1}{2}\|u-v\|^2 \ge 0$.
-    Verified.</div>
-    <div class="proof-step"><strong>Part 2: Biconjugate.</strong>
-    $f^{**}(x) = (f^*)^*(x)$. Let $g(y) = f^*(y) = \frac{1}{2}y^\top P y$ with $P = Q^{-1}$.
-    The conjugate of a quadratic $\frac{1}{2}y^\top P y$ is $\frac{1}{2}x^\top P^{-1} x$.
-    $P^{-1} = (Q^{-1})^{-1} = Q$.
-    So $f^{**}(x) = \frac{1}{2}x^\top Q x = f(x)$. Verified.</div>
+    <div class="proof-step">
+      <strong>Part 1: Fenchel's Inequality.</strong>
+      We need $f(x) + f^*(y) \ge x^\top y$.
+      We found $f^*(y) = \frac{1}{2}y^\top Q^{-1} y$.
+      LHS - RHS = $\frac{1}{2}x^\top Q x + \frac{1}{2}y^\top Q^{-1} y - x^\top y$.
+      Let $u = Q^{1/2}x$ and $v = Q^{-1/2}y$. Then $x = Q^{-1/2}u, y = Q^{1/2}v$.
+      $x^\top y = u^\top v$.
+      Expression: $\frac{1}{2}u^\top u + \frac{1}{2}v^\top v - u^\top v = \frac{1}{2}\|u-v\|^2 \ge 0$.
+      Verified.
+    </div>
+    <div class="proof-step">
+      <strong>Part 2: Biconjugate.</strong>
+      $f^{**}(x) = (f^*)^*(x)$. Let $g(y) = f^*(y) = \frac{1}{2}y^\top P y$ with $P = Q^{-1}$.
+      The conjugate of a quadratic $\frac{1}{2}y^\top P y$ is $\frac{1}{2}x^\top P^{-1} x$.
+      $P^{-1} = (Q^{-1})^{-1} = Q$.
+      So $f^{**}(x) = \frac{1}{2}x^\top Q x = f(x)$. Verified.
+    </div>
   </div>
 </div>
 
@@ -1268,17 +1263,23 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Square the condition.</strong>
-    $\|x-a\|^2 \le \theta^2 \|x-b\|^2$.
-    $(x-a)^\top (x-a) \le \theta^2 (x-b)^\top (x-b)$.
-    $x^\top x - 2a^\top x + a^\top a \le \theta^2 (x^\top x - 2b^\top x + b^\top b)$.</div>
-    <div class="proof-step"><strong>Step 2: Group terms.</strong>
-    $(1 - \theta^2) x^\top x - 2(a - \theta^2 b)^\top x + (\|a\|^2 - \theta^2 \|b\|^2) \le 0$.</div>
-    <div class="proof-step"><strong>Step 3: Analyze coefficient.</strong>
-    Let $q(x)$ be this quadratic expression. The quadratic term is $(1-\theta^2)\|x\|^2$.
-    If $\theta \le 1$, then $1-\theta^2 \ge 0$.
-    The sublevel set of a convex quadratic ($P \succeq 0$) is convex (an ellipsoid or halfspace).
-    Thus $S_\theta$ is convex. (If $\theta > 1$, it's the complement of an ellipsoid, which is non-convex).</div>
+    <div class="proof-step">
+      <strong>Step 1: Square the condition.</strong>
+      $\|x-a\|^2 \le \theta^2 \|x-b\|^2$.
+      $(x-a)^\top (x-a) \le \theta^2 (x-b)^\top (x-b)$.
+      $x^\top x - 2a^\top x + a^\top a \le \theta^2 (x^\top x - 2b^\top x + b^\top b)$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 2: Group terms.</strong>
+      $(1 - \theta^2) x^\top x - 2(a - \theta^2 b)^\top x + (\|a\|^2 - \theta^2 \|b\|^2) \le 0$.
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Analyze coefficient.</strong>
+      Let $q(x)$ be this quadratic expression. The quadratic term is $(1-\theta^2)\|x\|^2$.
+      If $\theta \le 1$, then $1-\theta^2 \ge 0$.
+      The sublevel set of a convex quadratic ($P \succeq 0$) is convex (an ellipsoid or halfspace).
+      Thus $S_\theta$ is convex. (If $\theta > 1$, it's the complement of an ellipsoid, which is non-convex).
+    </div>
   </div>
 </div>
 
@@ -1294,26 +1295,24 @@
   </div>
   <div class="solution-box">
     <h4>Solution</h4>
-    <div class="proof-step"><strong>Step 1: Write as Convolution.</strong>
-    The condition $x+W \in C$ is equivalent to $W \in C-x$. The probability is:
-    $$ f(x) = \int_{C-x} p(w) dw = \int_{\mathbb{R}^n} I_C(u) p(u-x) du $$
-    where we used the substitution $u = w+x$. This integral is exactly the convolution of the indicator function $I_C(x)$ and the reflected density $\tilde{p}(x) = p(-x)$.</div>
-    <div class="proof-step"><strong>Step 2: Apply Prékopa-Leindler.</strong>
-    The theorem states that the convolution of two log-concave functions is log-concave. We check the components:
-    <ul>
-        <li>$p(x)$ is log-concave (given), so $p(-x)$ is also log-concave.</li>
-        <li>$I_C(x)$ is the indicator function of a convex set (1 on C, 0 else), which is log-concave.</li>
-    </ul>
+    <div class="proof-step">
+      <strong>Step 1: Write as Convolution.</strong>
+      The condition $x+W \in C$ is equivalent to $W \in C-x$. The probability is:
+      $$ f(x) = \int_{C-x} p(w) dw = \int_{\mathbb{R}^n} I_C(u) p(u-x) du $$
+      where we used the substitution $u = w+x$. This integral is exactly the convolution of the indicator function $I_C(x)$ (which is 1 on $C$, 0 else) and the reflected density $\tilde{p}(x) = p(-x)$.
     </div>
-    <div class="proof-step"><strong>Step 3: Conclusion.</strong>
-    Since $f$ is the convolution of two log-concave functions, $f$ is log-concave.</div>
-    $I_C(x)$ is the indicator function of a convex set (1 on C, 0 else).
-    Is it log-concave? $\log I_C(x)$ is 0 on C, $-\infty$ else.
-    Since $C$ is convex, this is a concave function (extended value).
-    So $I_C$ is log-concave.</div>
-    <div class="proof-step"><strong>Step 4: Conclusion.</strong>
-    Since $f$ is the convolution of two log-concave functions, $f$ is log-concave.
-    (Note: The integral is essentially measuring the measure of the set $C$ shifted by $-x$. Prekopa-Leindler directly applies to marginals of log-concave functions).</div>
+    <div class="proof-step">
+      <strong>Step 2: Apply Prékopa-Leindler.</strong>
+      The theorem states that the convolution of two log-concave functions is log-concave. We check the components:
+      <ul>
+          <li>$p(x)$ is log-concave (given), so $p(-x)$ is also log-concave.</li>
+          <li>$I_C(x)$ is the indicator function of a convex set. $\log I_C(x)$ is 0 on $C$, $-\infty$ else. Since $C$ is convex, this is a concave function (extended value). So $I_C$ is log-concave.</li>
+      </ul>
+    </div>
+    <div class="proof-step">
+      <strong>Step 3: Conclusion.</strong>
+      Since $f$ is the convolution of two log-concave functions, $f$ is log-concave.
+    </div>
   </div>
 </div>
 
@@ -1334,9 +1333,14 @@
       $$ \log f(x) = -\frac{n}{2}\log(2\pi) - \frac{1}{2}\log(\det \Sigma) - \frac{1}{2}(x-\mu)^\top \Sigma^{-1} (x-\mu) $$
     </div>
     <div class="proof-step">
-      The first two terms are constants. The third term is a quadratic form.
-      Let $g(x) = \log f(x)$. The gradient is $\nabla g(x) = -\Sigma^{-1}(x-\mu)$.
-      The Hessian is $\nabla^2 g(x) = -\Sigma^{-1}$.
+      The first two terms are constants. The third term is a quadratic form $-\frac{1}{2}x^\top \Sigma^{-1} x + \text{linear term}$.
+      Let $g(x) = \log f(x)$.
+      <br><b>Gradient:</b>
+      We use the identity $\nabla(x^\top A x) = (A+A^\top)x$. Since $\Sigma^{-1}$ is symmetric:
+      $$ \nabla \left( -\frac{1}{2}(x-\mu)^\top \Sigma^{-1} (x-\mu) \right) = -\Sigma^{-1}(x-\mu) $$
+      So $\nabla g(x) = -\Sigma^{-1}(x-\mu)$.
+      <br><b>Hessian:</b>
+      $$ \nabla^2 g(x) = \nabla (-\Sigma^{-1}x + \Sigma^{-1}\mu) = -\Sigma^{-1} $$
     </div>
     <div class="proof-step">
       Since $\Sigma \succ 0$, its inverse $\Sigma^{-1} \succ 0$, so $-\Sigma^{-1} \prec 0$ (negative definite).
@@ -1371,7 +1375,7 @@
     </div>
     <div class="proof-step">
       <strong>Conclusion:</strong>
-      This matches the result from Example 1.4(a). The Legendre transform provides a mechanical way to compute conjugates for smooth strictly convex functions.
+      This matches the result from Example 6.8. The Legendre transform provides a mechanical way to compute conjugates for smooth strictly convex functions.
     </div>
   </div>
 </div>
@@ -1500,7 +1504,7 @@
   <div class="solution-box">
     <h4>Solution</h4>
     <div class="proof-step">
-      See Example 1.4(e) for the derivation. The key steps are:
+      See Example 6.18 for the derivation. The key steps are:
       1. Gradient condition $y = \nabla f(x)$ implies $y$ is a probability vector.
       2. If $y$ is not a probability vector, the supremum is infinite.
       3. Substituting $x$ back gives the negative entropy term.
@@ -2041,13 +2045,116 @@
 
 </section>
 
+<!-- SECTION 10: APPENDIX -->
+<section class="section-card" id="section-appendix">
+  <h2>Appendix: Detailed Proofs</h2>
+
+  <h3>A.1 Subgradient Optimality Condition</h3>
+  <div class="proof-box">
+    <h4>Proof: $0 \in \partial f(x^*) \iff$ Global Minimum</h4>
+    <div class="proof-step">
+      <strong>($\Rightarrow$)</strong> Assume $0 \in \partial f(x^*)$. By definition of subgradient:
+      $$ f(y) \ge f(x^*) + 0^\top (y - x^*) = f(x^*) \quad \forall y $$
+      Thus $x^*$ is a global minimizer.
+    </div>
+    <div class="proof-step">
+      <strong>($\Leftarrow$)</strong> Assume $x^*$ is a global minimizer. Then $f(y) \ge f(x^*)$ for all $y$.
+      This can be written as $f(y) \ge f(x^*) + 0^\top (y - x^*)$.
+      Comparing this to the subgradient inequality, we see that $g=0$ is a valid subgradient.
+    </div>
+  </div>
+
+  <h3>A.2 Convexity of the Conjugate</h3>
+  <div class="proof-box">
+    <h4>Proof: $f^*$ is always convex</h4>
+    <p>We show that $f^*$ is the pointwise supremum of a family of convex (affine) functions.</p>
+    <div class="proof-step">
+      Fix $x$. Define $\phi_x(y) = x^\top y - f(x)$. This is an affine function of $y$, and thus convex.
+    </div>
+    <div class="proof-step">
+      The conjugate is defined as $f^*(y) = \sup_x \phi_x(y)$.
+    </div>
+    <div class="proof-step">
+      The pointwise supremum of any collection of convex functions is convex.
+      Explicitly, for $\theta \in [0,1]$:
+      $$ f^*(\theta y_1 + (1-\theta)y_2) = \sup_x \phi_x(\theta y_1 + (1-\theta)y_2) $$
+      $$ = \sup_x (\theta \phi_x(y_1) + (1-\theta)\phi_x(y_2)) \le \theta \sup_x \phi_x(y_1) + (1-\theta)\sup_x \phi_x(y_2) $$
+      $$ = \theta f^*(y_1) + (1-\theta)f^*(y_2) $$
+    </div>
+  </div>
+
+  <h3>A.3 Derivation of Log-Sum-Exp Conjugate</h3>
+  <div class="proof-box">
+    <h4>Detailed Derivation</h4>
+    <p>Let $f(x) = \log(\sum e^{x_i})$. We solve the optimization problem defining $f^*(y) = \sup_x (y^\top x - f(x))$.</p>
+    <div class="proof-step">
+        <strong>Step 1: Optimality Condition.</strong>
+        Differentiating with respect to $x$:
+        $$ y - \nabla f(x) = 0 \implies y_i = \frac{e^{x_i}}{\sum_k e^{x_k}} $$
+        This implies two things:
+        1. $y_i > 0$ for all $i$.
+        2. $\sum y_i = \sum \frac{e^{x_i}}{\sum e^{x_k}} = 1$.
+        If $y$ is not in the probability simplex $\Delta$, the supremum is $\infty$ (unbounded).
+    </div>
+    <div class="proof-step">
+        <strong>Step 2: Solving for $x$.</strong>
+        We have $y_i = e^{x_i}/(\sum e^{x_k})$. Taking logs: $\log y_i = x_i - \log(\sum e^{x_k})$.
+        Let $C = \log(\sum e^{x_k})$. Then $x_i = \log y_i + C$.
+        Note that $f(x)$ is shift-invariant ($f(x+c\mathbf{1}) = f(x)+c$), so the specific value of $C$ cancels out in the objective $y^\top x - f(x)$ as long as $\sum y_i = 1$.
+    </div>
+    <div class="proof-step">
+        <strong>Step 3: Substitute back.</strong>
+        $$ y^\top x - f(x) = \sum y_i (\log y_i + C) - \log(\sum e^{\log y_i + C}) $$
+        $$ = \sum y_i \log y_i + C \sum y_i - \log(e^C \sum y_i) $$
+        Since $\sum y_i = 1$:
+        $$ = \sum y_i \log y_i + C - (C + \log(1)) = \sum y_i \log y_i $$
+    </div>
+    <div class="proof-step">
+        <strong>Conclusion:</strong>
+        $f^*(y) = \sum y_i \log y_i$ (negative entropy) if $y \in \Delta$, and $\infty$ otherwise.
+    </div>
+  </div>
+
+  <h3>A.4 Log-Concavity Gradient Condition</h3>
+  <div class="proof-box">
+    <h4>Proof: $f(y) \le f(x) \exp\left(\frac{\nabla f(x)^\top(y-x)}{f(x)}\right)$</h4>
+    <div class="proof-step">
+        <strong>Step 1: Log-Concavity Definition.</strong>
+        $f$ is log-concave $\iff h(x) = \log f(x)$ is concave.
+        Differentiable concavity condition: $h(y) \le h(x) + \nabla h(x)^\top (y-x)$.
+    </div>
+    <div class="proof-step">
+        <strong>Step 2: Chain Rule.</strong>
+        $\nabla h(x) = \nabla (\log f(x)) = \frac{\nabla f(x)}{f(x)}$.
+    </div>
+    <div class="proof-step">
+        <strong>Step 3: Substitute and Exponentiate.</strong>
+        $$ \log f(y) \le \log f(x) + \frac{\nabla f(x)^\top (y-x)}{f(x)} $$
+        Exponentiating both sides (since $e^z$ is increasing):
+        $$ f(y) \le f(x) \exp\left( \frac{\nabla f(x)^\top (y-x)}{f(x)} \right) $$
+    </div>
+  </div>
+</section>
+
     <section class="section-card" id="section-8">
-      <h2>8. Recap &amp; What's Next</h2>
-      <div class="recap-box">
-        <ul style="margin: 0 0 0 20px;">
-          <li><b>Conjugates:</b> $f^*(y)=\sup_x (y^\top x - f(x))$ packages all supporting hyperplanes of $f$ into a single convex function.</li>
-          <li><b>Quasiconvexity:</b> sublevel sets are convex even when the function is not; fractional and max-type objectives often land here.</li>
-          <li><b>Log-concavity/log-convexity:</b> turns multiplicative structure into additive structure via $\log$, which is why it appears in probability and geometry.</li>
+      <h2>8. Readings &amp; Resources</h2>
+      <div class="citation-box">
+        <h3>Primary Textbook</h3>
+        <ul>
+          <li><b>Boyd & Vandenberghe</b>, <i>Convex Optimization</i>: Chapter 3.
+            <ul>
+              <li>§3.3: The convex conjugate</li>
+              <li>§3.4: Quasiconvex functions</li>
+              <li>§3.5: Log-concave and log-convex functions</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div class="citation-box">
+        <h3>Additional Resources</h3>
+        <ul>
+          <li><b>Rockafellar</b>, <i>Convex Analysis</i>: Section 12 (Conjugates), Section 26 (Closed convex functions).</li>
+          <li><b>Bertsekas</b>, <i>Convex Optimization Theory</i>: Chapter 1 (Basic Convexity).</li>
         </ul>
       </div>
       <div class="interpretation-box">
@@ -2064,6 +2171,8 @@
   </main></div>
 
   <script src="../../static/js/math-renderer.js"></script>
+  <script src="../../static/js/theme-switcher.js"></script>
+  <script src="../../static/js/resizable.js"></script>
   <script src="../../static/js/ui.js"></script>
   <script src="../../static/js/toc.js"></script>
   <script>

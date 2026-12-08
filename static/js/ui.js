@@ -8,21 +8,6 @@
  * - Theme Switching (via theme-switcher.js)
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Initialize Dock First
-    initControlDock();
-
-    // 2. Initialize Components
-    initCollapsibleEnvironments();
-    initHierarchicalSections();
-    initPageSettings();
-    initHeaderFontSize();
-    initSidebarToggle();
-    initBackToTop();
-
-    if (typeof feather !== 'undefined') feather.replace();
-});
-
 /* =========================================
    0. CONTROL DOCK (New Centralized Toolbar)
    ========================================= */
@@ -62,7 +47,28 @@ class ControlDock {
 
 function initControlDock() {
     window.controlDock = new ControlDock();
+    // Dispatch event for other scripts
+    window.dispatchEvent(new Event('convex-dock-ready'));
 }
+
+// Immediate initialization if possible, else on DOMContentLoaded
+if (document.body) {
+    initControlDock();
+} else {
+    document.addEventListener('DOMContentLoaded', initControlDock);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 2. Initialize Components
+    initCollapsibleEnvironments();
+    initHierarchicalSections();
+    initPageSettings();
+    initSidebarToggle();
+    initBackToTop();
+    initResizableSidebar();
+
+    if (typeof feather !== 'undefined') feather.replace();
+});
 
 
 /* =========================================
@@ -78,7 +84,9 @@ function initCollapsibleEnvironments() {
         { selector: '.example', defaultCollapsed: false, label: 'Example' },
         { selector: '.example-box', defaultCollapsed: false, label: 'Example' },
         { selector: '.intuition-box', defaultCollapsed: false, label: 'Intuition' },
-        { selector: '.interpretation-box', defaultCollapsed: false, label: 'Interpretation' }
+        { selector: '.interpretation-box', defaultCollapsed: false, label: 'Interpretation' },
+        { selector: '.insight', defaultCollapsed: false, label: 'Insight' },
+        { selector: '.definition-box', defaultCollapsed: false, label: 'Definition' }
     ];
 
     collapsibleSelectors.forEach(config => {
@@ -94,8 +102,6 @@ function makeCollapsible(box, defaultCollapsed, label) {
     // Wrap content
     const contentWrapper = document.createElement('div');
     contentWrapper.className = 'env-collapsible-content';
-    // Initially explicit height handling often helps smooth transitions,
-    // but CSS typically handles max-height: 0 vs scrollHeight.
     
     while (box.firstChild) {
         contentWrapper.appendChild(box.firstChild);
@@ -105,17 +111,15 @@ function makeCollapsible(box, defaultCollapsed, label) {
     // Toggle Button
     const btn = document.createElement('button');
     btn.className = 'env-toggle-btn';
-    // Use feather icons if available, else text fallback
     btn.innerHTML = defaultCollapsed ? '<i data-feather="chevron-down"></i>' : '<i data-feather="chevron-up"></i>';
     btn.setAttribute('aria-label', 'Toggle ' + label);
     btn.setAttribute('title', 'Toggle ' + label);
-    // Style adjustments for the button are in CSS (absolute top-right)
 
     box.appendChild(btn);
 
     if (defaultCollapsed) {
         box.classList.add('env-collapsed');
-        contentWrapper.style.display = 'none'; // Hard hide initially to prevent layout jumps
+        contentWrapper.style.display = 'none';
     } else {
         contentWrapper.style.display = 'block';
     }
@@ -124,7 +128,6 @@ function makeCollapsible(box, defaultCollapsed, label) {
         e.stopPropagation();
         const isCollapsed = box.classList.toggle('env-collapsed');
         
-        // Handling display for animation
         if (isCollapsed) {
             contentWrapper.style.display = 'none';
             btn.innerHTML = '<i data-feather="chevron-down"></i>';
@@ -142,7 +145,6 @@ function makeCollapsible(box, defaultCollapsed, label) {
    2. HIERARCHICAL SECTIONS
    ========================================= */
 function initHierarchicalSections() {
-    // Process Level 1: Sections (.section-card with h2)
     const cards = document.querySelectorAll('.section-card');
 
     cards.forEach(card => {
@@ -170,7 +172,6 @@ function initHierarchicalSections() {
         h2.classList.add('section-toggle');
         
         const originalText = h2.innerHTML;
-        // Check if icon already exists to avoid duplication on re-run
         if (!h2.querySelector('.toggle-icon')) {
             h2.innerHTML = `<span class="toggle-icon" style="margin-right:8px; display:inline-block;"><i data-feather="chevron-down"></i></span><span class="header-text">${originalText}</span>`;
         }
@@ -211,13 +212,11 @@ function groupSubsections(container) {
 
     children.forEach(child => {
         if (child.nodeType === 1 && child.tagName === 'H3') {
-            // New Subsection Found
             const h3 = child;
 
             currentSubsection = document.createElement('div');
             currentSubsection.className = 'hierarchical-section hierarchical-subsection';
 
-            // Setup H3 Toggle
             h3.style.cursor = 'pointer';
             const originalText = h3.innerHTML;
             h3.innerHTML = `<span class="toggle-icon" style="margin-right:8px; display:inline-block;"><i data-feather="chevron-down"></i></span>${originalText}`;
@@ -247,82 +246,165 @@ function groupSubsections(container) {
             fragment.appendChild(currentSubsection);
 
         } else {
-            // Content node
             if (currentContent) {
                 currentContent.appendChild(child);
             } else {
-                // Orphan content before first H3
                 fragment.appendChild(child);
             }
         }
     });
 
-    // Replace container content
     container.innerHTML = '';
     container.appendChild(fragment);
 }
 
 
 /* =========================================
-   3. PAGE SETTINGS (Font Size, Global Toggles)
+   3. PAGE SETTINGS (Fixed & Reconstructed)
    ========================================= */
-function initHeaderFontSize() {
-    // Deprecated in new design - font size control moved to settings panel
-    // Keeping function structure if called, but implementation merged into initPageSettings
-}
-
 function initPageSettings() {
     if (document.getElementById('page-settings-panel')) return;
 
-    // 2. Create Panel
+    // Create Panel
     const panel = document.createElement('div');
     panel.id = 'page-settings-panel';
-    panel.className = 'section-card'; // Reusing card style for consistent look
-    panel.style.position = 'fixed';
-    panel.style.bottom = '80px';
-    panel.style.left = '20px';
-    panel.style.width = '300px';
-    panel.style.zIndex = '1032';
-    panel.style.display = 'none';
-    panel.style.padding = 'var(--space-4)';
-    panel.style.margin = '0';
+    panel.className = 'section-card';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Page Settings');
+    Object.assign(panel.style, {
+        position: 'fixed',
+        bottom: '80px',
+        left: '20px',
+        width: '320px',
+        maxHeight: '80vh',
+        overflowY: 'auto',
+        zIndex: '1032',
+        display: 'none',
+        padding: 'var(--space-4)',
+        margin: '0'
+    });
 
-    panel.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-4); border-bottom:1px solid var(--border-subtle); padding-bottom:var(--space-2);">
-            <h4 style="margin:0; font-size:var(--text-base);">Settings</h4>
-            <button class="btn btn-ghost btn-xs" id="close-settings"><i data-feather="x"></i></button>
+    // --- Header Section ---
+    const header = document.createElement('div');
+    header.style.cssText = "display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-4); border-bottom:1px solid var(--border-subtle); padding-bottom:var(--space-2);";
+    header.innerHTML = `
+        <h4 style="margin:0; font-size:var(--text-base);">Settings</h4>
+        <button class="btn btn-ghost btn-xs" id="close-settings" aria-label="Close Settings"><i data-feather="x"></i></button>
+    `;
+    panel.appendChild(header);
+
+    // --- Layout & View Section ---
+    const viewSec = document.createElement('div');
+    viewSec.className = 'control-group';
+    viewSec.style.marginBottom = 'var(--space-4)';
+    viewSec.innerHTML = `
+        <label>Layout & View</label>
+        <button class="btn btn-secondary btn-sm" id="toggle-focus-mode" style="width: 100%; margin-bottom: 8px;"><i data-feather="eye"></i> Focus Mode</button>
+        <button class="btn btn-secondary btn-sm" id="toggle-fullscreen" style="width: 100%;"><i data-feather="maximize"></i> Full Screen</button>
+    `;
+    panel.appendChild(viewSec);
+
+    // --- Content Width Section ---
+    const widthSec = document.createElement('div');
+    widthSec.className = 'control-group';
+    widthSec.style.marginBottom = 'var(--space-4)';
+    widthSec.innerHTML = `
+        <label>Content Width</label>
+        <div style="display:flex; gap:8px; margin-bottom: 8px;">
+            <button class="btn btn-secondary btn-sm" id="width-std" style="flex:1;">Standard</button>
+            <button class="btn btn-secondary btn-sm" id="width-wide" style="flex:1;">Wide</button>
         </div>
+        <div style="display:flex; justify-content:space-between; width:100%; margin-bottom:4px;">
+            <span id="width-val" style="font-size:var(--text-xs); color:var(--text-tertiary);">1200px</span>
+        </div>
+        <input type="range" id="layout-width" min="800" max="2000" step="50" value="1200" aria-label="Custom Width" style="width:100%">
+    `;
+    panel.appendChild(widthSec);
 
-        <div class="control-group" style="margin-bottom: var(--space-4);">
-            <label>Font Size</label>
-            <div style="display:flex; gap:8px;">
-                <button class="btn btn-secondary btn-sm" id="font-dec" style="flex:1;"><i data-feather="minus"></i></button>
-                <button class="btn btn-ghost btn-sm" id="font-reset" style="flex:1;">Reset</button>
-                <button class="btn btn-secondary btn-sm" id="font-inc" style="flex:1;"><i data-feather="plus"></i></button>
+    // --- Typography Section ---
+    const typoSec = document.createElement('div');
+    typoSec.className = 'control-group';
+    typoSec.style.marginBottom = 'var(--space-4)';
+    typoSec.innerHTML = `
+        <label>Typography</label>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.8em; color:var(--text-tertiary);">Font Size</span>
+            <div style="display:flex; gap:4px;">
+                <button class="btn btn-secondary btn-sm" id="font-dec" aria-label="Decrease Font Size"><i data-feather="minus"></i></button>
+                <button class="btn btn-ghost btn-sm" id="font-reset" aria-label="Reset Font Size">Reset</button>
+                <button class="btn btn-secondary btn-sm" id="font-inc" aria-label="Increase Font Size"><i data-feather="plus"></i></button>
             </div>
         </div>
-
-        <div class="control-group" style="margin-bottom: var(--space-4);">
-            <label>View Mode</label>
-            <button class="btn btn-secondary btn-sm" id="toggle-fullscreen" style="width: 100%;"><i data-feather="maximize"></i> Full Screen</button>
-        </div>
-
-        <div class="control-group" style="margin-bottom: var(--space-4);">
-            <label>Content Expansion</label>
-            <div style="display:flex; gap:8px;">
-                <button class="btn btn-secondary btn-sm" id="sections-expand" style="flex:1;">Expand All</button>
-                <button class="btn btn-secondary btn-sm" id="sections-collapse" style="flex:1;">Collapse</button>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.8em; color:var(--text-tertiary);">Line Height</span>
+            <div style="display:flex; gap:4px;">
+                <button class="btn btn-secondary btn-sm" id="lh-tight">S</button>
+                <button class="btn btn-secondary btn-sm" id="lh-normal">M</button>
+                <button class="btn btn-secondary btn-sm" id="lh-relaxed">L</button>
             </div>
         </div>
     `;
+    panel.appendChild(typoSec);
 
-    // Resizable logic could be added here if needed, but fixed width is cleaner for settings
-    
+    // --- Content Visibility Section ---
+    const visSec = document.createElement('div');
+    visSec.className = 'control-group';
+    visSec.style.marginBottom = 'var(--space-4)';
+    visSec.innerHTML = `
+        <label>Content Visibility</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+             <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;">
+                <input type="checkbox" id="show-proofs" checked> Proofs
+             </label>
+             <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;">
+                <input type="checkbox" id="show-solutions" checked> Solutions
+             </label>
+             <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;">
+                <input type="checkbox" id="show-examples" checked> Examples
+             </label>
+             <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;">
+                <input type="checkbox" id="show-theorems" checked> Theorems
+             </label>
+        </div>
+    `;
+    panel.appendChild(visSec);
+
+    // --- Structure Section ---
+    const structSec = document.createElement('div');
+    structSec.className = 'control-group';
+    structSec.style.marginBottom = 'var(--space-4)';
+    structSec.innerHTML = `
+        <label>Structure</label>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button class="btn btn-secondary btn-sm" id="sections-expand" style="flex:1;">Expand All</button>
+            <button class="btn btn-secondary btn-sm" id="sections-collapse" style="flex:1;">Collapse</button>
+        </div>
+        <label style="font-size:0.8em; color:var(--text-tertiary);">Page Padding</label>
+        <input type="range" id="layout-padding" min="0" max="6" step="0.5" value="1.5" aria-label="Page Padding" style="width:100%">
+    `;
+    panel.appendChild(structSec);
+
+    // --- Global Toggles ---
+    const globalSec = document.createElement('div');
+    globalSec.className = 'control-group';
+    globalSec.innerHTML = `
+        <label>Global Elements</label>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span style="font-size:0.9em;">Header</span>
+            <input type="checkbox" id="toggle-header" checked>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span style="font-size:0.9em;">Sidebar</span>
+            <input type="checkbox" id="toggle-sidebar" checked>
+        </div>
+    `;
+    panel.appendChild(globalSec);
+
     document.body.appendChild(panel);
 
-    // 3. Event Listeners
+    // --- Event Logic ---
 
-    // 1. Add Dock Button
+    // Toggle Panel
     let triggerBtn;
     if (window.controlDock) {
         triggerBtn = window.controlDock.addButton(
@@ -330,108 +412,164 @@ function initPageSettings() {
             'settings',
             'Page Settings',
             () => {
-                if (panel.style.display === 'none') {
-                    panel.style.display = 'block';
-                    triggerBtn.classList.add('active');
-                } else {
+                if (panel.style.display === 'block') {
                     panel.style.display = 'none';
                     triggerBtn.classList.remove('active');
+                } else {
+                    panel.style.display = 'block';
+                    triggerBtn.classList.add('active');
                 }
             }
         );
-    } else {
-        // Fallback if no dock (Legacy Floating Button)
-        triggerBtn = document.createElement('button');
-        triggerBtn.className = 'btn btn-primary';
-        triggerBtn.style.position = 'fixed';
-        triggerBtn.style.bottom = '20px';
-        triggerBtn.style.left = '20px';
-        triggerBtn.style.zIndex = '1031';
-        triggerBtn.style.borderRadius = '50%';
-        triggerBtn.style.width = '48px';
-        triggerBtn.style.height = '48px';
-        triggerBtn.style.padding = '0';
-        triggerBtn.style.display = 'flex';
-        triggerBtn.style.alignItems = 'center';
-        triggerBtn.style.justifyContent = 'center';
-        triggerBtn.style.boxShadow = 'var(--shadow-lg)';
-        triggerBtn.title = 'Page Settings';
-        triggerBtn.innerHTML = '<i data-feather="settings"></i>';
-        document.body.appendChild(triggerBtn);
-
-        triggerBtn.addEventListener('click', () => {
-            if (panel.style.display === 'none') {
-                panel.style.display = 'block';
-                triggerBtn.classList.add('active');
-            } else {
-                panel.style.display = 'none';
-                triggerBtn.classList.remove('active');
-            }
-        });
     }
 
-    
     document.getElementById('close-settings').addEventListener('click', () => {
         panel.style.display = 'none';
         if (triggerBtn) triggerBtn.classList.remove('active');
     });
 
-    // Font Size Logic
+    // 1. Font Size
     const root = document.documentElement;
     const sizes = ['0.875rem', '0.9375rem', '1rem', '1.125rem', '1.25rem', '1.375rem', '1.5rem'];
-    const defaultIndex = 2; // 1rem
-    let currentIndex = defaultIndex;
+    let fontIndex = 2; // Default 1rem
 
-    // Load saved font size
-    const savedFont = localStorage.getItem('font-size-index');
-    if (savedFont !== null) {
-        currentIndex = parseInt(savedFont, 10);
-        root.style.setProperty('--text-base', sizes[currentIndex]);
+    const savedFontIndex = localStorage.getItem('font-size-index');
+    if (savedFontIndex !== null) {
+        fontIndex = parseInt(savedFontIndex, 10);
+        root.style.setProperty('--text-base', sizes[fontIndex]);
     }
 
     const updateFont = () => {
-        root.style.setProperty('--text-base', sizes[currentIndex]);
-        localStorage.setItem('font-size-index', currentIndex);
-        document.getElementById('font-reset').textContent = (currentIndex === defaultIndex) ? 'Reset' : sizes[currentIndex];
+        root.style.setProperty('--text-base', sizes[fontIndex]);
+        localStorage.setItem('font-size-index', fontIndex);
     };
 
     document.getElementById('font-dec').addEventListener('click', () => {
-        if (currentIndex > 0) {
-            currentIndex--;
-            updateFont();
-        }
+        if (fontIndex > 0) { fontIndex--; updateFont(); }
     });
-
     document.getElementById('font-inc').addEventListener('click', () => {
-        if (currentIndex < sizes.length - 1) {
-            currentIndex++;
-            updateFont();
-        }
+        if (fontIndex < sizes.length - 1) { fontIndex++; updateFont(); }
     });
-
     document.getElementById('font-reset').addEventListener('click', () => {
-        currentIndex = defaultIndex;
-        updateFont();
+        fontIndex = 2; updateFont();
     });
 
-    // Fullscreen toggle
-    const fsBtn = document.getElementById('toggle-fullscreen');
-    if (fsBtn) {
-        fsBtn.addEventListener('click', () => {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen();
-                fsBtn.innerHTML = '<i data-feather="minimize"></i> Exit Full Screen';
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                    fsBtn.innerHTML = '<i data-feather="maximize"></i> Full Screen';
-                }
-            }
-            if (typeof feather !== 'undefined') feather.replace();
-        });
-    }
+    // 2. Layout (Width & Padding)
+    const widthInput = document.getElementById('layout-width');
+    const widthVal = document.getElementById('width-val');
+    const paddingInput = document.getElementById('layout-padding');
 
-    // Global Toggles
+    const setWidth = (val) => {
+        root.style.setProperty('--container-width', val + 'px');
+        root.style.setProperty('--container-max-width', val + 'px');
+        root.style.setProperty('--lecture-max-width', (parseInt(val) + 400) + 'px');
+        widthVal.textContent = val + 'px';
+        widthInput.value = val;
+
+        // Toggle buttons state
+        document.getElementById('width-std').classList.toggle('active', val == 1200);
+        document.getElementById('width-wide').classList.toggle('active', val == 1600);
+
+        localStorage.setItem('layout-width', val);
+    };
+
+    const setPadding = (val) => {
+        root.style.setProperty('--page-padding', val + 'rem');
+        localStorage.setItem('layout-padding', val);
+    };
+
+    const savedWidth = localStorage.getItem('layout-width') || '1200';
+    setWidth(savedWidth);
+
+    const savedPadding = localStorage.getItem('layout-padding') || '1.5';
+    paddingInput.value = savedPadding;
+    setPadding(savedPadding);
+
+    widthInput.addEventListener('input', (e) => setWidth(e.target.value));
+    paddingInput.addEventListener('input', (e) => setPadding(e.target.value));
+
+    document.getElementById('width-std').onclick = () => setWidth(1200);
+    document.getElementById('width-wide').onclick = () => setWidth(1600);
+
+    // 3. Line Height
+    const setLineHeight = (val, btnId) => {
+        root.style.setProperty('--line-height', val);
+        ['lh-tight', 'lh-normal', 'lh-relaxed'].forEach(id => {
+            document.getElementById(id).classList.toggle('active', id === btnId);
+        });
+        localStorage.setItem('line-height-id', btnId);
+    };
+    const savedLH = localStorage.getItem('line-height-id') || 'lh-normal';
+    const lhMap = { 'lh-tight': '1.25', 'lh-normal': '1.6', 'lh-relaxed': '1.8' };
+    setLineHeight(lhMap[savedLH], savedLH);
+
+    document.getElementById('lh-tight').onclick = () => setLineHeight('1.25', 'lh-tight');
+    document.getElementById('lh-normal').onclick = () => setLineHeight('1.6', 'lh-normal');
+    document.getElementById('lh-relaxed').onclick = () => setLineHeight('1.8', 'lh-relaxed');
+
+    // 4. Focus Mode & Fullscreen
+    const focusBtn = document.getElementById('toggle-focus-mode');
+    focusBtn.onclick = () => {
+        document.body.classList.toggle('focus-mode');
+        const active = document.body.classList.contains('focus-mode');
+        focusBtn.classList.toggle('active', active);
+        focusBtn.innerHTML = active ? '<i data-feather="eye-off"></i> Exit Focus' : '<i data-feather="eye"></i> Focus Mode';
+        if (typeof feather !== 'undefined') feather.replace();
+    };
+
+    const fsBtn = document.getElementById('toggle-fullscreen');
+    fsBtn.onclick = () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen();
+            fsBtn.innerHTML = '<i data-feather="minimize"></i> Exit Full Screen';
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+                fsBtn.innerHTML = '<i data-feather="maximize"></i> Full Screen';
+            }
+        }
+        if (typeof feather !== 'undefined') feather.replace();
+    };
+
+    // 5. Visibility Toggles
+    const setupToggle = (id, className) => {
+        const checkbox = document.getElementById(id);
+        const toggle = () => {
+            if (checkbox.checked) document.body.classList.remove(className);
+            else document.body.classList.add(className);
+            localStorage.setItem(id, checkbox.checked);
+        };
+        const saved = localStorage.getItem(id);
+        if (saved !== null) {
+            checkbox.checked = saved === 'true';
+            toggle();
+        }
+        checkbox.onchange = toggle;
+    };
+
+    setupToggle('show-proofs', 'hide-proofs');
+    setupToggle('show-solutions', 'hide-solutions');
+    setupToggle('show-examples', 'hide-examples');
+    setupToggle('show-theorems', 'hide-theorems');
+
+    // 6. Global Elements
+    const toggleHeader = document.getElementById('toggle-header');
+    const toggleSidebar = document.getElementById('toggle-sidebar');
+
+    const setGlobalVis = (key, el, cssVar, displayVal) => {
+        const isVisible = localStorage.getItem(key) !== 'false';
+        el.checked = isVisible;
+        root.style.setProperty(cssVar, isVisible ? displayVal : 'none');
+        el.addEventListener('change', (e) => {
+            root.style.setProperty(cssVar, e.target.checked ? displayVal : 'none');
+            localStorage.setItem(key, e.target.checked);
+        });
+    };
+
+    setGlobalVis('show-header', toggleHeader, '--header-display', 'flex');
+    setGlobalVis('show-sidebar', toggleSidebar, '--sidebar-display', 'block');
+
+    // 7. Expand/Collapse All Sections
     const toggleSections = (expand) => {
         document.querySelectorAll('.hierarchical-section').forEach(sec => {
             const h = sec.querySelector('h2, h3');
@@ -471,55 +609,97 @@ function initPageSettings() {
 
     document.getElementById('sections-expand').addEventListener('click', () => toggleSections(true));
     document.getElementById('sections-collapse').addEventListener('click', () => toggleSections(false));
+
+    if (typeof feather !== 'undefined') feather.replace();
 }
 
 
 /* =========================================
-   4. SIDEBAR TOGGLE
+   4. SIDEBAR TOGGLE & RESIZING
    ========================================= */
 function initSidebarToggle() {
     const sidebar = document.querySelector('.sidebar');
     if (!sidebar) return;
 
-    // Logic: Only show this button if screen is small
-    const checkSize = () => {
-        // If small screen, we need the button. If large screen, we might hide it.
-        // But with Dock, we can keep it or hide the specific button.
-        // Let's rely on CSS media queries or check here.
-        const isMobile = window.innerWidth <= 1024;
-        const btn = document.getElementById('sidebar-toggle-dock');
-        if (btn) btn.style.display = isMobile ? 'flex' : 'none';
+    // Helper: Create/Get Expand Trigger
+    let expandTrigger = document.getElementById('sidebar-expand-trigger');
+    if (!expandTrigger) {
+        expandTrigger = document.createElement('div');
+        expandTrigger.id = 'sidebar-expand-trigger';
+        expandTrigger.className = 'sidebar-expand-trigger hidden';
+        expandTrigger.title = "Expand Sidebar";
+        expandTrigger.innerHTML = '<i data-feather="list"></i>';
+        expandTrigger.onclick = () => setSidebarState(true);
+        document.body.appendChild(expandTrigger);
+    }
 
-        if (!isMobile) sidebar.classList.remove('active');
-    };
+    // Helper: Set State (No Overlay, Flow Layout)
+    function setSidebarState(isOpen) {
+        if (isOpen) {
+            sidebar.classList.remove('collapsed-desktop');
+            expandTrigger.classList.add('hidden');
+        } else {
+            sidebar.classList.add('collapsed-desktop');
+            expandTrigger.classList.remove('hidden');
+        }
 
+        // Update dock button state if it exists
+        const dockBtn = document.getElementById('sidebar-toggle-dock');
+        if (dockBtn) {
+             dockBtn.classList.toggle('active', isOpen);
+        }
+
+        if (typeof feather !== 'undefined') feather.replace();
+        window.dispatchEvent(new Event('resize')); // Trigger layout update for charts
+    }
+
+    // 1. Unified Toggle (Dock Button)
     if (window.controlDock) {
-        window.controlDock.addButton(
+        const dockBtn = window.controlDock.addButton(
             'sidebar-toggle-dock',
             'menu',
             'Toggle Sidebar',
             () => {
-                sidebar.classList.toggle('active');
-                if (sidebar.classList.contains('active')) {
-                     sidebar.style.position = 'fixed';
-                     sidebar.style.top = '72px';
-                     sidebar.style.left = '0';
-                     sidebar.style.height = 'calc(100vh - 72px)';
-                     sidebar.style.width = '80%';
-                     sidebar.style.maxWidth = '300px';
-                     sidebar.style.zIndex = '2000';
-                     sidebar.style.background = 'var(--bg-surface-1)';
-                     sidebar.style.borderRight = '1px solid var(--border-subtle)';
-                     sidebar.style.padding = 'var(--space-4)';
-                     sidebar.style.display = 'block';
-                } else {
-                     sidebar.style = '';
-                }
+                // If collapsed, open it. If open, collapse it.
+                const isCollapsed = sidebar.classList.contains('collapsed-desktop');
+                setSidebarState(isCollapsed);
             },
-            'end' // Position
+            'end'
         );
+
+        const checkSize = () => {
+            const isSmallScreen = window.innerWidth <= 1024;
+            dockBtn.style.display = isSmallScreen ? 'flex' : 'none';
+        };
         checkSize();
         window.addEventListener('resize', checkSize);
+    }
+
+    // 2. Sidebar Internal Collapse Button
+    const header = sidebar.querySelector('#toc-container h2');
+    if (header && !document.getElementById('sidebar-collapse-btn')) {
+        const collapseBtn = document.createElement('button');
+        collapseBtn.id = 'sidebar-collapse-btn';
+        collapseBtn.className = 'btn-ghost btn-xs';
+        collapseBtn.style.float = 'right';
+        collapseBtn.innerHTML = '<i data-feather="chevrons-left"></i>';
+        collapseBtn.title = "Collapse Sidebar";
+        collapseBtn.onclick = () => setSidebarState(false);
+        header.insertBefore(collapseBtn, header.firstChild);
+    }
+}
+
+function initResizableSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar) return;
+
+    if (typeof Resizable !== 'undefined') {
+        new Resizable(sidebar, {
+            handles: ['e'],
+            minWidth: 200,
+            saveKey: 'sidebar',
+            onResize: () => {}
+        });
     }
 }
 
@@ -536,10 +716,9 @@ function initBackToTop() {
         () => {
              window.scrollTo({ top: 0, behavior: 'smooth' });
         },
-        'start' // At the top of the stack (which is visually bottom/top depending on flex direction)
+        'start'
     );
 
-    // Default hidden
     btn.style.display = 'none';
 
     window.addEventListener('scroll', () => {

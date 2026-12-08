@@ -119,7 +119,7 @@
 
         <h3>1.2 Real-World Impact</h3>
         <div class="example-box">
-          <h4>Example 2.1: Large-Scale Machine Learning</h4>
+          <h3>Example 2.1: Large-Scale Machine Learning</h3>
           <p>Modern machine learning relies heavily on convex optimization:</p>
           <ul>
             <li><b>Support Vector Machines (SVM):</b> Formulated as a convex QP, SVMs are solved reliably for millions of training examples.</li>
@@ -133,20 +133,12 @@
         <p>Certain structural features break convexity. Recognizing these patterns allows you to immediately identify intractable components.</p>
         <ul>
           <li><b>Integer constraints ($x_i \in \{0,1\}$):</b> <b>Disconnectedness.</b> Convex sets must be connected (you can walk between any two points). Integer sets are discrete islands. This breaks gradient-based methods, forcing exponential-time enumeration.</li>
-          <li><b>Nonlinear Equality Constraints ($h(x)=0$):</b> <b>Curvature.</b> The constraint $x_1^2 + x_2^2 = 1$ describes a circle. The chord between two points on the circle lies inside the disk, violating the equality. Thus, the feasible set is not convex. Only <b>flat</b> surfaces (affine sets) are valid.</li>
+          <li><b>Nonlinear equality constraints ($h(x)=0$):</b> <b>Curvature.</b> An equality forces the solution onto a surface, and only flat (affine) surfaces keep the feasible set convex. Example 2.2 in §2.3 gives the explicit counterexample.</li>
           <li><b>Maximizing a Convex Function ($\max \|x\|_2$):</b> <b>Boundary Solutions.</b> A convex function (like a bowl) achieves its maximum at the boundary. Finding the furthest point from the center requires searching the entire boundary, which is combinatorial.</li>
           <li><b>Products of Variables ($x \cdot y \ge 1$):</b> <b>Indefinite Curvature.</b> The set is hyperbolic (non-convex). The Hessian has eigenvalues $+1$ and $-1$, creating saddle points that confuse local search.</li>
         </ul>
 
-        <div class="insight">
-          <h4>⚠️ Convex Relaxations</h4>
-          <p>When faced with a nonconvex problem, a common strategy is <b>convex relaxation</b>—replacing non-convex constraints with convex approximations (e.g., replacing $\{0,1\}$ with $[0,1]$). The solution to the relaxed problem provides:</p>
-          <ul>
-            <li>A <b>lower bound</b> on the optimal value (for minimization).</li>
-            <li>Often a <b>high-quality approximate solution</b>.</li>
-            <li>A starting point for local refinement methods.</li>
-          </ul>
-        </div>
+        <p><strong>Convex relaxations.</strong> When a problem is nonconvex, a standard move is to replace it by a convex relaxation: drop integrality ($\{0,1\}$ becomes $[0,1]$), or widen a nonconvex constraint to a convex set containing it. The relaxed solution gives a lower bound on the optimal value of a minimization, often a useful starting point, and occasionally the exact answer when the relaxation turns out to be tight.</p>
       </section>
 
       <section class="section-card" id="section-2">
@@ -195,58 +187,16 @@
           </li>
         </ol>
 
-        <div class="insight">
-          <h4>Why these specific conditions?</h4>
-          <p>Each condition serves a geometric purpose to ensure the "bowl" shape:</p>
-          <ul>
-            <li><b>Objective ($f_0$ convex):</b> Ensures that if you draw a line between any two points on the cost surface, the line stays <i>above</i> the surface. This prevents "bumps" that create local minima.</li>
-            <li><b>Inequalities ($f_i$ convex):</b> The constraint $f_i(x) \le 0$ defines the set of points "inside the bowl". The intersection of these sets is always convex. If we used concave functions ($f_i(x) \ge 0$), we would get the region "outside the bowl", which typically has holes.</li>
-            <li><b>Equalities ($Ax=b$):</b> Restricts the solution to a flat plane. A plane is the only surface that is simultaneously convex and concave, preserving the convexity of the intersection.</li>
-          </ul>
-        </div>
 
-        <h4>Sets and Functions: The Vocabulary of Constraints</h4>
-        <p>Before optimizing, we must define what "allowed" means.
-        <br><b>Sets (0.2):</b> A set defines feasibility. An inequality $g(x) \le 0$ is really a membership test $x \in \{z \mid g(z) \le 0\}$. Feasibility is the <b>intersection</b> of sets defined by each constraint. If any set is empty, the problem is infeasible.
-        <br><b>Functions (0.3):</b> A function $f: D \to Y$ is a rule assigning outputs to inputs. In optimization, domains are <b>laws</b>. If $f(x) = \log(x)$, the domain $x &gt; 0$ is a hard constraint. Ignoring domains leads to undefined operations and invalid proofs.</p>
+        <p><strong>Constraint vocabulary.</strong> An inequality $g(x) \le 0$ is a membership test $x \in \{z \mid g(z) \le 0\}$, and feasibility is the intersection of the sets defined by the individual constraints: if any one of them is empty, the problem is infeasible. Domains belong to the model rather than to the side conditions — for $f(x) = \log x$ the requirement $x &gt; 0$ is a hard constraint, and dropping it makes the objective undefined. The underlying language of sets, functions and affine maps was built in <a href="../00-linear-algebra-basics/index.html">Lecture 00, §1.7–1.11</a> and is not repeated here.</p>
 
-        <div class="theorem-box">
-          <h4>The Anatomy of an Optimization Problem</h4>
-          <p>You must be fluent with the components:</p>
-          <ul>
-            <li><b>Decision variable</b> $x \in \mathbb{R}^n$: The "knob" you turn. It is not an "unknown" to be solved for algebraically, but a choice to be made.</li>
-            <li><b>Objective</b> $f_0(x)$: The cost function mapping choices to values in $\mathbb{R} \cup \{+\infty\}$.</li>
-            <li><b>Constraints:</b> $f_i(x) \le 0$ (inequality) and $h_j(x) = 0$ (equality). These define the <b>feasible set</b> $\mathcal{F}$.</li>
-          </ul>
-          <p><b>Optimal Value Definition:</b> The primary mathematical object is the optimal value $p^\star$, defined as an <b>infimum</b>:</p>
-          $$ p^\star = \inf_{x \in \mathcal{F}} f_0(x) $$
-          <p>Why infimum? Because a minimum might not be attained (e.g., $\min e^{-x}$). The infimum always exists in the extended reals.
-          <br><b>Infeasibility:</b> If $\mathcal{F} = \emptyset$, then $p^\star = +\infty$ (infimum over empty set).
-          <br><b>Unboundedness:</b> If we can drive $f_0$ to $-\infty$ inside $\mathcal{F}$, then $p^\star = -\infty$.</p>
-        </div>
+        <p><strong>The anatomy of an optimization problem.</strong> Three components must be identified before anything else: the <b>decision variable</b> $x \in \mathbb{R}^n$, which is a choice rather than an algebraic unknown; the <b>objective</b> $f_0(x)$, mapping choices into $\mathbb{R} \cup \{+\infty\}$; and the <b>constraints</b> $f_i(x) \le 0$ and $h_j(x) = 0$, which together define the feasible set $\mathcal{F}$. The primary object is then the optimal value $p^\star = \inf_{x \in \mathcal{F}} f_0(x)$, an infimum rather than a minimum because the minimum need not be attained (as in $\min_x e^{-x}$). It always exists in the extended reals: $p^\star = +\infty$ when $\mathcal{F} = \emptyset$, and $p^\star = -\infty$ when $f_0$ is unbounded below on a nonempty $\mathcal{F}$. §2.6 develops the cases.</p>
 
-        <div class="insight">
-          <h4>Optimization as a Function</h4>
-          <p>It is helpful to think of the optimization problem itself as a function $P(A, b, c)$ mapping data to an optimal value. In convex optimization, this value function is typically convex (or concave, depending on the parameter), a property that underlies sensitivity analysis and duality.</p>
-        </div>
+        <p><strong>The problem as a function of its data.</strong> It helps to view a problem as the map from its data to its optimal value, $P(A, b, c)$. For convex problems that value function is convex in the data (or concave, depending on the parameterisation) under mild conditions, which is where sensitivity analysis and the duality of <a href="../09-duality/index.html">Lecture 09</a> begin.</p>
 
-        <div class="insight">
-          <h4>Why Inequality $\le 0$ and Equality $Ax=b$?</h4>
-          <p>The standard form is not arbitrary; it is designed to ensure the <b>feasible set</b> is convex.</p>
-          <ul>
-            <li><b>Inequalities ($f_i(x) \le 0$):</b> This defines the 0-sublevel set of a convex function. Geometrically, this region is "bowl-shaped" (convex). If we used $\ge 0$, we would get the superlevel set (outside the bowl), which is typically non-convex (has a hole).</li>
-            <li><b>Equalities ($h_i(x) = 0$):</b> An equality constraint forces the solution to lie on the boundary.
-                <br>Mathematically, $h(x) = 0$ is equivalent to $h(x) \le 0$ AND $h(x) \ge 0$.
-                <br>For the intersection to be convex, <i>both</i> sets must be convex.
-                <ul>
-                    <li>$h(x) \le 0$ is convex if $h$ is convex.</li>
-                    <li>$h(x) \ge 0$ is convex if $h$ is concave.</li>
-                </ul>
-                The only functions that are both convex and concave are <b>affine</b> functions. Thus, equalities must be affine.
-            </li>
-          </ul>
+        <p><strong>Why $\le 0$ for inequalities and affine equalities.</strong> The standard form is chosen so that the feasible set is convex. An inequality $f_i(x) \le 0$ is the $0$-sublevel set of a convex function and hence convex; the opposite orientation $f_i(x) \ge 0$ is a superlevel set and typically is not. An equality $h(x) = 0$ is the pair of inequalities $h(x) \le 0$ and $h(x) \ge 0$, and both sets must be convex, so $h$ must be convex and concave at once. The only such functions are affine, which is why equalities are restricted to $Ax = b$.</p>
           <div class="example-box">
-            <h4>🚫 Example 2.2: Counter-Example: The Circle Boundary</h4>
+            <h3>Example 2.2: The Circle Boundary is Not Convex</h3>
             <p>Consider the constraint $x_1^2 + x_2^2 = 1$. Let $h(x) = x_1^2 + x_2^2 - 1$. This function is convex.
             <br>The equality constraint $h(x)=0$ defines the <b>boundary</b> of the unit circle.</p>
             <ul>
@@ -255,7 +205,6 @@
             </ul>
             <p>Thus, the feasible set is not convex. In convex optimization, we can constrain solutions to be <i>inside</i> a bowl ($f_i(x) \le 0$) or <i>on</i> a flat plane ($Ax=b$), but not on the curved boundary of a bowl.</p>
           </div>
-        </div>
 
         <h3>2.4 The Feasible Set</h3>
         <p>The <a href="javascript:void(0)" class="definition-link">feasible set</a> (also called feasible region or constraint set) is:</p>
@@ -273,27 +222,14 @@
         </ol>
         <p>The core move is to turn every constraint into "$x \in \text{SomeSet}$" and understand how that set behaves under mixing (convexity) and transformations.</p>
 
-        <div class="insight">
-          <h4>Set Logic: The Algebra of Constraints</h4>
-          <p>Convex optimization relies on a specific subset of set logic:</p>
-          <ul>
-            <li><b>Intersection = Logical AND:</b> The feasible set is the intersection of all constraint sets ($\cap S_i$). Since the intersection of convex sets is convex, satisfying <i>all</i> constraints preserves convexity.</li>
-            <li><b>Union = Logical OR:</b> The union of sets ($\cup S_i$) corresponds to "satisfy constraint A <b>OR</b> constraint B". This is <b>not</b> convex (e.g., two disjoint circles). This is why "disjunctive constraints" are hard (integer programming).</li>
-            <li><b>Preimages = Substitution:</b> If $S$ is a valid set, then the preimage $f^{-1}(S) = \{x \mid f(x) \in S\}$ is the set of points that map into $S$. If $f$ is affine and $S$ is convex, the preimage is convex. This justifies substituting linear expressions into constraints (e.g., $\|Ax+b\| \le 1$).</li>
-          </ul>
-        </div>
+        <p><strong>Set logic is the algebra of constraints.</strong> Intersection is logical AND: the feasible set is $\bigcap_i S_i$, and because convex sets are closed under intersection, adding constraints preserves convexity. Union is logical OR, and it is not convex in general (two disjoint disks), which is why disjunctive constraints push a model into integer programming. Preimages are substitution: if $S$ is convex and $f$ is affine, then $f^{-1}(S)$ is convex, which is what licenses constraints such as $\|Ax + b\| \le 1$.</p>
 
-        <h4>Affine vs. Linear Maps (0.5)</h4>
-        <p>Distinguishing linear and affine maps matters because translation changes whether the map must preserve the origin.
-        <br><b>Linear Map:</b> $L(x) = Ax$. Passes through the origin. Preserves linear combinations.
-        <br><b>Affine Map:</b> $f(x) = Ax + b$. Linear plus translation. Preserves affine combinations.
-        <br>Optimization uses affine maps because constraints like $Ax=b$ define <b>affine sets</b> (shifted subspaces), not just subspaces. Affine preimages preserve convexity, which is why linear inequality constraints define convex sets.</p>
+        <p><strong>Linear versus affine maps.</strong> A linear map $L(x) = Ax$ fixes the origin; an affine map $f(x) = Ax + b$ adds a translation. Optimization uses affine maps because $Ax = b$ defines an affine set, a shifted subspace, and because affine preimages preserve convexity. The two notions are developed in <a href="../00-linear-algebra-basics/index.html">Lecture 00, §1.7–1.11</a>.</p>
 
         <h3>2.6 Optimal Value and Optimal Points</h3>
         <p>The primary mathematical object in optimization is the <b>optimal value</b>. The optimizer (solution) is secondary and may not even exist.</p>
 
-        <h4>The Optimal Value $p^\star$ and Attainment</h4>
-        <p>We formally define the optimal value $p^\star$ as the <b>infimum</b> of the objective function over the feasible set:</p>
+        <p><strong>The Optimal Value $p^\star$ and Attainment.</strong> We formally define the optimal value $p^\star$ as the <b>infimum</b> of the objective function over the feasible set:</p>
         $$
         p^\star = \inf \{f_0(x) \mid x \in \mathcal{F}\}
         $$
@@ -303,8 +239,7 @@
         $$ \min_{x \in \mathbb{R}^n} (f_0(x) + I_\mathcal{F}(x)) $$
         This perspective unifies constraints and objectives into a single function, a concept essential for duality.</p>
 
-        <h4>Three Fundamental States</h4>
-        <p>Every optimization problem falls into one of three categories:</p>
+        <p><strong>Three Fundamental States.</strong> Every optimization problem falls into one of three categories:</p>
         <ol>
             <li><b>Infeasible:</b> $\mathcal{F} = \emptyset \implies p^\star = +\infty$.</li>
             <li><b>Unbounded Below:</b> Feasible, but $p^\star = -\infty$.</li>
@@ -335,28 +270,12 @@
         <h3>3.1 Global Optimality: Why Convexity is the Watershed</h3>
         <p>In general (nonconvex) optimization, algorithms can get stuck in <b>local minima</b>—points that are optimal within a small neighborhood but not globally. For convex problems, this pathology cannot occur.</p>
 
-        <div class="insight">
-          <h4>Computational Complexity</h4>
-          <p>This theorem is the reason convex optimization is tractable.
-          <br><b>Convex problems:</b> LP, QP, SOCP and SDP have polynomial-time algorithms whose iteration count grows polynomial in the problem size and in $\log(1/\epsilon)$; the actual exponent depends on the model class and the cone dimension, not on the variable count $n$ alone. General convex problems need a conic representation or a separation oracle to inherit such a bound.
-          <br><b>Non-convex problems:</b> NP-hard in general, and solving them to global optimality can take exponential time in the worst case; in practice we rely on heuristics, relaxations, or problem-specific structure.</p>
-        </div>
+        <p><strong>Why the theorem matters computationally.</strong> LP, QP, SOCP and SDP instances have polynomial-time algorithms whose iteration count is polynomial in the problem size and in $\log(1/\epsilon)$; the exponent depends on the model class and the cone dimension, not on the number of variables alone, and a general convex problem needs a conic representation or a separation oracle before it inherits such a bound. Nonconvex problems are NP-hard in general, and practice relies on heuristics, relaxations, or problem-specific structure.</p>
+
+        <p><strong>The local-to-global principle.</strong> Optimization was long divided into "linear" versus "nonlinear", which is the wrong dichotomy; the useful boundary is convex versus nonconvex. In a convex problem local information determines global structure: a vanishing subgradient certifies global optimality, a descent direction points toward the global optimum, and a separating hyperplane separates the whole feasible set. That correspondence is what makes polynomial-time algorithms possible, and without convexity it fails.</p>
 
         <div class="insight">
-          <h4>The Local-to-Global Principle</h4>
-          <p>For decades, optimization was divided into "Linear" vs. "Nonlinear"—the wrong dichotomy. The true watershed is <b>convexity</b>.
-          <br><b>Why?</b> Because in convex problems, <b>local information predicts global structure</b>:
-          </p><ul>
-            <li>Gradient zero locally → global minimum</li>
-            <li>Local descent direction → points toward global optimum</li>
-            <li>Local constraint separation → global geometric structure</li>
-          </ul>
-          This local-to-global correspondence enables polynomial-time algorithms. Once you lose convexity, local information no longer guarantees global behavior.
-        </div>
-
-        <div class="insight">
-          <h4>⚠️ Common Misconception: Unimodal vs. Convex</h4>
-          <p>It is often thought that any function with a single global minimum ("unimodal") is easy to optimize. This is <b>false</b>.</p>
+          <p><strong>⚠️ Common Misconception: Unimodal vs. Convex.</strong> It is often thought that any function with a single global minimum ("unimodal") is easy to optimize. This is <b>false</b>.</p>
           <ul>
             <li><b>Quasiconvexity:</b> A function can have a single minimum but still be non-convex (e.g., "bowl" shape with flat spots or weird kinks). While quasiconvex problems are solvable, they require specialized methods (bisection).</li>
             <li><b>Stationary Points:</b> A non-convex function can have a single global minimum but many saddle points or local maxima, which can trap gradient-based algorithms (vanishing gradients).</li>
@@ -365,14 +284,12 @@
         </div>
 
         <div class="theorem-box">
-          <h4>Theorem (Fundamental Property of Convex Optimization)</h4>
-          <p>For a convex optimization problem, any local minimum is also a global minimum.</p>
+          <p><strong>Theorem (Fundamental Property of Convex Optimization).</strong> For a convex optimization problem, any local minimum is also a global minimum.</p>
           <p><b>Formally:</b> If $\mathbf{x}^*$ is a local minimum (i.e., there exists $\delta &gt; 0$ such that $f_0(\mathbf{x}^*) \le f_0(\mathbf{x})$ for all feasible $\mathbf{x}$ with $\|\mathbf{x} - \mathbf{x}^*\|_2 &lt; \delta$), then $\mathbf{x}^*$ is a global minimum.</p>
         </div>
 
         <div class="proof-box">
-          <h4>Proof of Global Optimality (The "Straight Line" Argument)</h4>
-          <p>This is the most important theorem in the course. It guarantees that we never get stuck in a "false bottom" when optimizing convex functions. The proof relies on a simple geometric idea: if a better point existed far away, the convex "bowl" shape would force the path towards it to slope downward immediately, meaning our current point wasn't even a local minimum.</p>
+          <p><strong>Proof of Global Optimality (The "Straight Line" Argument).</strong> This is the most important theorem in the course. It guarantees that we never get stuck in a "false bottom" when optimizing convex functions. The proof relies on a simple geometric idea: if a better point existed far away, the convex "bowl" shape would force the path towards it to slope downward immediately, meaning our current point wasn't even a local minimum.</p>
 
           <div class="proof-step">
             <strong>1. Setup: The Local Minimum.</strong>
@@ -419,15 +336,7 @@
         </div>
 
         <h3>3.2 Practical Implications</h3>
-        <div class="insight">
-          <h4>Why This Matters</h4>
-          <ul>
-            <li><b>No need for global search:</b> <em>if</em> a descent method satisfies its convergence hypotheses (sufficient decrease, step-size rule, and a constraint qualification or feasibility-preserving step), then every limit point it reaches is a global optimum. The guarantee is about limit points, not about any finite iterate.</li>
-            <li><b>Initialization:</b> the starting point changes the number of iterations and the conditioning, not which points are global minimizers; it can still decide whether the method converges at all, so "any starting point works" is false.</li>
-            <li><b>Certificates of optimality:</b> first-order conditions (subgradient, KKT, conic duality under Slater) give verifiable certificates that a feasible point is globally optimal.</li>
-            <li><b>Polynomial-time solvability:</b> interior-point methods reach $\epsilon$-accuracy in a number of iterations polynomial in the problem size and $\log(1/\epsilon)$, for problems with a conic representation (LP, QP, SOCP, SDP) and a constraint qualification such as Slater's.</li>
-          </ul>
-        </div>
+        <p><strong>What the theorem buys in practice.</strong> A descent method that satisfies its convergence hypotheses (sufficient decrease, a step-size rule, and either a constraint qualification or a feasibility-preserving step) has limit points that are global optima; the guarantee is about limit points, not about any finite iterate. The starting point changes the iteration count and the conditioning, not the set of global minimizers, although it can decide whether the method converges at all. First-order conditions (subgradient, KKT, conic duality under Slater) turn optimality into a verifiable certificate. And for problems with a conic representation — LP, QP, SOCP, SDP — interior-point methods reach $\epsilon$-accuracy in a number of iterations polynomial in the problem size and in $\log(1/\epsilon)$.</p>
 
         <figure style="text-align: center; margin: 24px 0;">
           <img src="../../static/assets/generated/convex-function-chord.svg" alt="Visualization of the chord property for convex functions" style="max-width: 600px; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
@@ -489,8 +398,7 @@
         \end{aligned}
         $$
 
-        <div class="subsection">
-          <h4>Properties and Characteristics</h4>
+          <p><strong>Properties and Characteristics.</strong></p>
           <ul>
             <li><b>Feasible set:</b> A <a href="javascript:void(0)" class="definition-link">polyhedron</a> (intersection of finitely many halfspaces and hyperplanes).</li>
             <li><b>Optimal solution:</b> If the optimum is attained and the polyhedron is pointed (it contains no line), then some optimal solution is a vertex. Pointedness is not automatic: $\min\ x_1 + x_2$ subject to $x_1 + x_2 = 0$ has an optimal value it attains at every feasible point, yet its feasible set is a whole line and has no vertex at all.</li>
@@ -498,10 +406,9 @@
             <li><b>Complexity:</b> Polynomial time via interior-point methods.</li>
             <li><b>Duality:</b> Strong duality always holds (primal-dual relationship).</li>
           </ul>
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.3: Resource Allocation (Production Planning)</h4>
+          <h3>Example 2.3: Resource Allocation (Production Planning)</h3>
           <p>Consider a simple factory producing two products: <b>Widgets</b> ($x_1$) and <b>Gadgets</b> ($x_2$).</p>
           <ul>
             <li><b>Profit:</b> \$3 per Widget, \$5 per Gadget. Objective: maximize $3x_1 + 5x_2$.</li>
@@ -517,7 +424,7 @@
         </div>
 
         <div class="example-box">
-          <h4>Example 2.4: Network Flow</h4>
+          <h3>Example 2.4: Network Flow</h3>
           <p>Find minimum-cost flow through a network from sources to sinks.</p>
           <ul>
             <li><b>Variables:</b> $f_{ij}$ = flow on edge $(i,j)$.</li>
@@ -542,8 +449,7 @@
         $$
         <p>where $Q \succeq 0$ (positive semidefinite) to ensure convexity.</p>
 
-        <div class="subsection">
-          <h4>Properties and Characteristics</h4>
+          <p><strong>Properties and Characteristics.</strong></p>
           <ul>
             <li><b>Level sets:</b> Ellipsoids (when $Q \succ 0$).</li>
             <li><b>Optimality:</b> Characterized by KKT conditions (covered in <a href="../09-duality/index.html">Lecture 09</a>).</li>
@@ -551,10 +457,9 @@
             <li><b>Complexity:</b> Polynomial time.</li>
             <li><b>Special case:</b> When $Q = I$ and no inequality constraints are present, this reduces to unconstrained least squares.</li>
           </ul>
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.5: Markowitz Portfolio Optimization</h4>
+          <h3>Example 2.5: Markowitz Portfolio Optimization</h3>
           <p>An investor allocates capital among $n$ assets to minimize risk for a target return.</p>
           <ul>
             <li><b>Decision variables:</b> $w_i$ = fraction of wealth in asset $i$.</li>
@@ -570,7 +475,7 @@
         </div>
 
         <div class="example-box">
-          <h4>Example 2.6: Least Squares with Constraints</h4>
+          <h3>Example 2.6: Least Squares with Constraints</h3>
           <p>Fit a model $\mathbf{y} \approx A\mathbf{x}$ minimizing squared error, subject to constraints on $\mathbf{x}$:</p>
           $$
           \min_{\mathbf{x}} \quad \|A\mathbf{x} - \mathbf{y}\|_2^2 \quad \text{s.t.} \quad \mathbf{x} \ge 0, \ \mathbf{1}^\top \mathbf{x} = 1
@@ -588,26 +493,23 @@
         \end{aligned}
         $$
 
-        <div class="subsection">
-          <h4>The Second-Order Cone (Lorentz Cone)</h4>
-          <p>The constraint $\|y\|_2 \le t$ defines membership in the second-order cone (also called the Lorentz cone or ice-cream cone):</p>
+          <p><strong>The Second-Order Cone (Lorentz Cone).</strong> The constraint $\|y\|_2 \le t$ defines membership in the second-order cone (also called the Lorentz cone or ice-cream cone):</p>
           $$
           \mathcal{Q}^{n+1} = \{(y, t) \in \mathbb{R}^{n+1} \mid \|y\|_2 \le t\}
           $$
           <p>This cone is convex and self-dual; the dual-cone statement and its proof live in <a href="../04-convex-sets-cones/index.html">Lecture 04 (Cones and Separation)</a>.</p>
+
+        <div class="example-box">
+          <h3>Example 2.7: Robust Least Squares</h3>
+          <p>When the data matrix $A$ is uncertain, one robust model minimizes the worst-case residual over a spectral-norm ball of perturbations:</p>
+          $$
+          \min_{x} \max_{\|\Delta A\|_2 \le \rho} \|(A + \Delta A)x - b\|_2
+          $$
+          <p>The inner maximum can be computed in closed form, which turns the problem into the SOCP of Example 2.13 in §6.3; the derivation is done there once and is not repeated here.</p>
         </div>
 
         <div class="example-box">
-          <h4>Example 2.7: Robust Least Squares</h4>
-          <p>When the data matrix $A$ is uncertain (known up to some perturbation), robust formulations protect against worst-case errors:</p>
-          $$
-          \min_{x} \max_{\|\Delta A\|_2 \le \rho} \|(A + \Delta A)x - b\|_2^2
-          $$
-          <p>This can be reformulated as an SOCP.</p>
-        </div>
-
-        <div class="example-box">
-          <h4>Example 2.8: Antenna Array Weight Design</h4>
+          <h3>Example 2.8: Antenna Array Weight Design</h3>
         <p>Design complex antenna weights $w \in \mathbb{C}^n$ to achieve a desired beam pattern.
         <br><b>Goal:</b> Minimize the maximum side lobe level while maintaining unity gain in the target direction $\theta_0$.
         <br><b>Formulation:</b>
@@ -626,8 +528,7 @@
         $$
         <p>where $X \in \mathbb{S}^n$ is a symmetric matrix, and $X \succeq 0$ means $X$ is positive semidefinite (see <a href="../00-linear-algebra-basics/index.html">Lecture 00</a> for PSD properties).</p>
 
-        <div class="subsection">
-          <h4>Properties and Applications</h4>
+          <p><strong>Properties and Applications.</strong></p>
           <ul>
             <li><b>Matrix variables:</b> Optimizing over matrix spaces (in addition to vectors).</li>
             <li><b>PSD cone:</b> $\mathbb{S}^n_+ = \{X \in \mathbb{S}^n \mid X \succeq 0\}$ is a convex cone.</li>
@@ -635,7 +536,6 @@
             <li><b>Algorithms:</b> Interior-point methods.</li>
             <li><b>Complexity:</b> Polynomial time, but more expensive than LP/QP/SOCP (typically $O(n^6)$ or $O(n^{4.5})$ depending on sparsity).</li>
           </ul>
-        </div>
 
         <h3>4.5 Summary: The Complexity Hierarchy</h3>
         <p>It is useful to view these problems as a hierarchy of increasing expressiveness. Each class is a subset of the next (LP $\subset$ QP $\subset$ SOCP $\subset$ SDP), but the computational cost generally increases with expressiveness.</p>
@@ -683,7 +583,7 @@
         </table>
 
         <div class="example-box">
-          <h4>Example 2.9: Minimum Volume Enclosing Ellipsoid (Löwner Ellipsoid)</h4>
+          <h3>Example 2.9: Minimum Volume Enclosing Ellipsoid (Löwner Ellipsoid)</h3>
           <p>Find the ellipsoid of minimum volume that contains a set of points $\{x_1, \dots, x_N\}$.</p>
           <p><b>Parameterization:</b> $\mathcal{E} = \{x \mid \|Ax + b\|_2 \le 1\}$ with $A \in \mathbb{S}^n_{++}$. The volume is proportional to $\det(A^{-1})$.
           <br><b>Optimization Problem:</b> Maximize $\log \det A$ (minimize volume) subject to $x_i \in \mathcal{E}$.
@@ -826,8 +726,7 @@
 
         <h3>5.4 Why LASSO Promotes Sparsity</h3>
         <div class="insight">
-          <h4>Geometric Intuition</h4>
-          <p>The $\ell_1$ regularizer promotes sparsity due to the geometry of its unit ball:</p>
+          <p><strong>Geometric Intuition.</strong> The $\ell_1$ regularizer promotes sparsity due to the geometry of its unit ball:</p>
           <ul>
             <li>The $\ell_1$ ball $\{x \mid \|x\|_1 \le 1\}$ is a <b>cross-polytope</b> (diamond in 2D) with sharp corners at the coordinate axes.</li>
             <li>When minimizing a loss function (whose level sets are smooth ellipsoids) subject to an $\ell_1$ constraint, the optimal point is where the ellipsoid first touches the $\ell_1$ ball.</li>
@@ -837,8 +736,7 @@
         </div>
 
         <div class="proof-box">
-          <h4>Analytical Reason: Subgradients at Zero</h4>
-          <p>We can also see this algebraically. Consider minimizing a 1D objective $f(x) = \frac{1}{2}(x - y)^2 + \lambda |x|$. This is the proximal operator of the $\ell_1$ norm.</p>
+          <p><strong>Analytical Reason: Subgradients at Zero.</strong> We can also see this algebraically. Consider minimizing a 1D objective $f(x) = \frac{1}{2}(x - y)^2 + \lambda |x|$. This is the proximal operator of the $\ell_1$ norm.</p>
           <div class="proof-step">
             <strong>Smooth case ($\ell_2$):</strong> If we used $\lambda x^2$, the objective is $f(x) = \frac{1}{2}(x - y)^2 + \lambda x^2$. Setting derivative to 0: $(x-y) + 2\lambda x = 0 \implies x = y / (1+2\lambda)$. This simply scales $y$ down. It never sets $x=0$ unless $y=0$.
           </div>
@@ -858,7 +756,7 @@
         </div>
 
         <div class="example-box">
-          <h4>Example 2.10: LASSO Regression</h4>
+          <h3>Example 2.10: LASSO Regression</h3>
           <p>The LASSO (Least Absolute Shrinkage and Selection Operator) combines least squares loss with $\ell_1$ regularization:</p>
           $$
           \min_{x} \quad \frac{1}{2}\|Ax - b\|_2^2 + \lambda \|x\|_1
@@ -880,7 +778,7 @@
             <li><b>Choose a Regularizer:</b> Select a convex norm (e.g., $\ell_1$, $\ell_2$) to induce desired structure (sparsity, smoothness).</li>
             <li><b>Add Constraints:</b> Restrict the domain using convex sets (e.g., non-negativity $x \ge 0$, budget $\mathbf{1}^\top x = 1$).</li>
           </ol>
-          <p>If all three parts are convex, the sum is convex, and the problem is tractable.</p>
+          <p>If all three parts are convex, the objective is a sum of convex functions and the feasible set is an intersection of convex sets, so the model is a convex problem.</p>
         </details>
       </section>
 
@@ -891,15 +789,10 @@
 
         <h3>6.1 Absolute Value Elimination</h3>
 
-        <div class="subsection">
-          <h4>Pattern 1: Absolute Value in Constraints</h4>
-          <p><b>Original:</b> $|x_i| \le t_i$</p>
+          <p><strong>Pattern 1: Absolute Value in Constraints.</strong> <b>Original:</b> $|x_i| \le t_i$</p>
           <p><b>Equivalent (LP-representable):</b> $-t_i \le x_i \le t_i$ (two linear inequalities).</p>
-        </div>
 
-        <div class="subsection">
-          <h4>Pattern 2: $\ell_1$ Norm in Objective</h4>
-          <p><b>Original:</b> $\min \|x\|_1 = \min \sum_{i=1}^n |x_i|$</p>
+          <p><strong>Pattern 2: $\ell_1$ Norm in Objective.</strong> <b>Original:</b> $\min \|x\|_1 = \min \sum_{i=1}^n |x_i|$</p>
           <p><b>Reformulation:</b> The absolute value function $|u|$ is not linear, but its epigraph is polyhedral. We handle this term-by-term.</p>
           <ol>
             <li><b>Introduce Slack Variables:</b> For each term $|x_i|$, introduce a new variable $t_i$ that acts as an upper bound: $|x_i| \le t_i$.</li>
@@ -910,10 +803,9 @@
           \min \sum_{i=1}^n t_i \quad \text{s.t.} \quad -t_i \le x_i \le t_i
           $$
           <p>Now it is a standard Linear Program (LP) with $2n$ variables ($\mathbf{x}$ and $\mathbf{t}$) and $2n$ linear inequality constraints.</p>
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.11: $\ell_1$-Norm Minimization</h4>
+          <h3>Example 2.11: $\ell_1$-Norm Minimization</h3>
           <p>The problem $\min \|Ax - b\|_1$ can be written as:</p>
           $$
           \begin{aligned}
@@ -926,14 +818,11 @@
 
         <h3>6.2 Infinity Norm Transformations</h3>
 
-        <div class="subsection">
-          <h4>Pattern: $\ell_\infty$ Norm</h4>
-          <p><b>Original:</b> $\|x\|_\infty = \max_i |x_i| \le t$</p>
+          <p><strong>Pattern: $\ell_\infty$ Norm.</strong> <b>Original:</b> $\|x\|_\infty = \max_i |x_i| \le t$</p>
           <p><b>Equivalent (LP-representable):</b> $-t \mathbf{1} \le x \le t \mathbf{1}$ (componentwise: $-t \le x_i \le t$ for all $i$).</p>
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.12: Chebyshev Approximation</h4>
+          <h3>Example 2.12: Chebyshev Approximation</h3>
           <p>Minimize the maximum absolute error: $\min \|Ax - b\|_\infty$</p>
           <p><b>Reformulation as LP:</b></p>
           $$
@@ -946,16 +835,13 @@
 
         <h3>6.3 Euclidean Norm (SOCP Form)</h3>
 
-        <div class="subsection">
-          <h4>Pattern: $\ell_2$ Norm Constraint</h4>
-          <p><b>Form:</b> $\|Ax - b\|_2 \le t$ is already in <b>second-order cone (SOC)</b> form:</p>
+          <p><strong>Pattern: $\ell_2$ Norm Constraint.</strong> <b>Form:</b> $\|Ax - b\|_2 \le t$ is already in <b>second-order cone (SOC)</b> form:</p>
           $$
           (Ax - b, t) \in \mathcal{Q}^{m+1} = \{(y, s) \in \mathbb{R}^{m+1} \mid \|y\|_2 \le s\}
           $$
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.13: Robust Least Squares (Walkthrough)</h4>
+          <h3>Example 2.13: Robust Least Squares (Walkthrough)</h3>
           <p>We want to minimize the residual $\|Ax - b\|_2$, but we are uncertain about the matrix $A$. We model this uncertainty by assuming the true matrix is $A + \Delta$, where $\Delta$ is a perturbation with spectral norm bounded by $\rho$ (i.e., $\|\Delta\|_2 \le \rho$). Our goal is to minimize the <b>worst-case</b> error:</p>
           $$
           \min_{x} \left( \max_{\|\Delta\|_2 \le \rho} \|(A + \Delta)x - b\|_2 \right)
@@ -963,7 +849,7 @@
           <p>This looks like a complicated minimax problem. Let's transform it step-by-step into a standard SOCP.</p>
 
           <div class="proof-box">
-            <h4>Derivation of Robust Least Squares SOCP</h4>
+            <p><strong>Derivation of Robust Least Squares SOCP.</strong></p>
 
             <div class="proof-step">
               <strong>Step 1: Isolate the perturbation.</strong>
@@ -1013,16 +899,14 @@
               &amp; \|x\|_2 \le t_2 \quad (\text{SOC constraint 2})
               \end{aligned}
               $$
-              We have transformed a scary minimax problem into a standard convex problem solvable by off-the-shelf software!
+              <p>The reformulation is exact: every feasible point of the minimax problem corresponds to a feasible point of this SOCP with the same objective value, and conversely.</p>
             </div>
           </div>
         </div>
 
         <h3>6.4 Maximum Function (Epigraph Form)</h3>
 
-        <div class="subsection">
-          <h4>Pattern: Max in Objective</h4>
-          <p><b>Original:</b> $\min_x \max\{f_1(x), f_2(x), \ldots, f_m(x)\}$ where each $f_i$ is convex.</p>
+          <p><strong>Pattern: Max in Objective.</strong> <b>Original:</b> $\min_x \max\{f_1(x), f_2(x), \ldots, f_m(x)\}$ where each $f_i$ is convex.</p>
           <p><b>Epigraph reformulation:</b></p>
           $$
           \begin{aligned}
@@ -1032,7 +916,7 @@
           $$
 
           <div class="proof-box">
-          <h4>Derivation: Equivalence</h4>
+          <p><strong>Derivation: Equivalence.</strong></p>
             <div class="proof-step">
               <strong>Step 1: Analyze the constraints.</strong> The constraints $f_i(x) \le t$ for all $i=1,\dots,m$ are equivalent to:
               $$ \max_{i=1,\dots,m} f_i(x) \le t $$
@@ -1047,17 +931,15 @@
           </div>
 
           <div class="insight">
-            <h4>Smooth Approximation: Log-Sum-Exp</h4>
-            <p>The function $f(x) = \max_i x_i$ is convex but non-differentiable (has sharp corners). A common <b>smooth approximation</b> is the Log-Sum-Exp function (also known as Softmax in machine learning):
+            <p><strong>Smooth Approximation: Log-Sum-Exp.</strong> The function $f(x) = \max_i x_i$ is convex but non-differentiable (has sharp corners). A common <b>smooth approximation</b> is the Log-Sum-Exp function (also known as Softmax in machine learning):
             $$ \text{LSE}(x) = \log\left(\sum_{i=1}^m e^{x_i}\right) $$
             This function is convex and satisfies the tight bound:
             $$ \max_i x_i \le \text{LSE}(x) \le \max_i x_i + \log m $$
             This smoothing allows gradient-based methods to work efficiently on minimax problems.</p>
           </div>
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.14: Minimax Linear Program</h4>
+          <h3>Example 2.14: Minimax Linear Program</h3>
           <p>Minimize the maximum of several linear functions:</p>
           $$
           \min_{x} \max\{c_1^\top x, c_2^\top x, \ldots, c_m^\top x\}
@@ -1073,9 +955,7 @@
 
         <h3>6.5 Quadratic-Over-Linear (Perspective Form)</h3>
 
-        <div class="subsection">
-          <h4>Pattern: Perspective Transformation</h4>
-          <p>The function $f(x,t) = \frac{\|x\|_2^2}{t}$ (where domain is $t &gt; 0$) is called the <b>quadratic-over-linear</b> function. It is convex because it is the perspective of the convex function $g(x)=x^2$ (generalized to vectors).</p>
+          <p><strong>Pattern: Perspective Transformation.</strong> The function $f(x,t) = \frac{\|x\|_2^2}{t}$ (where domain is $t &gt; 0$) is called the <b>quadratic-over-linear</b> function. It is convex because it is the perspective of the convex function $g(x)=x^2$ (generalized to vectors).</p>
           <p>The epigraph condition $\frac{\|x\|_2^2}{t} \le s$ can be rewritten as a rotated second-order cone constraint:</p>
           $$
           \|x\|_2^2 \le ts \quad \iff \quad \left\| \begin{bmatrix} 2x \\ s-t \end{bmatrix} \right\|_2 \le s+t
@@ -1087,16 +967,15 @@
           $$ 4\|x\|_2^2 - 2st \le 2st $$
           $$ 4\|x\|_2^2 \le 4st \implies \|x\|_2^2 \le st $$
           Dividing by $t$ (assuming $t&gt;0$) recovers the original form $\frac{\|x\|_2^2}{t} \le s$.</p>
-        </div>
 
         <div class="example-box">
-          <h4>Example 2.15: Linear-Fractional Programming</h4>
+          <h3>Example 2.15: Linear-Fractional Programming</h3>
           <p>Consider minimizing a ratio of affine functions over a polyhedron:</p>
           $$ \min_{x} \frac{c^\top x + d}{e^\top x + f} \quad \text{s.t.} \quad Ax \le b, \ e^\top x + f &gt; 0 $$
           <p>This is <b>quasiconvex</b> but not convex. However, we can transform it into a Linear Program (LP).</p>
 
           <div class="proof-box">
-            <h4>Step-by-Step Reformulation</h4>
+            <p><strong>Step-by-Step Reformulation.</strong></p>
             <div class="proof-step">
               <strong>Step 1: Change of variables (Homogenization).</strong>
               The objective function is a ratio, which is hard to handle. We want to turn it into a linear function. The trick is to introduce a scaling variable $z$ that represents the inverse of the denominator:
@@ -1143,7 +1022,7 @@
         <br>This function is convex. A naive description would involve $\binom{n}{r}$ inequalities (checking every subset of size $r$). Remarkably, we can represent the constraint $\sum_{i=1}^r x_{[i]} \le \alpha$ using only $2n+1$ <b>linear inequalities</b> by using duality. (We will derive this rigorously in <a href="../09-duality/index.html#section-10">Lecture 09, Problem 8</a>).</p>
 
         <div class="proof-box">
-          <h4>Derivation via Duality</h4>
+          <p><strong>Derivation via Duality.</strong></p>
           <div class="proof-step">
             <strong>Step 1: Variational Definition (The Primal).</strong>
             We can express the sum of the $r$ largest elements as an optimization problem. We want to "select" $r$ elements to maximize the sum. Let $y_i$ be the weight of element $i$.
@@ -1235,8 +1114,7 @@
         <p><b>Disciplined Convex Programming</b> is a methodology for constructing convex optimization problems by combining basic building blocks using a set of rules that preserve convexity. This approach underlies modeling languages like CVX (MATLAB), CVXPY (Python), and Convex.jl (Julia).</p>
 
         <div class="insight">
-          <h4>Why DCP Matters</h4>
-          <p>Manually verifying convexity (checking Hessians, applying composition rules) is tedious and error-prone. DCP automates this process:</p>
+          <p><strong>Why DCP Matters.</strong> Manually verifying convexity (checking Hessians, applying composition rules) is tedious and error-prone. DCP automates this process:</p>
           <ul>
             <li><b>Automatic verification</b>: The modeling language checks convexity at problem construction time</li>
             <li><b>Expressive syntax</b>: Write optimization problems in natural mathematical notation</li>
@@ -1247,18 +1125,14 @@
 
         <h3>7.2 DCP Rules</h3>
 
-        <div class="subsection">
-          <h4>Atom Library</h4>
-          <p>Each atomic function has a known convexity property:</p>
+          <p><strong>Atom Library.</strong> Each atomic function has a known convexity property:</p>
           <ul>
             <li><b>Convex atoms:</b> $x^2$, $e^x$, $|x|$, $\max\{f_1, f_2\}$, $\|x\|_p$ (for $p \ge 1$).</li>
             <li><b>Concave atoms:</b> $\sqrt{x}$, $\log(x)$, $\min\{f_1, f_2\}$.</li>
             <li><b>Affine atoms:</b> $Ax + b$, $\sum_i x_i$.</li>
           </ul>
-        </div>
 
-        <div class="subsection">
-          <h4>Composition Rules</h4>
+          <p><strong>Composition Rules.</strong></p>
           <ul>
             <li><b>Sum:</b> Convex + Convex = Convex.</li>
             <li><b>Nonnegative scaling:</b> $\alpha \cdot \text{Convex} = \text{Convex}$ (for $\alpha \ge 0$).</li>
@@ -1271,12 +1145,11 @@
             </li>
             <li><b>Pointwise maximum:</b> $\max\{f_1, \ldots, f_m\}$ is convex if all $f_i$ are convex.</li>
           </ul>
-        </div>
 
         <h3>7.3 A First Example: Portfolio Optimization</h3>
 
         <div class="example-box">
-          <h4>Example 2.16: Minimum Variance Portfolio</h4>
+          <h3>Example 2.16: Minimum Variance Portfolio</h3>
           <p>Consider the problem of allocating wealth across $n$ assets to minimize risk while achieving a target return:</p>
           <p>
             $$
@@ -1351,10 +1224,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
           <li><b>Extend DCP</b>: Add custom atoms to the DCP library (advanced, requires understanding solver transformations)</li>
         </ol>
 
-        <div class="insight">
-          <h4>Looking Ahead: DCP in Practice</h4>
-          <p>This section provided a high-level introduction to DCP. For the implementation details of DCP systems—including how atoms map to conic constraints, automatic problem classification, and the verification pipeline—see <a href="../08-convex-problems-conic/index.html#section-5">Lecture 08, Section 5: DCP Recap</a>.</p>
-        </div>
+        <p><strong>Where DCP is developed.</strong> This section is a first look. The machinery — how atoms map to conic constraints, how a problem is classified automatically, and how the verification pipeline works — is <a href="../08-convex-problems-conic/index.html#section-5">Lecture 08, Section 5</a>.</p>
       </section>
 
       <section class="section-card" id="section-8">
@@ -1391,14 +1261,14 @@ print(f"Optimal weights: {w.value}")</code></pre>
         <h3>8.2 Common Pitfalls</h3>
 
         <div class="example-box">
-          <h4>Example 2.17: Pitfall 1: Nonconvex Equality Constraints</h4>
+          <h3>Example 2.17: Pitfall 1: Nonconvex Equality Constraints</h3>
           <p><b>Problem:</b> $\min f_0(x)$ s.t. $f(x) = c$ where $f$ is convex but not affine.</p>
-          <p><b>Issue:</b> The constraint set $\{x \mid f(x) = c\}$ is generally non-convex (only the epigraph is convex).</p>
-          <p><b>Example:</b> $x^2 = 1$ defines $\{-1, +1\}$, a non-convex set.</p>
+          <p><b>Issue:</b> the constraint set $\{x \mid f(x) = c\}$ is generally non-convex. Convexity gives the sublevel set $\{f \le c\}$ for free, but the level set $\{f = c\}$ is only its boundary and inherits nothing. Affine $f$ is the exception, since $\{a^\top x = b\}$ is a hyperplane.</p>
+          <p><b>Example:</b> $x^2 = 1$ gives the two-point set $\{-1, +1\}$; Example 2.2 in §2.3 gives the two-dimensional version.</p>
         </div>
 
         <div class="example-box">
-          <h4>Example 2.18: Pitfall 2: Maximizing a Convex Function</h4>
+          <h3>Example 2.18: Pitfall 2: Maximizing a Convex Function</h3>
           <p><b>Problem:</b> $\max f(x)$ where $f$ is convex.</p>
           <p><b>Issue:</b> This is equivalent to $\min -f(x)$ where $-f$ is concave (non-convex).</p>
           <p><b>Fix:</b> Do not maximize a convex $f$ directly. Either show that $f$ is concave (or affine) on the feasible set and maximize that, or maximize a concave surrogate, or relax the problem (LP/SDP relaxation, branch and bound) and report the relaxation gap.</p>
@@ -1408,8 +1278,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
         <p>Verifying convexity manually is like parsing a sentence: you break it down into atomic parts and verify the grammar rules (composition rules) at each step. Let's walk through a complex example.</p>
 
         <div class="proof-box">
-          <h4>Walkthrough: Verifying the Log-Barrier of a Paraboloid</h4>
-          <p><b>Function:</b> $f(x, y) = -\log(y - \|x\|_2^2)$
+          <p><strong>Walkthrough: Verifying the Log-Barrier of a Paraboloid.</strong> <b>Function:</b> $f(x, y) = -\log(y - \|x\|_2^2)$
           <br><b>Domain:</b> $\{(x, y) \in \mathbb{R}^n \times \mathbb{R} \mid y &gt; \|x\|_2^2\}$.
           <br><b>Goal:</b> Prove $f$ is convex.</p>
 
@@ -1456,15 +1325,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
       <section class="section-card" id="section-9">
         <h2>9. The Convex Optimization Workflow</h2>
 
-        <div class="insight">
-          <h4>Looking Ahead: The "Under-the-Hood" Series</h4>
-          <p>We will deconstruct this pipeline throughout the course:</p>
-          <ul>
-            <li><b>Transform (Step 2):</b> Detailed in <a href="../07-convex-problems-standard/index.html">Lecture 07</a> (Standard Forms &amp; Epigraphs).</li>
-            <li><b>Canonicalize (Step 3):</b> The engine of DCP. See <a href="../08-convex-problems-conic/index.html">Lecture 08</a> for how atoms map to cones.</li>
-            <li><b>Solve (Step 4):</b> How solvers actually work (Interior Point Methods, Duality) is covered in <a href="../09-duality/index.html">Lecture 09</a> and <a href="../15-interior-point-methods/index.html">Lecture 15</a>.</li>
-          </ul>
-        </div>
+        <p><strong>Where the pipeline is developed.</strong> <a href="../07-convex-problems-standard/index.html">Lecture 07</a> covers the transform step (standard forms and epigraphs); <a href="../08-convex-problems-conic/index.html">Lecture 08</a> covers canonicalization (atoms to cones); and <a href="../09-duality/index.html">Lecture 09</a> with <a href="../15-interior-point-methods/index.html">Lecture 15</a> covers the solve step (duality and interior-point methods).</p>
 
         <h3>9.1 The Five-Step Process</h3>
 
@@ -1511,30 +1372,8 @@ print(f"Optimal weights: {w.value}")</code></pre>
 
     <!-- SECTION 10: REVIEW -->
       <section class="section-card" id="section-roadmap">
-        <h2>10. Course Roadmap</h2>
-        <p>This course progresses from geometric foundations to modern algorithms. Here is the structure:</p>
-        <div class="roadmap-container">
-          <div class="roadmap-item">
-            <h4>Part I: The Geometry (Modules 00-04)</h4>
-            <p>We start with <b>mathematical atoms</b>: sets, functions, and linear algebra. We build the theory of <b>convex sets</b>, separating hyperplanes, and cones. This is the language of "feasibility".</p>
-          </div>
-          <div class="roadmap-item">
-            <h4>Part II: The Functions (Modules 05-06)</h4>
-            <p>We move to <b>convex functions</b>. We learn to recognize them, combine them (calculus of convexity), and use <b>conjugates</b> to turn function data into dual geometric data.</p>
-          </div>
-          <div class="roadmap-item">
-            <h4>Part III: The Problems (Modules 07-08)</h4>
-            <p>We classify problems into standard forms: <b>LP, QP, SOCP, SDP</b>. We learn to model real-world tasks using these templates.</p>
-          </div>
-          <div class="roadmap-item">
-            <h4>Part IV: Duality (Module 09)</h4>
-            <p>The core engine. We use the <b>Lagrangian</b> to generate lower bounds and certificates. We derive <b>KKT conditions</b>—the universal optimality check.</p>
-          </div>
-          <div class="roadmap-item">
-            <h4>Part V: Algorithms (Modules 10+)</h4>
-            <p>Finally, we learn how to solve them: Gradient Descent, Newton's Method, and Interior Point Methods.</p>
-          </div>
-        </div>
+        <h2>10. Where This Lecture Sits</h2>
+        <p>The course map is maintained in one place — the course <a href="../../index.html">front page</a> and the <a href="../../syllabus.html">syllabus</a> — so it is not duplicated here, where it would only drift out of date. What this lecture supplies to every later module is the motivation and the vocabulary: the local-to-global theorem of §3, the problem hierarchy of §4, the loss-plus-regularizer template of §5, and the rewrite patterns of §6.</p>
       </section>
 
       <!-- SECTION 11: REVIEW -->
@@ -1603,7 +1442,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
       Detailed, step-by-step solutions are provided to ensure complete understanding.</p>
 
       <details class="recap-box collapsible-recap" style="background: var(--surface-2); border: 1px dashed var(--primary-300); padding: 16px; border-radius: 8px; margin-bottom: 24px;"><summary>Review</summary>
-          <h4 style="margin-top: 0; font-size: 0.9em; color: var(--primary-300); text-transform: uppercase; letter-spacing: 0.05em;">Exercise Map</h4>
+          <p><strong>Exercise Map.</strong></p>
           <ul style="margin: 8px 0 0 20px; font-size: 0.9em; color: var(--text-secondary);">
               <li><b>P2.1 - P2.8:</b> Classification, formulation, reformulation, and convexity proofs.</li>
               <li><b>Note:</b> Voronoi regions moved to Lecture 03 (P3.1) as it belongs with geometric sets; convex-hull, topological and dual-cone exercises live in Lectures 03 and 04 (P3.1-P3.21, P4.1-P4.16).</li>
@@ -1617,7 +1456,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> For each part, write the objective and the feasible set separately and check the objective before looking at the constraints.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <ol type="a">
       <li><b>✅ Convex.</b>
         <ul>
@@ -1660,7 +1499,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Name the warehouse location $x \in \mathbb{R}^2$ first, then write the sum of squared distances and the one constraint set the problem states.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <div class="proof-step"><strong>Step 1: Define decision variable.</strong> Let $x \in \mathbb{R}^2$ be the warehouse location (coordinates in the plane).</div>
     <div class="proof-step"><strong>Step 2: Write the objective.</strong> The sum of squared distances to the retail locations is:
     $$ f_0(x) = \sum_{i=1}^k \|x - r_i\|_2^2 $$</div>
@@ -1685,7 +1524,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Introduce one new variable per residual and bound $|(Ax-b)_i|$ from above by a linear pair of inequalities; then see what the objective becomes.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <div class="proof-step"><strong>Step 1: Introduce slack variables for the objective.</strong> Write $\|Ax - b\|_1 = \sum_{i=1}^m |[Ax - b]_i|$. We want to minimize this sum. We introduce new variables $t_i$ to serve as upper bounds for each term $|(Ax - b)_i|$.
     <br>The constraint $|y| \le t$ is non-linear. However, for real numbers, $|y| \le t$ is mathematically equivalent to the pair of linear inequalities:
     $$ -t \le y \le t \iff \begin{cases} y \le t \\ -y \le t \end{cases} $$
@@ -1707,7 +1546,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Take two feasible points and a weight $\theta \in [0,1]$, then check the inequality constraints and the equality constraints in two separate steps.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <div class="proof-step"><strong>Setup:</strong> Take any $\mathbf{x}, \mathbf{y} \in \mathcal{F}$ and $\theta \in [0,1]$. We must show $\mathbf{z} = \theta \mathbf{x} + (1-\theta)\mathbf{y} \in \mathcal{F}$.</div>
     <div class="proof-step"><strong>Step 1: Verify inequality constraints.</strong> Since $\mathbf{x}, \mathbf{y} \in \mathcal{F}$, we have $f_i(\mathbf{x}) \le 0$ and $f_i(\mathbf{y}) \le 0$ for all $i$. By convexity of $f_i$:
     $$ f_i(\mathbf{z}) = f_i(\theta \mathbf{x} + (1-\theta)\mathbf{y}) \le \theta f_i(\mathbf{x}) + (1-\theta)f_i(\mathbf{y}) \le 0 $$
@@ -1726,7 +1565,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Assume two distinct minimizers with the same value, take their midpoint, and apply the strict-convexity inequality to that pair.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <div class="proof-step"><strong>Setup (proof by contradiction):</strong> Assume there are two distinct global minimizers, $\mathbf{x}$ and $\mathbf{y}$, with $\mathbf{x} \neq \mathbf{y}$. Let the optimal value be $p^* = f_0(\mathbf{x}) = f_0(\mathbf{y})$.</div>
     <div class="proof-step"><strong>Step 1: Form a convex combination.</strong> Consider the point $\mathbf{z} = \frac{1}{2}\mathbf{x} + \frac{1}{2}\mathbf{y}$. Since the feasible set is convex, $\mathbf{z}$ is feasible.</div>
     <div class="proof-step"><strong>Step 2: Apply strict convexity.</strong> Since $f_0$ is strictly convex and $\mathbf{x} \neq \mathbf{y}$:
@@ -1744,7 +1583,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Write the likelihood as a product over samples, take the negative log, and simplify one term with $\sigma(-z) = 1 - \sigma(z)$ before you check convexity.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <div class="proof-step"><strong>Step 1: Write the likelihood function.</strong> Assuming independent samples, the likelihood is:
     $$ L(w) = \prod_{i=1}^m P(y_i \mid x_i; w) $$
     We can unify the probability expression. Notice that $P(y_i \mid x_i; w) = \frac{1}{1 + e^{-y_i w^\top x_i}}$.
@@ -1777,7 +1616,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Expand $\|\theta u + (1-\theta)v\|_2^2$ and subtract it from $\theta\|u\|_2^2 + (1-\theta)\|v\|_2^2$; only the cross term and the squared weights survive.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <div class="proof-step"><strong>Step 1: Simplify using affine composition.</strong>
     Let $g(u) = \|u\|_2^2 = u^\top u$. We know $f(x) = g(Ax-b)$.
     It is sufficient to prove that $g(u)$ is convex, because if $g$ is convex, then $f(x) = g(Ax-b)$ is convex (affine composition).
@@ -1813,7 +1652,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   <details class="hint-box"><summary>Hint</summary><div class="hint-content"><p><strong>First move.</strong> Look for a function whose second derivative is positive everywhere but whose infimum over $\mathbb{R}$ is zero; then test both definitions against that candidate.</p></div></details>
 
   <div class="solution-box">
-    <h4>Solution</h4>
+    
     <p><b>Example 1:</b> $f(x) = x^4$.
     <br>Second derivative is $f''(x) = 12x^2$.
     <br><b>Strictly Convex:</b> For any $x \neq y$ and $\theta \in (0,1)$, the strict inequality holds. Note that $f''(x) &gt; 0$ almost everywhere is sufficient for strict convexity.
@@ -1824,10 +1663,7 @@ print(f"Optimal weights: {w.value}")</code></pre>
   </div>
 </div>
 
-      <div class="insight">
-        <h4>Forward Pointer</h4>
-        <p>This lecture focuses on the definition and classification of convex problems. For exercises specifically regarding the geometry of convex sets (e.g., Voronoi regions, cones, separation theorems), please see <a href="../03-convex-sets-geometry/index.html">Lecture 03</a> and <a href="../04-convex-sets-cones/index.html">Lecture 04</a>.</p>
-      </div>
+      <p><strong>Scope of the exercises.</strong> This lecture treats the definition and classification of convex problems. Exercises on the geometry of convex sets — Voronoi regions, cones, separation — live in <a href="../03-convex-sets-geometry/index.html">Lecture 03</a> and <a href="../04-convex-sets-cones/index.html">Lecture 04</a>.</p>
 
       </section>
 

@@ -40,7 +40,7 @@
 <span>Tags: prerequisites, linear-algebra, svd, qr, conditioning</span>
 </div>
 <div class="lecture-summary">
-<p>This lecture develops the matrix factorizations used later in numerical optimization. QR solves least-squares problems without forming $A^TA$; the singular value decomposition (SVD) exposes rank, nullspaces, low-rank approximation, and sensitivity; the Moore-Penrose pseudoinverse handles rank deficiency and minimum-norm solutions. The final section distinguishes full-rank condition numbers from sensitivity restricted to a matrix range.</p>
+<p>This lecture develops the matrix factorizations used later in numerical optimization. QR solves least-squares problems without forming $A^TA$; the singular value decomposition (SVD) exposes rank, nullspaces, low-rank approximation, and sensitivity; the Moore-Penrose pseudoinverse handles rank deficiency and minimum-norm solutions. The condition-number section separates full-rank conditioning from sensitivity restricted to a matrix range, and the regularization section shows how Tikhonov filtering repairs the directions the condition number flags. Determinants, traces, eigenvalues, the spectral theorem and the Rayleigh quotient are stated here and derived once, in <a href="../00-linear-algebra-basics/index.html#section-invariants">Lecture 00 §3</a> and <a href="../00-linear-algebra-basics/index.html#section-psd">§7</a>.</p>
 <p><strong>Prerequisites:</strong> <a href="../00-linear-algebra-basics/index.html">Lecture 00: Linear Algebra Basics</a> (Subspaces, Norms, Least Squares).</p>
 <p><strong>Forward Connections:</strong> The SVD is central to the analysis of the Nuclear Norm and matrix completion in <a href="../08-convex-problems-conic/index.html">Lecture 08</a>. The condition number is the key parameter determining the convergence rates of First-Order Methods in <a href="../13-unconstrained-minimization/index.html">Lecture 13</a> and motivates the use of Newton's Method.</p>
 </div>
@@ -59,87 +59,45 @@
 <!-- SECTION 1: SCALAR INVARIANTS -->
 <section class="section-card" id="section-invariants">
 <h2>1. Scalar Invariants: Determinant and Trace</h2>
-<p>A scalar invariant is a function of a matrix that does not change under similarity transformations ($A \mapsto P^{-1}AP$). Geometrically, these are properties of the linear operator itself, not its specific matrix representation.</p>
+<p>A scalar invariant is a function of a matrix that does not change under similarity transformations ($A \mapsto P^{-1}AP$): it is a property of the linear operator, not of a particular matrix representation. The invariants are developed in <a href="../00-linear-algebra-basics/index.html#section-invariants">Lecture 00 §3</a>; this section records only what the factorizations below use and points there for the derivations.</p>
 <h3>1.1 Determinant: The Unique Volume Form</h3>
-<p>The determinant is the <b>unique</b> function $\det: \mathbb{F}^{n \times n} \to \mathbb{F}$ satisfying three axioms:</p>
-<ol>
-<li><b>Multilinearity:</b> Linear in each column separately.</li>
-<li><b>Alternating:</b> If two columns are equal, the value is zero (implies sign flip on swap).</li>
-<li><b>Normalization:</b> $\det(I) = 1$.</li>
-</ol>
-<p>These geometric axioms force the algebraic Leibniz formula: $\det(A) = \sum_{\sigma \in S_n} \mathrm{sgn}(\sigma) \prod_{i=1}^n A_{i, \sigma(i)}$.</p>
-<div class="insight">
-<h4>Geometric Interpretation: Volume and Orientation</h4>
-<p>For $A \in \mathbb{R}^{n \times n}$, $|\det(A)|$ represents the volume of the parallelepiped spanned by the columns of $A$. The sign indicates orientation (parity of reflections).
-      <br><b>Properties forced by geometry:</b></p>
-<ul>
-<li><b>Invertibility:</b> $\det(A) \neq 0 \iff$ volume is non-zero $\iff$ columns are linearly independent.</li>
-<li><b>Multiplicativity:</b> $\det(AB) = \det(A)\det(B)$. The volume scaling of a composite map is the product of individual scalings.</li>
-</ul>
-</div>
+<p>The determinant is the unique function $\det:\mathbb{F}^{n \times n}\to\mathbb{F}$ that is multilinear in each column, alternating (zero when two columns agree) and normalized by $\det(I)=1$. These axioms force the Leibniz formula $\det(A)=\sum_{\sigma\in S_n}\operatorname{sgn}(\sigma)\prod_{i=1}^n A_{i,\sigma(i)}$, derived in <a href="#section-appendix">Appendix A.4</a>. Two consequences are used below: $|\det(A)|$ is the volume of the parallelepiped spanned by the columns, the sign recording orientation, and $\det(AB)=\det(A)\det(B)$. The geometric reading and the multiplicativity proof are in <a href="../00-linear-algebra-basics/index.html#section-invariants">Lecture 00 §3.1 and §3.3</a>.</p>
 <h3>1.2 Trace: The Unique Linear Invariant</h3>
-<p>The trace is the unique linear functional $\mathrm{tr}: \mathbb{F}^{n \times n} \to \mathbb{F}$ (up to scaling) satisfying the <b>cyclic property</b>:
-      $$ \mathrm{tr}(AB) = \mathrm{tr}(BA) $$
-      This property implies similarity invariance: $\mathrm{tr}(P^{-1}AP) = \mathrm{tr}(APP^{-1}) = \mathrm{tr}(A)$. Geometrically, the trace represents the <b>derivative</b> of the determinant at the identity:
-      $$ \det(I + \epsilon A) = 1 + \epsilon \mathrm{tr}(A) + O(\epsilon^2) $$
-      This connects linear algebra to calculus (e.g., divergence of a vector field is the trace of the Jacobian).</p>
+<p>The trace is the unique linear functional $\operatorname{tr}:\mathbb{F}^{n \times n}\to\mathbb{F}$, up to scaling, with the <b>cyclic property</b> $\operatorname{tr}(AB)=\operatorname{tr}(BA)$. That property gives similarity invariance, $\operatorname{tr}(P^{-1}AP)=\operatorname{tr}(APP^{-1})=\operatorname{tr}(A)$, and the trace is the derivative of the determinant at the identity, $\det(I+\epsilon A)=1+\epsilon\operatorname{tr}(A)+O(\epsilon^2)$ — the reason the divergence of a vector field is the trace of its Jacobian. The cyclic-property proof is in <a href="../00-linear-algebra-basics/index.html#section-invariants">Lecture 00 §3.3</a>.</p>
 </section>
 <!-- SECTION 2: EIGENVALUES -->
 <section class="section-card" id="section-eigenvalues">
 <h2>2. Eigenvalues and Dynamics</h2>
-<p>We now ask: <b>Are there directions that a linear map preserves, changing only their length?</b> This is the spectral perspective. It collapses the complexity of matrix multiplication into simple scalar multiplication along specific axes.</p>
+<p>Which directions does a linear map preserve, changing only their length? The spectral picture answers this and collapses matrix multiplication into scalar multiplication along those axes. The diagonalization criterion and its consequences are proved in <a href="../00-linear-algebra-basics/index.html#section-invariants">Lecture 00 §3.1</a>.</p>
 <h3>2.1 Invariant Subspaces and Eigenvalues</h3>
-<p>A subspace $U \subseteq V$ is $T$-invariant if $T(u) \in U$ for all $u \in U$.
-      <br>An <b>eigenvector</b> $\mathbf{v} \neq 0$ spans a 1-dimensional invariant subspace: $T(\mathbf{v}) = \lambda \mathbf{v}$.
-      <br>The scalar $\lambda$ is the <b>eigenvalue</b>. It is a root of the characteristic polynomial $p_T(\lambda) = \det(T - \lambda I)$.</p>
-<div class="insight">
-<h4>Dynamics Intuition: Why Eigenvalues Govern Stability</h4>
-<p>Eigenvectors are the "pure modes" of a linear system.
-        <br><b>Discrete time ($x_{k+1}=Ax_k$):</b> an eigenmode $x_0=v$ evolves as $x_k=\lambda^k v$; asymptotic stability of the full linear system requires every eigenvalue to satisfy $|\lambda|&lt;1$.
-        <br><b>Continuous time ($\dot x=Ax$):</b> an eigenmode evolves as $e^{\lambda t}v$; asymptotic stability requires every eigenvalue to have $\operatorname{Re}(\lambda)&lt;0$.
-        </p>
-</div>
+<p>A subspace $U \subseteq V$ is $T$-invariant if $T(u) \in U$ for all $u \in U$. An <b>eigenvector</b> $\mathbf{v} \neq 0$ spans a one-dimensional invariant subspace, $T(\mathbf{v}) = \lambda \mathbf{v}$, and the scalar $\lambda$ is its <b>eigenvalue</b>, a root of the characteristic polynomial $p_T(\lambda) = \det(T - \lambda I)$.
+      <br>The eigenvalues are the pure modes of a linear dynamical system. For $x_{k+1}=Ax_k$ the eigenmode $\mathbf{v}$ evolves as $x_k = \lambda^k \mathbf{v}$, so asymptotic stability requires $|\lambda|&lt;1$ for every eigenvalue; for $\dot x = Ax$ it evolves as $e^{\lambda t}\mathbf{v}$, and stability requires $\operatorname{Re}(\lambda)&lt;0$ for every eigenvalue.</p>
 <h3>2.2 Diagonalization: When do Eigenvectors Form a Basis?</h3>
-<p>An operator $T$ is <b>diagonalizable</b> if there exists a basis of $V$ consisting of eigenvectors.
-      <br><b>The Criterion:</b> Diagonalization is possible if and only if for every eigenvalue $\lambda$, the <b>geometric multiplicity</b> (dimension of eigenspace $\ker(T-\lambda I)$) equals the <b>algebraic multiplicity</b> (root multiplicity of characteristic polynomial).</p>
-<div class="proof-box">
-<h4>Why Columns of $V$ are Eigenvectors</h4>
-<p>If $A = P\Lambda P^{-1}$, then $AP = P\Lambda$.
-        <br>Let $P = [v_1 \dots v_n]$ and $\Lambda = \text{diag}(\lambda_1, \dots, \lambda_n)$.
-        <br>Matching columns gives $Av_i = \lambda_i v_i$. Thus, the columns of the change-of-basis matrix are the eigenvectors.</p>
-</div>
+<p>An operator is <b>diagonalizable</b> if and only if, for every eigenvalue, the <b>geometric multiplicity</b> (dimension of $\ker(T-\lambda I)$) equals the <b>algebraic multiplicity</b> (root multiplicity of $p_T$). When $A = P\Lambda P^{-1}$ with $P=[v_1 \dots v_n]$ and $\Lambda=\operatorname{diag}(\lambda_1,\dots,\lambda_n)$, matching the columns of $AP=P\Lambda$ gives $Av_i=\lambda_i v_i$: the columns of the change-of-basis matrix are the eigenvectors.</p>
 <figure style="text-align: center; margin: 24px 0;">
 <img alt="Diagonalization transforms the map into pure scaling along axes" src="../../static/assets/generated/diagonalization-eigenbasis.svg" style="max-width: 700px; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
 <figcaption><i>Figure:</i> Diagonalization allows us to view the linear map as pure scaling along the eigenvector axes.</figcaption>
 </figure>
 <h3>2.3 Diagonalization and its Failure</h3>
-<p><b>Diagonalization ($A = PDP^{-1}$) is the ideal case.</b>
-<br><b>Defective Matrices:</b> If geometric multiplicity &lt; algebraic multiplicity, the matrix cannot be diagonalized. This corresponds to the presence of <b>Jordan Blocks</b>.</p>
+<p><b>Defective matrices.</b> If the geometric multiplicity is smaller than the algebraic multiplicity, no eigenbasis exists and the matrix cannot be diagonalized; the obstruction is a <b>Jordan block</b>.</p>
 <h4>Jordan Canonical Form</h4>
-<p>Every matrix $A$ is similar to a block diagonal matrix $J$ with Jordan blocks:
+<p>Every matrix is similar to a block diagonal matrix $J$ whose blocks are
       $$ J_k(\lambda) = \begin{bmatrix} \lambda &amp; 1 &amp; 0 \\ 0 &amp; \lambda &amp; 1 \\ 0 &amp; 0 &amp; \lambda \end{bmatrix} $$
-      The "1"s on the superdiagonal represent the "defect"—the coupling between modes that prevents pure diagonalization.
-      <br><i>Practical Note:</i> Jordan form is numerically unstable. In practice (e.g., NumPy), we use the Schur Decomposition ($A = QUQ^\top$, with Q orthogonal and U quasi-triangular) or SVD.</p>
-<h3>2.4 The Spectral Theorem: Perfect Geometry</h3>
-<p><b>Theorem:</b> If $A$ is <b>symmetric</b> ($A = A^\top$), then:
-      </p><ol>
-<li>All eigenvalues are <b>real</b>.</li>
-<li>Eigenvectors corresponding to distinct eigenvalues are <b>orthogonal</b>.</li>
-<li>$A$ admits an <b>orthonormal basis of eigenvectors</b> ($A = Q \Lambda Q^\top$).</li>
-</ol>
-      This is the "perfect" case: no complex numbers, no defects, and the coordinate system is orthogonal. This theorem underpins the geometry of ellipsoids and Hessian analysis.
+      The ones on the superdiagonal are the defect: they couple the modes and prevent pure diagonalization.
+      <br><i>Practical note:</i> Jordan form is numerically unstable. In practice one uses the Schur decomposition ($A = QUQ^\top$, $Q$ orthogonal, $U$ quasi-triangular) or the SVD.</p>
+<h3>2.4 The Spectral Theorem</h3>
+<p>For symmetric $A$, all eigenvalues are real, eigenvectors belonging to distinct eigenvalues are orthogonal, and $A$ admits an orthonormal eigenbasis, $A = Q \Lambda Q^\top$. No complex numbers, no defects, an orthogonal coordinate system: this is the result behind ellipsoid geometry and Hessian analysis. The statement together with its orthogonality proof is in <a href="../00-linear-algebra-basics/index.html#section-psd">Lecture 00 §7.1</a>.</p>
 <h3>2.5 The Rayleigh Quotient</h3>
-<p>For a symmetric matrix $A$, the <b>Rayleigh Quotient</b> is $R_A(\mathbf{x}) = \frac{\mathbf{x}^\top A \mathbf{x}}{\mathbf{x}^\top \mathbf{x}}$.
-      <br><b>Variational Characterization:</b>
-      $$ \lambda_{\min}(A) = \min_{\mathbf{x} \ne 0} R_A(\mathbf{x}) \quad \text{and} \quad \lambda_{\max}(A) = \max_{\mathbf{x} \ne 0} R_A(\mathbf{x}) $$
-      This connects linear algebra to optimization: finding the largest eigenvalue is equivalent to maximizing a quadratic form over the unit sphere.</p>
+<p>For symmetric $A$ and $\mathbf{x} \neq 0$, the <b>Rayleigh quotient</b> is $R_A(\mathbf{x}) = \frac{\mathbf{x}^\top A \mathbf{x}}{\mathbf{x}^\top \mathbf{x}}$, with
+      $$ \lambda_{\min}(A) = \min_{\mathbf{x} \neq 0} R_A(\mathbf{x}) \quad \text{and} \quad \lambda_{\max}(A) = \max_{\mathbf{x} \neq 0} R_A(\mathbf{x}). $$
+      Finding the largest eigenvalue is therefore maximising a quadratic form over the unit sphere. The weighted-average proof is in <a href="../00-linear-algebra-basics/index.html#section-psd">Lecture 00 §7.4</a>; P1.10 and <a href="#section-appendix">Appendix A.1</a> use the result.</p>
 <h3>2.6 Generalized Eigenvalues and Whitening</h3>
 <p>The generalized eigenvalue problem $A\mathbf{x} = \lambda B \mathbf{x}$ (with $B \succ 0$) arises when optimizing $\mathbf{x}^\top A \mathbf{x}$ subject to $\mathbf{x}^\top B \mathbf{x} = 1$.
-      <br><b>Solution via Whitening:</b>
+      <br><b>Solution via whitening:</b>
       1. Factor $B = LL^\top$.
       2. Let $\mathbf{y} = L^\top \mathbf{x}$. The constraint becomes $\|\mathbf{y}\|^2 = 1$.
       3. The problem becomes $C\mathbf{y} = \lambda \mathbf{y}$ where $C = L^{-1} A L^{-\top}$.
-      <br>The generalized eigenvalues are the eigenvalues of the "whitened" matrix.</p>
+      <br>The generalized eigenvalues are the eigenvalues of the whitened matrix.</p>
 </section>
 <!-- SECTION 3: INDUCED NORMS -->
 <section class="section-card" id="section-induced-norms">
@@ -206,7 +164,7 @@
 <h3>4.2 Solving Least Squares with QR</h3>
 <p>Consider $\min_x \|Ax-b\|_2$ with the thin QR factorization $A=QR$, where $Q^TQ=I$. Complete $Q$ to an orthogonal matrix $[Q\;Q_\perp]$. Orthogonal invariance of the Euclidean norm gives</p>
       <p>$$\|QRx-b\|_2^2=\|Rx-Q^Tb\|_2^2+\|Q_\perp^Tb\|_2^2.$$</p>
-      <p>The second term is independent of $x$, so least squares reduces to the triangular system $Rx=Q^Tb$. This is the step that a direct multiplication by the rectangular $Q^T$ would otherwise miss.
+<p>The second term does not depend on $x$, so least squares reduces to the triangular system $Rx=Q^Tb$. The split also identifies what no choice of $x$ can remove: at the optimum the residual is $Q_\perp^Tb$, the component of $b$ orthogonal to $\mathcal{R}(A)$.</p>
       <br><b>Stability:</b> for full column rank, $R$ and $A$ have the same singular values and therefore the same 2-norm condition number. QR avoids the $\kappa_2(A)^2$ conditioning of the normal-equations matrix $A^TA$.</p>
 <h3>4.3 Householder Reflections</h3>
 <p>Gram-Schmidt exposes the geometry of orthogonalization, while <b>Householder reflections</b> are usually preferred for numerically stable dense QR factorization.
@@ -224,12 +182,13 @@
       </p><ul>
 <li>$U \in \mathbb{R}^{m \times m}$: Orthogonal (Left singular vectors). Basis for codomain.</li>
 <li>$V \in \mathbb{R}^{n \times n}$: Orthogonal (Right singular vectors). Basis for domain.</li>
-<li>$\Sigma \in \mathbb{R}^{m \times n}$: Diagonal with entries $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$.</li>
+<li>$\Sigma \in \mathbb{R}^{m \times n}$: rectangular diagonal ($\Sigma_{ij}=0$ for $i \ne j$) with entries $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_{\ell} \ge 0$, where $\ell=\min(m,n)$ and the remaining $\sigma_i$ are zero.</li>
 </ul>
 <b>Data Processor Model:</b>
       1. $V^\top$: Rotate input to align with principal axes.
       2. $\Sigma$: Scale along axes (gain $\sigma_i$).
       3. $U$: Rotate output to final orientation.
+<p><b>Uniqueness.</b> The factorization is not unique: only the singular values $\sigma_i$ and the singular subspaces are canonical. Changing the sign of a pair $(u_i, v_i)$ leaves $A$ unchanged, and when singular values are repeated the corresponding singular vectors are fixed only up to a rotation inside that block; a zero singular value leaves the whole null-space basis free.</p>
 <div class="insight">
 <h4>Connection to Eigenvalues</h4>
 <ul>
@@ -267,14 +226,7 @@
 <p><b>The Power of Low-Rank Approximation:</b> See how a rank-1 matrix $A_1 = \sigma_1 u_1 v_1^\top$ approximates a general matrix.</p>
 <iframe height="500" title="Rank-1 SVD approximation demo" src="../00-linear-algebra-basics/widgets/la_batch2.html?mode=rank1" style="border:none; border-radius: 8px; background:#0b0f14; width: 100%; max-width: 900px; display: block; margin: 0 auto;" width="100%"></iframe>
 </div>
-<h3>5.4 The Schur Complement (Review)</h3>
-<p>Recall from <a href="../00-linear-algebra-basics/index.html#section-psd">Lecture 00, Section 7.5</a>: for a block matrix $M = \begin{bmatrix} A &amp; B \\ B^\top &amp; C \end{bmatrix}$ with $A \succ 0$, $M \succeq 0 \iff S = C - B^\top A^{-1} B \succeq 0$. This "completing the square" for matrices converts nonlinear constraints to Linear Matrix Inequalities (SDP).</p>
-<div class="widget-container" style="margin: 24px 0;">
-<h3 style="margin-top: 0;">Interactive Demo: Schur Complement Feasibility</h3>
-<p>Explore the feasible region of the parameter $t$ that makes the block matrix PSD.</p>
-<iframe height="500" title="Schur complement feasibility demo" src="widgets/la_batch3.html?mode=schur" style="border:none; border-radius: 8px; background:#0b0f14; width: 100%; max-width: 900px; display: block; margin: 0 auto;" width="100%"></iframe>
-</div>
-<h3>5.5 PCA as SVD</h3>
+<h3>5.4 PCA as SVD</h3>
 <p>Principal Component Analysis (PCA) finds the directions of maximum variance.
       <br>Let $X$ be the centered data matrix.
       <br>The covariance is $C \propto X^\top X$.
@@ -409,49 +361,43 @@
 <p><b>Visualize Ill-Conditioning:</b> Compare solving $A\mathbf{x}=\mathbf{b}$ for a well-conditioned versus ill-conditioned matrix. See how small noise in $\mathbf{b}$ amplifies into large errors in $\mathbf{x}$.</p>
 <iframe height="500" title="Condition number and stability demo" src="widgets/la_batch3.html?mode=cond" style="border:none; border-radius: 8px; background:#0b0f14; width: 100%; max-width: 900px; display: block; margin: 0 auto;" width="100%"></iframe>
 </div>
-<h3>6.3 Regularization: Controlled Bias for Stability</h3>
-<p>When a matrix is ill-conditioned, the pseudoinverse solution $x_{LS} = \sum \frac{\mathbf{u}_i^\top \mathbf{b}}{\sigma_i} \mathbf{v}_i$ becomes unstable because division by small $\sigma_i$ amplifies noise.
-      <br><b>Regularization</b> stabilizes the inversion by filtering out these small singular values. The classic method is <b>Tikhonov Regularization</b> (Ridge Regression):</p>
-      $$ \min_{\mathbf{x}} \|A\mathbf{x} - \mathbf{b}\|_2^2 + \lambda \|\mathbf{x}\|_2^2 $$
-      <p>The solution is $\mathbf{x}_{\text{ridge}} = (A^\top A + \lambda I)^{-1} A^\top \mathbf{b}$.</p>
-<h4>SVD Interpretation: Spectral Filtering</h4>
-<p>In terms of the SVD, Tikhonov regularization replaces the inversion $1/\sigma_i$ with a <b>filter factor</b> $f_i(\lambda)$:
+</section>
+<!-- SECTION 7: REGULARIZATION -->
+<section class="section-card" id="section-regularization">
+<h2>7. Regularization: Controlled Bias for Stability</h2>
+<p>When a matrix is ill-conditioned, the pseudoinverse solution $x_{LS} = \sum_i \frac{\mathbf{u}_i^\top \mathbf{b}}{\sigma_i}\mathbf{v}_i$ is unstable, because division by a small $\sigma_i$ amplifies noise. Regularization stabilizes the inversion by filtering those directions out. The classic method is <b>Tikhonov regularization</b> (ridge regression):</p>
+      $$ \min_{\mathbf{x}} \|A\mathbf{x} - \mathbf{b}\|_2^2 + \lambda \|\mathbf{x}\|_2^2, \qquad \mathbf{x}_{\text{ridge}} = (A^\top A + \lambda I)^{-1} A^\top \mathbf{b}. $$
+<h3>SVD Interpretation: Spectral Filtering</h3>
+<p>In terms of the SVD, Tikhonov regularization replaces the inversion $1/\sigma_i$ by a <b>filter factor</b> $f_i(\lambda)$:</p>
       $$ \mathbf{x}_{\text{ridge}} = \sum_{i=1}^r \underbrace{\left( \frac{\sigma_i^2}{\sigma_i^2 + \lambda} \right)}_{\text{Filter } f_i} \frac{1}{\sigma_i} (\mathbf{u}_i^\top \mathbf{b}) \mathbf{v}_i $$
-      Let's analyze the filter factor $f_i(\lambda) = \frac{\sigma_i^2}{\sigma_i^2+\lambda}$:
-      </p><ul>
-<li><b>Signal Regime ($\sigma_i \gg \sqrt{\lambda}$):</b> $f_i \approx 1$. We keep the component (pseudoinverse behavior).</li>
-<li><b>Noise Regime ($\sigma_i \ll \sqrt{\lambda}$):</b> $f_i \approx \sigma_i^2/\lambda \to 0$. We suppress the component.</li>
+<p>The factor $f_i(\lambda) = \frac{\sigma_i^2}{\sigma_i^2+\lambda}$ has two regimes:</p>
+      <ul>
+<li><b>Signal regime ($\sigma_i \gg \sqrt{\lambda}$):</b> $f_i \approx 1$, and the component is kept (pseudoinverse behavior).</li>
+<li><b>Noise regime ($\sigma_i \ll \sqrt{\lambda}$):</b> $f_i \approx \sigma_i^2/\lambda \to 0$, and the component is suppressed.</li>
 </ul>
-      This acts as a "smooth low-pass filter" on the spectrum of the matrix, damping out high-frequency noise (small singular values) while preserving the dominant structure.
-<h4>Truncated SVD (Hard Thresholding)</h4>
-<p>Another approach is to simply discard singular values below a threshold. This is the optimal low-rank approximation applied to the inversion process.
+      <p>The map is therefore a smooth low-pass filter on the spectrum of $A$: it damps the components carried by small singular values and keeps the dominant ones.</p>
+<h3>Truncated SVD (Hard Thresholding)</h3>
+<p>A second option is to discard singular values below a threshold, which is the optimal low-rank approximation of <a href="#section-appendix">Appendix A.3</a> applied to the inversion:
       $$ \mathbf{x}_{\text{trunc}} = \sum_{\sigma_i &gt; \epsilon} \frac{1}{\sigma_i} (\mathbf{u}_i^\top \mathbf{b}) \mathbf{v}_i $$
-      Both methods trade a small amount of bias (exactness) for a large reduction in variance (stability).</p>
+      Both methods trade a small amount of bias (exactness) for a large reduction in variance (stability). <a href="../10-approximation-fitting/index.html">Lecture 10</a> develops ridge regression and its constrained form from the modelling side.</p>
 <div class="example-box">
-<h4>Example 1.4: Numerical Comparison: Inversion vs. Regularization</h4>
+<h4>Example: Numerical Comparison, Inversion versus Regularization</h4>
 <p>Let $A = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 10^{-5} \end{bmatrix}$ and $\mathbf{b} = \begin{bmatrix} 1 \\ 1 \end{bmatrix}$.
-        <br><b>Exact Inverse:</b> $\mathbf{x} = A^{-1}\mathbf{b} = (1, 10^5)^\top$.
+        <br><b>Exact inverse:</b> $\mathbf{x} = A^{-1}\mathbf{b} = (1, 10^5)^\top$.
         <br>Suppose $\mathbf{b}$ has noise $\mathbf{\delta} = (0, 10^{-5})^\top$.
-        <br><b>Perturbed Inverse:</b> $A^{-1}(\mathbf{b}+\mathbf{\delta}) = A^{-1} (1, 1+10^{-5})^\top = (1, 10^5 + 1)^\top$.
+        <br><b>Perturbed inverse:</b> $A^{-1}(\mathbf{b}+\mathbf{\delta}) = A^{-1}(1, 1+10^{-5})^\top = (1, 10^5 + 1)^\top$.
         <br>The noise is amplified by $1/\sigma_{\min} = 10^5$.
         <br><br>
 <b>Tikhonov ($\lambda = 10^{-4}$):</b>
         Filter for $\sigma_2$: $\frac{(10^{-5})^2}{(10^{-5})^2 + 10^{-4}} \approx \frac{10^{-10}}{10^{-4}} = 10^{-6}$.
-        The second component is suppressed to $\approx 10^{-6} \cdot 10^5 \cdot 1 \approx 0.1$.
-        The solution is roughly $(1, 0.1)^\top$.
-        We lost the "true" large signal in the second component (bias), but we are now immune to noise amplification (variance).
+        The second component is suppressed to $\approx 10^{-6} \cdot 10^5 \cdot 1 \approx 0.1$, so the solution is roughly $(1, 0.1)^\top$.
+        The large true signal in the second component is lost (bias), and noise amplification is gone (variance).
         </p>
 </div>
-<div class="insight">
-<h4>The Unifying Theme</h4>
-<p>You should now be able to see the single thread connecting these topics:
-        <br><b>PCA, Least Squares, Pseudoinverses, and Regularization are all consequences of the SVD.</b>
-<br>The SVD exposes the intrinsic geometry of a linear map: which directions survive, which collapse, and which amplify noise. Every stable algorithm in optimization is, explicitly or implicitly, an SVD-aware algorithm.</p>
-</div>
 </section>
-<!-- SECTION 7: REVIEW -->
+<!-- SECTION 8: REVIEW -->
 <section class="section-card" id="section-review">
-<h2>7. Review &amp; Cheat Sheet</h2>
+<h2>8. Review &amp; Cheat Sheet</h2>
 <table class="data-table">
 <thead>
 <tr>
@@ -487,7 +433,7 @@
 <li>$\|A\|_2 = \sigma_1$</li>
 <li>$\|A\|_F = \sqrt{\sum \sigma_i^2}$</li>
 <li>$A^+ = V \Sigma^+ U^\top$</li>
-<li>$\kappa(A) = \sigma_1 / \sigma_r$</li>
+<li>$\kappa_2(A) = \sigma_{\max}/\sigma_{\min}$ for invertible $A$; on the rank-$r$ stratum $\|A\|_2\|A^+\|_2 = \sigma_1/\sigma_r$ (smallest <em>nonzero</em> singular value)</li>
 </ul>
 <h3>The Unified Picture</h3>
 <table class="data-table">
@@ -520,9 +466,16 @@
 </tr>
 </tbody>
 </table>
+<h3>The Schur Complement (Review)</h3>
+<p>Recall from <a href="../00-linear-algebra-basics/index.html#section-psd">Lecture 00 §7.5</a>: for a block matrix $M = \begin{bmatrix} A &amp; B \\ B^\top &amp; C \end{bmatrix}$ with $A \succ 0$, $M \succeq 0 \iff S = C - B^\top A^{-1} B \succeq 0$. The lemma and its proof stay in Lecture 00; it is repeated here only because it is the identity that converts nonlinear constraints into Linear Matrix Inequalities (SDP).</p>
+<div class="widget-container" style="margin: 24px 0;">
+<h3 style="margin-top: 0;">Interactive Demo: Schur Complement Feasibility</h3>
+<p>Explore the feasible region of the parameter $t$ that makes the block matrix PSD.</p>
+<iframe height="500" title="Schur complement feasibility demo" src="widgets/la_batch3.html?mode=schur" style="border:none; border-radius: 8px; background:#0b0f14; width: 100%; max-width: 900px; display: block; margin: 0 auto;" width="100%"></iframe>
+</div>
 </section>
-<!-- SECTION 8: EXERCISES -->
-<section class="section-card" id="section-exercises"><h2><i data-feather="edit-3"></i> 8. Exercises</h2>
+<!-- SECTION 9: EXERCISES -->
+<section class="section-card" id="section-exercises"><h2><i data-feather="edit-3"></i> 9. Exercises</h2>
 <div class="insight">
 <h4>Recap &amp; Key Concepts</h4>
 <p>These exercises explore the theoretical depths of matrix norms, the geometry of projections, and the algebraic properties of the trace. P1.1 links norms to duality (Lecture 02). P1.12 links SVD to the operator norm.</p>
@@ -792,7 +745,7 @@
 </div>
 <details class="recap-box collapsible-recap"><summary>Recap</summary>
 <p><b>Rank-1 SVD:</b> A matrix $A = xy^\top$ has exactly one non-zero singular value $\sigma_1 = \|\mathbf{x}\|_2 \|\mathbf{y}\|_2$.
-        <br><b>Pseudoinverse Formula:</b> For rank-1 matrices, $A^+ = \frac{A^\top}{\|A\|_F^2}$. This formula is extremely useful for updating inverse approximations (like in Quasi-Newton methods).</p>
+        <br><b>Pseudoinverse Formula:</b> For rank-1 matrices, $A^+ = \frac{A^\top}{\|A\|_F^2}$: $A^+$ inverts $A$ on its range and annihilates the orthogonal complement.</p>
 </details>
 <h3 id="exercise-p1-10">P1.10 — Operator Norm Properties</h3>
 <p>Prove that $\|A\|_2 = \sqrt{\lambda_{\max}(A^\top A)}$. Use the Rayleigh Quotient definition of eigenvalues.</p>
@@ -861,7 +814,7 @@
 <section class="section-card" id="section-appendix">
 <h2>Appendix: Detailed Derivations</h2>
 <h3>A.1 Variance and the Rayleigh Quotient</h3>
-<p>In Section 5.5, we connected PCA to the SVD. Here we derive this connection from first principles by maximizing variance.</p>
+<p>In Section 5.4, we connected PCA to the SVD. Here we derive this connection from first principles by maximizing variance; the Rayleigh quotient result itself is proved in <a href="../00-linear-algebra-basics/index.html#section-psd">Lecture 00 §7.4</a>.</p>
 <h4>Variance as a Quadratic Form</h4>
 <p>Let $X$ be the $N \times n$ centered data matrix (rows are samples). We want to find a unit direction $\mathbf{v}$ that maximizes the variance of the projected data.
   <br>The projection of sample $\mathbf{x}_i$ onto $\mathbf{v}$ is scalar $\mathbf{x}_i^\top \mathbf{v}$.
@@ -925,19 +878,36 @@
           <br>Thus $A v_i = \sigma_i u_i$ for all $i$. In matrix form: $A V = U \Sigma \implies A = U \Sigma V^\top$.
     </div>
 </div>
-<h3>A.3 Low-Rank Approximation (Eckart-Young-Mirsky)</h3>
+<h3>A.3 Low-Rank Approximation (Eckart–Young–Mirsky)</h3>
+<p>The theorem is stated for two norms, and the two proofs have different lengths. Part 1 below proves the Frobenius case in full; part 2 derives the spectral case from Weyl's inequality. Throughout, $A\in\mathbb{R}^{m\times n}$ is an arbitrary matrix (square or rectangular), $r=\operatorname{rank}(A)$, $\ell=\min(m,n)$ is the number of diagonal entries of $\Sigma$, and $\sigma_i=0$ for $i&gt;r$.</p>
 <div class="proof-box">
-<h4>Why Truncation Works (The Energy Argument)</h4>
-<p>We want to minimize $\|A - B\|_F$ subject to $\operatorname{rank}(B) \le k$.
-    <br><b>Frobenius Norm:</b>
-    The Frobenius norm is invariant under orthogonal transformations: $\|U M V^\top\|_F = \|M\|_F$.
-    <br>Let $B$ be our rank-$k$ candidate. Work in the SVD coordinates of $A = U \Sigma V^\top$.
-    $$ \|A - B\|_F^2 = \|U \Sigma V^\top - B\|_F^2 = \|U (\Sigma - U^\top B V) V^\top\|_F^2 $$
-    Let $\tilde{B} = U^\top B V$. Since $U, V$ are invertible, $\operatorname{rank}(\tilde{B}) = \operatorname{rank}(B) \le k$.
-    $$ \|A - B\|_F^2 = \|\Sigma - \tilde{B}\|_F^2 = \sum_{i=1}^n (\sigma_i - \tilde{B}_{ii})^2 + \sum_{i \neq j} \tilde{B}_{ij}^2 $$
-    To minimize this sum, the off-diagonal terms $\tilde{B}_{ij}$ should be zero. Thus $\tilde{B}$ should be diagonal.
-    <br>This reduces to choosing $k$ non-zero diagonal entries $d_1, \dots, d_k$ to approximate $\sigma_1, \dots, \sigma_n$. The optimal choice is to keep the $k$ largest $\sigma_i$.
-    <br>The residual error is the tail energy $\sum_{i=k+1}^r \sigma_i^2$.</p>
+<h4>Part 1: Optimality in the Frobenius norm</h4>
+<p>We minimise $\|A-B\|_F$ over $\{B : \operatorname{rank}(B)\le k\}$.</p>
+<div class="proof-step">
+<strong>Step 1: Unitary invariance.</strong>
+      $\|UMV^\top\|_F=\|M\|_F$ for orthogonal $U,V$, because $\operatorname{tr}(VM^\top U^\top UMV^\top)=\operatorname{tr}(M^\top M)$; this is P1.11.
+    </div>
+<div class="proof-step">
+<strong>Step 2: Change to the SVD coordinates of $A$.</strong>
+      Put $\tilde B=U^\top BV$. Then $\operatorname{rank}\tilde B=\operatorname{rank}B\le k$ and $\|A-B\|_F^2=\|\Sigma-\tilde B\|_F^2$. Since $\Sigma$ has only $\ell$ diagonal entries, expanding over <em>all</em> $mn$ entries gives
+      $$ \|\Sigma-\tilde B\|_F^2 = \sum_{i=1}^{\ell}(\sigma_i-\tilde B_{ii})^2 + \sum_{i=1}^{\ell}\sum_{j\ne i}\tilde B_{ij}^2 + \sum_{i=\ell+1}^{m}\sum_{j=1}^{n}\tilde B_{ij}^2 . $$
+    </div>
+<div class="proof-step">
+<strong>Step 3: Zeroing the off-diagonals is rank-safe.</strong>
+      Replacing $\tilde B$ by $\operatorname{diag}(\tilde B)$ is legitimate only because it respects the constraint: $\operatorname{diag}(\tilde B)=P_r\tilde B P_c$ with $P_r,P_c$ the coordinate projections (diagonal $0/1$ matrices), and multiplication by any matrices cannot increase rank, so $\operatorname{rank}\operatorname{diag}(\tilde B)\le\operatorname{rank}\tilde B\le k$. The last two sums above are non-negative, so dropping them cannot increase the objective, and it suffices to minimise over <em>diagonal</em> $\tilde B$ with at most $k$ non-zero entries.
+    </div>
+<div class="proof-step">
+<strong>Step 4: The diagonal problem and the tail energy.</strong>
+      For $\tilde B=\operatorname{diag}(d_1,\dots,d_\ell)$ the objective is $\sum_{i=1}^{\ell}(\sigma_i-d_i)^2$. Every admissible $d$ has at least $\ell-k$ zero entries, hence
+      $$ \sum_{i=1}^{\ell}(\sigma_i-d_i)^2 \ \ge\ \sum_{i:\,d_i=0}\sigma_i^2 \ \ge\ \sum_{i=k+1}^{\ell}\sigma_i^2 , $$
+      the second step because the $\ell-k$ smallest tail values are the smallest possible such selection. Taking $d_i=\sigma_i$ for $i\le k$ and $d_i=0$ otherwise attains the bound, that is $B=A_k=\sum_{i\le k}\sigma_iu_iv_i^\top$, with residual tail energy $\sum_{i=k+1}^{r}\sigma_i^2$.
+    </div>
+</div>
+<div class="proof-box">
+<h4>Part 2: Optimality in the spectral norm (Weyl)</h4>
+<p>Weyl's inequality for singular values reads $\sigma_{i+j-1}(X+Y)\le\sigma_i(X)+\sigma_j(Y)$; it says that singular values are Lipschitz functions of the matrix in the spectral norm. Take $i=1$, $j=k+1$, $X=A-B$, $Y=B$:
+      $$ \sigma_{k+1}(A)\ \le\ \|A-B\|_2+\sigma_{k+1}(B)\ =\ \|A-B\|_2, $$
+      since $\operatorname{rank}B\le k$ forces $\sigma_{k+1}(B)=0$. So $\|A-B\|_2\ge\sigma_{k+1}$ for every admissible $B$, and $A_k$ attains the bound because $\|A-A_k\|_2=\sigma_{k+1}$. The Frobenius argument above cannot supply this on its own: it controls a sum of squared singular-value errors, not the largest one. The bridge between the two statements is the singular-value form of the Wielandt–Hoffman inequality, $(\sum_i(\sigma_i(A)-\sigma_i(B))^2)^{1/2}\le\|A-B\|_F$, which follows from von Neumann's trace inequality and is the quantitative reason singular values cannot move faster than the data.</p>
 </div>
 <h3>A.4 The Leibniz Formula for Determinant</h3>
 <div class="proof-box">
@@ -965,22 +935,32 @@
 <h3>A.5 Householder QR Example</h3>
 <div class="example-box">
 <h4>Example: QR via Householder for a 3×2 Matrix</h4>
-<p>Consider $A = \begin{bmatrix} 1 &amp; 1 \\ 1 &amp; 0 \\ 0 &amp; 1 \end{bmatrix}$. We want to zero out the entries below $A_{11}$.</p>
+<p>Consider $A = \begin{bmatrix} 1 &amp; 1 \\ 1 &amp; 0 \\ 0 &amp; 1 \end{bmatrix}$. Both reflections are carried out, so the example ends with a complete factorization rather than with a first column.</p>
 <div class="proof-step">
-<strong>Step 1: The Target Vector.</strong>
-      First column $\mathbf{a}_1 = (1, 1, 0)^\top$. Target length $\sqrt{2}$. Target vector $\mathbf{t} = (-\sqrt{2}, 0, 0)^\top$.
+<strong>Step 1: Target vector for the first column.</strong>
+      The first column $\mathbf{a}_1 = (1, 1, 0)^\top$ has length $\sqrt{2}$. We take the <em>positive</em> multiple $\mathbf{t}_1 = (\sqrt{2}, 0, 0)^\top$: the choice $-\mathbf{t}_1$ would give $R_{11} = -\sqrt 2$ and violate the positive-diagonal convention of <a href="#section-qr">§4.1</a>.
     </div>
 <div class="proof-step">
-<strong>Step 2: The Reflection Normal.</strong>
-      $\mathbf{v} = \mathbf{a}_1 - \mathbf{t} = (1+\sqrt{2}, 1, 0)^\top$.
-      $\|\mathbf{v}\|^2 = 4 + 2\sqrt{2}$. Unit normal $\mathbf{u} = \mathbf{v}/\|\mathbf{v}\|$.
+<strong>Step 2: First reflection.</strong>
+      $\mathbf{v}_1 = \mathbf{a}_1 - \mathbf{t}_1 = (1-\sqrt{2}, 1, 0)^\top$ with $\|\mathbf{v}_1\|^2 = 4-2\sqrt{2}$, and $H_1 = I - 2\mathbf{v}_1\mathbf{v}_1^\top/\|\mathbf{v}_1\|^2$. Acting on the two columns,
+      $$ H_1\mathbf{a}_1 = \begin{bmatrix} \sqrt{2} \\ 0 \\ 0 \end{bmatrix}, \qquad H_1\mathbf{a}_2 = \begin{bmatrix} 1/\sqrt{2} \\ 1/\sqrt{2} \\ 1 \end{bmatrix}. $$
     </div>
 <div class="proof-step">
-<strong>Step 3: Apply $H_1$.</strong>
-      $H_1 \mathbf{a}_1 = \mathbf{t}$.
-      $H_1 \mathbf{a}_2 = \mathbf{a}_2 - 2\mathbf{u}(\mathbf{u}^\top \mathbf{a}_2) = \begin{bmatrix} -1/\sqrt{2} \\ -1/\sqrt{2} \\ 1 \end{bmatrix}$.
+<strong>Step 3: Target vector for the trailing block.</strong>
+      The trailing block is $(1/\sqrt{2}, 1)^\top$ of norm $\sqrt{3/2} = \sqrt{6}/2$. Again take the positive sign, $\mathbf{t}_2 = (\sqrt{6}/2, 0)^\top$, so that $R_{22}&gt;0$.
     </div>
-<p><b>Result:</b> $A$ is transformed into an upper triangular form (for the first column).</p>
+<div class="proof-step">
+<strong>Step 4: Second reflection.</strong>
+      With $\mathbf{w} = (1/\sqrt{2}, 1)^\top - \mathbf{t}_2$ and $\tilde H_2 = I - 2\mathbf{w}\mathbf{w}^\top/\|\mathbf{w}\|^2$, set $H_2 = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; \tilde H_2 \end{bmatrix}$. Then
+      $$ R = H_2 H_1 A = \begin{bmatrix} \sqrt{2} &amp; 1/\sqrt{2} \\ 0 &amp; \sqrt{6}/2 \end{bmatrix}, $$
+      upper triangular with positive diagonal.
+    </div>
+<div class="proof-step">
+<strong>Step 5: Recover $Q$.</strong>
+      Every $H_i$ is symmetric and orthogonal, so $A = H_1 H_2 R$ and the thin factor is the first two columns of $Q = H_1H_2$:
+      $$ Q = \begin{bmatrix} 1/\sqrt{2} &amp; 1/\sqrt{6} \\ 1/\sqrt{2} &amp; -1/\sqrt{6} \\ 0 &amp; 2/\sqrt{6} \end{bmatrix}, \qquad Q^\top Q = I_2. $$
+      Consistency checks: $R^\top R = \begin{bmatrix} 2 &amp; 1 \\ 1 &amp; 2 \end{bmatrix} = A^\top A$, and $QR = A$.
+    </div>
 </div>
 </section>
 <!-- SECTION 10: READINGS -->
@@ -1009,7 +989,6 @@
 </div>
 </footer>
 </main></div>
-<script defer src="../../static/lib/pyodide/pyodide.js"></script>
 <script src="../../static/js/math-renderer.js"></script>
 <script src="../../static/js/toc.js"></script>
 <script src="../../static/js/theme-switcher.js"></script>

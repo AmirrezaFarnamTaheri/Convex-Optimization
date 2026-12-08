@@ -48,60 +48,12 @@
 <li><b>Recognize Key Examples:</b> Identify standard convex functions like norms, exponentials, and log-sum-exp.</li>
 </ul>
 </section>
-<!-- TRIFECTA NARRATIVE -->
+<!-- OVERVIEW -->
 <section class="section-card">
-<h2><i data-feather="check-circle"></i> The Completion of the Trifecta</h2>
-<div class="insight">
-<h4>From Sets to Cones to Functions: The Convexity Trifecta</h4>
-<p>This lecture completes a three-lecture arc through the <b>mathematical foundations</b> of convex optimization:</p>
-<table style="width: 100%; border-collapse: collapse; margin-top: 1rem; margin-bottom: 1rem;">
-<thead>
-<tr style="background: var(--surface-2); border-bottom: 2px solid var(--border);">
-<th style="padding: 12px; text-align: left;">Lecture</th>
-<th style="padding: 12px; text-align: left;">Topic</th>
-<th style="padding: 12px; text-align: left;">Key Question</th>
-<th style="padding: 12px; text-align: left;">Tools</th>
-</tr>
-</thead>
-<tbody>
-<tr style="border-bottom: 1px solid var(--border);">
-<td style="padding: 12px;"><b><a href="../03-convex-sets-geometry/index.html">L03</a></b></td>
-<td style="padding: 12px;">Convex Sets</td>
-<td style="padding: 12px;"><i>What are convex sets?</i></td>
-<td style="padding: 12px;">Geometry, separation theorems, projections</td>
-</tr>
-<tr style="border-bottom: 1px solid var(--border);">
-<td style="padding: 12px;"><b><a href="../04-convex-sets-cones/index.html">L04</a></b></td>
-<td style="padding: 12px;">Cones &amp; Operations</td>
-<td style="padding: 12px;"><i>What operations preserve convexity?</i></td>
-<td style="padding: 12px;">Dual cones, generalized inequalities, duality theory</td>
-</tr>
-<tr style="border-bottom: 1px solid var(--border); background: var(--surface-2);">
-<td style="padding: 12px;"><b>L05</b> (here)</td>
-<td style="padding: 12px;">Convex Functions</td>
-<td style="padding: 12px;"><i>What functions have convex epigraphs?</i></td>
-<td style="padding: 12px;">Jensen's inequality, gradients, Hessians, composition rules</td>
-</tr>
-</tbody>
-</table>
-<p><b>The Arc:</b> <b>Sets</b> (geometric objects) → <b>Cones</b> (algebraic structure) → <b>Functions</b> (analytical properties) → <b>Problems</b> (optimization)</p>
-<p><b>The Bridge:</b> Every convex function $f$ defines a convex set—its <b>epigraph</b> epi $f = \{(x, t) : f(x) \le t\}$. This is the bridge from <b>functions</b> (what this lecture studies) to <b>sets</b> (what Lectures 03-04 studied). When we minimize $f(x)$, we're really finding the lowest point in epi $f$.</p>
-</div>
-<h3>Why Convex Functions Matter for Optimization</h3>
-<p>Convex objectives and convex inequality functions give optimization problems their local-to-global structure: over a convex feasible set, every local minimizer of a convex objective is global. This statement concerns the geometry of the problem. Convergence of a particular algorithm still depends on smoothness, step-size rules, conditioning, and the method's own assumptions.</p>
-<p>This lecture develops three ways to verify convexity: the definition, the first-order supporting-hyperplane condition for differentiable functions, and the Hessian test for twice-differentiable functions on an open convex domain. Later sections use composition rules to build new convex functions from verified atoms.</p>
-<p>Beyond verification, we emphasize construction. Using <b>composition rules</b>, you can build complex convex functions from simple atoms like norms and exponentials. This "algebra of convexity"—comprising sums, compositions, and pointwise maxima—forms the foundation of <b>Disciplined Convex Programming (DCP)</b> used in modern solvers like CVXPY. By mastering these rules, you gain the ability to recognize and formulate a vast array of standard problems, from Linear and Quadratic Programs (LP, QP) to more advanced Geometric and Conic Programs (GP, SOCP, SDP), which we will explore in subsequent lectures.</p>
-<div class="insight">
-<h4>What's Next: From Theory to Practice</h4>
-<p>After this lecture, you'll have completed the <b>theoretical core</b> of convex optimization:</p>
-<ul>
-<li>✓ You understand <b>convex sets</b> (geometry)</li>
-<li>✓ You understand <b>cones and dual cones</b> (algebra and duality)</li>
-<li>✓ You understand <b>convex functions</b> (analysis and calculus)</li>
-</ul>
-<p>In <a href="../06-convex-functions-advanced/index.html">Lecture 06</a>, we'll study advanced function properties (subdifferentials, conjugates, strong convexity). Then in <a href="../07-convex-problems-standard/index.html">Lectures 07-09</a>, we'll apply everything to <b>solve real optimization problems</b>—LP, QP, GP, SOCP, SDP, and duality theory.</p>
-<p><b>The Payoff:</b> With the foundations from L03-05, you'll be able to recognize convex problems in the wild, reformulate them into standard forms, and solve them efficiently with off-the-shelf solvers. That's the power of convex optimization!</p>
-</div>
+<h2><i data-feather="check-circle"></i> Overview</h2>
+<p>This lecture defines convex functions through Jensen's inequality and the epigraph, characterizes them by first- and second-order conditions for differentiable functions, and develops the operations — nonnegative sums, pointwise suprema, composition, partial minimization, perspectives — that preserve convexity.</p>
+<p>Convex objectives supply the local-to-global property: over a convex feasible set every local minimizer of a convex objective is global. Convergence of a particular algorithm is a separate question, settled by smoothness, step size, conditioning, and the method's own assumptions.</p>
+<p>The construction rules turn this into an algebra of convexity, in which complex objectives are assembled from atoms such as norms and exponentials; disciplined convex programming in tools like CVXPY is that algebra with a parser.</p>
 </section>
 <article>
 <section class="section-card" id="section-1">
@@ -110,18 +62,18 @@
 <p>In convex optimization we almost never work with a plain function $f:\mathbb{R}^n\to\mathbb{R}$. We work with an <b>extended-real-valued function</b>:</p>
         $$ f:\mathbb{R}^n\to \mathbb{R}\cup\{+\infty\} $$
         <p>That "$+\infty$" is not cosmetic. It’s a <i>modeling device</i> that lets you fold constraints into the objective.</p>
-<h4>Effective domain (a.k.a. where the function is finite / legal)</h4>
+<p><strong>Effective domain</strong> (where the function is finite).</p>
         $$ \operatorname{dom} f := \{x\in\mathbb{R}^n : f(x) &lt; +\infty\} $$
         <p>Interpretation:</p>
 <ul>
 <li>If $x\notin\operatorname{dom} f$, the model declares $x$ <b>illegal</b> by setting $f(x)=+\infty$.</li>
 <li>Minimizing $f$ automatically avoids illegal points because any finite value beats $+\infty$.</li>
 </ul>
-<h4>The key modeling trick: Indicator Functions</h4>
+<p><strong>The key modeling trick: indicator functions.</strong></p>
 <p>Given a constraint set $C\subseteq\mathbb{R}^n$, define its <b>indicator</b>:</p>
         $$ \delta_C(x)= \begin{cases} 0,&amp; x\in C\\ +\infty,&amp; x\notin C. \end{cases} $$
         <p>Then the constrained problem $\min_{x\in C} g(x)$ is exactly the unconstrained extended-real problem $\min_x \; g(x)+\delta_C(x)$. This is one of the deepest "why convex analysis is a language" facts: constraints become terms in the objective.</p>
-<h4>"Proper" Functions</h4>
+<p><strong>"Proper" functions.</strong></p>
 <p>A convex analysis convention: we usually want $f$ to be <b>proper</b>, meaning:</p>
 <ol>
 <li>$f(x)&gt;-\infty$ for all $x$ (no $-\infty$ values), and</li>
@@ -137,24 +89,20 @@
             </li>
 </ol>
 <p>Read it as a machine: pick two legal points $x,y$, mix them into $z=\theta x+(1-\theta)y$, then "cost at the mix" is at most "mix of the costs". This is the "no surprises when averaging" rule.</p>
-<div class="insight">
-<h4>Why "Domain Convexity" is Not a Nitpick</h4>
+<p><strong>Why domain convexity is not a nitpick.</strong></p>
 <p>A classic trap is: "I only checked the inequality wherever it’s defined, so it must be convex." That’s wrong, because if the domain is weird, you may never be able to test the inequality on interior mixtures.</p>
 <p><b>Example (Fake Convexity Check):</b> Let $f(x) = 0$ if $x \in \{0, 1\}$ and $+\infty$ otherwise. $\operatorname{dom} f=\{0,1\}$ (not convex).
           <br>If someone naively says "pick $x,y\in\{0,1\}$, done," they ignore the segment between them. For $x=0, y=1, \theta=0.5$:
           <br>LHS: $f(0.5) = +\infty$. RHS: $0.5 f(0) + 0.5 f(1) = 0$.
           <br>The inequality fails. <b>Moral:</b> convexity is fundamentally a statement about <b>behavior under mixing</b>, and mixing leaves the domain only if the domain is nonconvex.</p>
-</div>
 <h3>1.3 Strict Convexity and Uniqueness</h3>
 <p>$f$ is <b>strictly convex</b> if for all distinct $x \neq y$ in $\operatorname{dom} f$ and all $\theta \in (0,1)$:</p>
         $$ f(\theta x + (1-\theta)y) &lt; \theta f(x) + (1-\theta)f(y) $$
-        <div class="insight">
-<h4>1D Analogy: Flat Spots</h4>
+<p><strong>1D analogy: flat spots.</strong></p>
 <p>Think of $f(x) = x^2$ (strictly convex) versus $f(x) = \max(0, x-1)$ (merely convex).
           <br>$\bullet$ $x^2$: Any chord lies strictly above the graph. The minimum at $x=0$ is unique.
           <br>$\bullet$ $\max(0, x-1)$: The graph is flat for $x \le 1$. Chords connecting points in the flat region lie <i>on</i> the graph, not above it. The minimum is not unique (any $x \le 1$ works).
           <br><b>Rule:</b> Strict convexity bans flat spots.</p>
-</div>
 <div class="theorem-box">
 <h4>Theorem: Uniqueness of Minimizers</h4>
 <p>If $f$ is strictly convex on a convex set $C$, then the minimizer of $f$ over $C$, if it exists, is <b>unique</b>.</p>
@@ -178,18 +126,11 @@
             <br>Divide by $\theta &gt; 0$: $f(x^\star) \le f(x)$.
             <br>Since $x$ was arbitrary, $x^\star$ is a global minimizer.</p>
 </div>
-<div class="proof-box">
-<h4>Proof: Norms are Convex</h4>
-<p>For $\theta \in [0,1]$: $\|\theta x + (1-\theta)y\| \le \|\theta x\| + \|(1-\theta)y\| = \theta\|x\| + (1-\theta)\|y\|$, which is the triangle inequality followed by positive homogeneity.
-          <br>In other words, norms are <b>sublinear</b> — positively homogeneous and subadditive — and every sublinear function is convex. The longer write-up is in <a href="#section-appendix">Appendix A.1</a>.</p>
-</div>
+<p>Every norm is <b>sublinear</b> — positively homogeneous and subadditive — and every sublinear function is convex: $\|\theta x + (1-\theta)y\| \le \|\theta x\| + \|(1-\theta)y\| = \theta\|x\| + (1-\theta)\|y\|$. The full write-up is <a href="#section-appendix">Appendix A.1</a>.</p>
 <h3>1.5 Jensen's Inequality: The General Form</h3>
 <p>The basic definition involving two points generalizes to any number of points and even to integrals (expectations).</p>
-<div class="insight">
-<h4>Historical Note</h4>
-<p>Johan Jensen (1906) proved this inequality for continuous functions. It has since become the cornerstone of information theory (Shannon 1948), economics (Atkinson 1970), and machine learning (Variational Inference/ELBO). It is arguably the most useful inequality in analysis.</p>
-</div>
-<h4>Finite Form</h4>
+<p><strong>Historical note.</strong> Johan Jensen (1906) proved the inequality for continuous functions; it is now standard in information theory (Shannon 1948), economics (Atkinson 1970), and variational inference (the ELBO).</p>
+<p><strong>Finite form.</strong></p>
 <p>If $f$ is convex, $x_1, \dots, x_k \in \mathrm{dom}\, f$, and $\theta_1, \dots, \theta_k \ge 0$ with $\sum \theta_i = 1$, then:</p>
         $$
         f\left(\sum_{i=1}^k \theta_i x_i\right) \le \sum_{i=1}^k \theta_i f(x_i)
@@ -198,7 +139,7 @@
 <h4>Proof of Finite Jensen</h4>
 <p>Induct on $k$. The case $k=2$ is the definition. For the inductive step, if $\theta_k = 1$ the claim is trivial; otherwise set $\theta = \sum_{i \lt k}\theta_i \gt 0$ and write $\sum_{i \lt k}\theta_i x_i = \theta z$ with $z$ a convex combination of $x_1, \dots, x_{k-1}$, then combine the induction hypothesis with the two-point case applied to $z$ and $x_k$. The full write-up is in <a href="#section-appendix">Appendix A.2</a>.</p>
 </div>
-<h4>Expectation Form</h4>
+<p><strong>Expectation form.</strong></p>
 <p>If $Z$ is a random variable in $\mathrm{dom}\, f \subseteq \mathbb{R}^n$ and $f$ is convex, then:</p>
         $$
         \boxed{ f(\mathbb{E}[Z]) \le \mathbb{E}[f(Z)] }
@@ -212,13 +153,11 @@
 <h4>Proof via Supporting Hyperplane</h4>
 <p>When $\mathbb{E}[Z]$ lies in the relative interior of $\mathrm{dom}\, f$ a supporting hyperplane exists there, and it gives an affine minorant $\ell \le f$ with $\ell(\mathbb{E}[Z]) = f(\mathbb{E}[Z])$. Then $f(\mathbb{E}[Z]) = \mathbb{E}[\ell(Z)] \le \mathbb{E}[f(Z)]$. The subgradient version is written out in <a href="#section-appendix">Appendix A.3</a>.</p>
 </div>
-<div class="insight">
-<h4>Jensen as "Variance is Nonnegative"</h4>
+<p><strong>Jensen's inequality as "variance is nonnegative".</strong></p>
 <p>For $f(x) = x^2$, Jensen's inequality gives $(\mathbb{E}[X])^2 \le \mathbb{E}[X^2]$.
           <br>Rearranging: $\mathbb{E}[X^2] - (\mathbb{E}[X])^2 \ge 0 \implies \mathrm{Var}(X) \ge 0$.
           <br>For vector $f(x) = \|x\|_2^2$, it gives $\|\mathbb{E}[X]\|_2^2 \le \mathbb{E}[\|X\|_2^2]$. Convexity penalizes dispersion.</p>
-</div>
-<h4>Equality Conditions</h4>
+<p><strong>Equality conditions.</strong></p>
 <ul>
 <li>If $f$ is <b>strictly convex</b>, equality holds if and only if $Z$ is constant almost surely ($Z = \mathbb{E}[Z]$).</li>
 <li>If $f$ is affine (linear), equality always holds.</li>
@@ -262,7 +201,7 @@
 </ol>
 
 </div>
-<div class="insight">
+<div class="example-box">
 <h4>Example 5.3: The Variance Conjecture (A Cautionary Tale)</h4>
 <p>Jensen's inequality says $\mathbb{E} f(\mathbf{x}_0 + \mathbf{v}) \ge f(\mathbf{x}_0)$ for zero-mean noise $\mathbf{v}$.
           <br>Does larger variance imply a larger expected value?
@@ -330,23 +269,20 @@
           $$ f(\theta \mathbf{x} + (1-\theta)\mathbf{y}) \ge \theta f(\mathbf{x}) + (1-\theta)f(\mathbf{y}) $$
           The inequality is reversed compared to convexity: the function value at a convex combination is <i>at least</i> as large as the convex combination of function values. Geometrically, <b>the chord lies below the graph</b> (the graph "bulges upward").</p>
 </div>
-<h4>Geometric Intuition: Flipping the Picture</h4>
+<p><strong>Geometric intuition: flipping the picture.</strong></p>
 <p>While convex functions have "bowl-shaped" graphs where every chord lies above the function, concave functions have "dome-shaped" or "hill-like" graphs where every chord lies below. If you flip a convex function upside down (negate it), you get a concave function.</p>
-<h4>Examples of Concave Functions</h4>
+<p><strong>Examples of concave functions.</strong></p>
 <p>The <b>logarithm</b> $f(x) = \log x$ on $\mathbb{R}_{++}$ is the prototypical concave function, with strict concavity confirmed by its negative second derivative ($f''(x) = -1/x^2 &lt; 0$). Similarly, any <b>negative quadratic</b> form $f(x) = -x^\top Q x$ (where $Q \succeq 0$) represents an inverted bowl and is concave.</p>
 <p>In higher dimensions, the <b>geometric mean</b> $f(\mathbf{x}) = (\prod x_i)^{1/n}$ is a concave function on the positive orthant, a fact that underpins the AM-GM inequality. Information theory relies heavily on the <b>entropy</b> function $f(\mathbf{x}) = -\sum x_i \log x_i$, which is concave on the probability simplex. Finally, just as the pointwise maximum of convex functions is convex, the <b>pointwise minimum</b> of linear functions, $f(\mathbf{x}) = \min\{x_1, \dots, x_n\}$, is concave.</p>
-<h4>Connection to Maximization Problems</h4>
+<p><strong>Connection to maximization problems.</strong></p>
 <p>Concave functions are the natural objective functions for <b>maximization</b> problems. Just as minimizing a convex function is tractable (any local minimum is global), <b>maximizing a concave function is equally tractable</b> (any local maximum is global). In fact, the problems are equivalent:
         $$ \max_{\mathbf{x} \in C} f(\mathbf{x}) \quad \text{(concave $f$)} \iff \min_{\mathbf{x} \in C} -f(\mathbf{x}) \quad \text{(convex $-f$)} $$
         This duality means that all the theory and algorithms for convex minimization immediately apply to concave maximization by simply negating the objective.</p>
-<div class="insight">
-<h4>Why Economics Loves Concave Functions</h4>
-<p>In microeconomics, utility functions are typically assumed to be concave, reflecting the principle of <b>diminishing marginal utility</b>: the more you have of a good, the less additional satisfaction each extra unit provides. Similarly, production functions are often concave, reflecting <b>diminishing returns to scale</b>. Maximizing concave utility subject to a budget constraint (a convex set) is a canonical problem in consumer theory, and it's guaranteed to have a unique global maximum under mild regularity conditions.</p>
-</div>
-<h4>Key Characterizations (Duals of Convex Results)</h4>
+<p><strong>Why economics uses concave utility.</strong> In microeconomics, utility functions are typically assumed concave, reflecting <b>diminishing marginal utility</b>: the more you have of a good, the less each extra unit adds. Production functions are often concave, reflecting <b>diminishing returns to scale</b>. Maximizing concave utility over a budget set (a convex set) is a canonical problem in consumer theory: a global maximum exists under a coercivity or closedness condition, and it is unique only if the utility is strictly concave.</p>
+<p><strong>Key characterizations (the duals of the convex results).</strong></p>
 <p>All characterizations of convexity have "flipped" analogs for concavity. The <b>first-order condition</b> states that a differentiable function is concave if and only if its tangent hyperplane is a <i>global overestimate</i> everywhere: $f(\mathbf{y}) \le f(\mathbf{x}) + \nabla f(\mathbf{x})^\top (\mathbf{y} - \mathbf{x})$. Geometrically, the graph sits below its tangent planes.</p>
 <p>For curvature, the <b>second-order condition</b> requires the Hessian matrix to be <b>negative semidefinite</b> ($\nabla^2 f(\mathbf{x}) \preceq 0$) at every point in the domain. In terms of set theory, concavity is characterized by the <b>hypograph</b>—the region $\{(\mathbf{x}, t) : f(\mathbf{x}) \ge t\}$ lying <i>below</i> the graph. A function is concave if and only if its hypograph is a convex set.</p>
-<h4>Preservation Under Operations</h4>
+<p><strong>Preservation under operations.</strong></p>
 <p>The algebra of concave functions mirrors that of convex functions, with sign flips where appropriate. The <b>nonnegative sum</b> of concave functions is concave, as is the product of a concave function with a positive scalar. While the pointwise maximum preserves convexity, the <b>pointwise minimum</b> preserves concavity: if $f_1, \dots, f_m$ are concave, their minimum is concave. Finally, composition rules apply similarly: an affine map composed with a concave function preserves concavity, but nonlinear compositions require careful monotonicity checks (e.g., a non-decreasing concave function of a concave function is concave).</p>
 <div class="theorem-box">
 <h4>Theorem: Equivalence Principle</h4>
@@ -429,8 +365,7 @@
         \mathrm{epi}\, f = \{(x, t) \in \mathbb{R}^{n+1} \mid x \in \mathrm{dom}\, f, \ f(x) \le t\}
         $$
         <p><b>Orientation:</b> "Epi" means "above". $\mathrm{epi}(f)$ is the set <i>above</i> the graph. (For concave functions, we use the <i>hypograph</i>, the set below).</p>
-<div class="insight">
-<h4>The Epigraph Encodes the Function Completely</h4>
+<p><strong>The epigraph encodes the function completely.</strong></p>
 <p>The epigraph is not merely a certificate of convexity; it is a set-theoretic representation of the function itself. We can recover $f$ from $\mathrm{epi}\, f$ via:</p>
           $$ f(x) = \inf \{ t \mid (x, t) \in \mathrm{epi}\, f \} $$
           <p><b>Visual:</b> Think of pouring water into the epigraph set. The surface of the water forms the graph of the function.</p>
@@ -439,7 +374,6 @@
 <li>If the set is unbounded below, the infimum is $-\infty$.</li>
 </ul>
 <p>This equivalence allows us to translate "minimizing $f(x)$" into "finding the lowest vertical coordinate in a set".</p>
-</div>
 <h3>2.2 Theorem: Convexity $\iff$ Convex Epigraph</h3>
 <div class="theorem-box">
 <h4>Theorem</h4>
@@ -523,7 +457,7 @@
             Thus, $g$ dominates every other convex underestimator.
           </div>
 </div>
-<div class="proof-box">
+<div class="example-box">
 <h4>Example 5.4: Homogeneous Envelope (Exercise 3.31)</h4>
 <p>Given a convex function $f$ (with $f(0)=0$), its <b>homogeneous envelope</b> is defined as:
           $$ g(x) = \inf_{\alpha &gt; 0} \frac{f(\alpha x)}{\alpha} $$
@@ -615,7 +549,7 @@
 </table>
 <h3>3.1 Norms (The Archetype)</h3>
 <p>Norms measure vector size and form a central class of convex functions because their unit balls encode geometry while their dual norms produce useful inequalities and optimality conditions.</p>
-<h4>The Mental Model: What structure are norms capturing?</h4>
+<p><strong>The mental model: what structure are norms capturing?</strong></p>
 <div class="example-box">
 <p>A norm measures size in a way compatible with scaling and addition:</p>
 <ul>
@@ -634,24 +568,8 @@
 </div>
 <h4>The Core Theorem: Norms are Convex</h4>
 <p>Every norm satisfies the convexity inequality. This is not a coincidence; it is a direct consequence of the axioms.</p>
-<div class="proof-box">
-<h4>Proof: Triangle + Homogeneity = Convexity</h4>
-<p>We show $f(x) = \|x\|$ satisfies $f(\theta x + (1-\theta)y) \le \theta f(x) + (1-\theta)f(y)$ for $\theta \in [0,1]$.</p>
-<div class="proof-step">
-<strong>Step 1: Triangle Inequality (Subadditivity).</strong>
-                $$ \|\theta x + (1-\theta)y\| \le \|\theta x\| + \|(1-\theta)y\| $$
-            </div>
-<div class="proof-step">
-<strong>Step 2: Homogeneity.</strong>
-                Since $\theta \ge 0$ and $1-\theta \ge 0$, we have $\|\alpha z\| = \alpha \|z\|$.
-                $$ \|\theta x\| = \theta \|x\| \quad \text{and} \quad \|(1-\theta)y\| = (1-\theta)\|y\| $$
-            </div>
-<div class="proof-step">
-<strong>Conclusion:</strong>
-                $$ \|\theta x + (1-\theta)y\| \le \theta \|x\| + (1-\theta)\|y\| $$
-            </div>
-</div>
-<h4>Structural Viewpoint: Sublinear Functions</h4>
+<p>Subadditivity followed by positive homogeneity is the whole argument: for $\theta \in [0,1]$, $\|\theta x + (1-\theta)y\| \le \|\theta x\| + \|(1-\theta)y\| = \theta\|x\| + (1-\theta)\|y\|$. The step-by-step version is <a href="#section-appendix">Appendix A.1</a>.</p>
+<p><strong>Structural viewpoint: sublinear functions.</strong></p>
 <p>The proof above works for any function that is:</p>
 <ol>
 <li><b>Positively Homogeneous:</b> $f(\alpha x) = \alpha f(x)$ for $\alpha \ge 0$.</li>
@@ -706,12 +624,10 @@
             $$ \log\left(\sum e^{x_i}\right) = \log\left(e^M \sum e^{x_i - M}\right) = M + \log\left(\sum e^{x_i - M}\right) $$
             Since $x_i - M \le 0$, each term $e^{x_i-M} \le 1$. The sum is at least 1 (the max term is $e^0=1$) and at most $n$.
             Thus $0 \le \log(\sum \dots) \le \log n$. Adding $M$ gives the result.</p>
-<div class="insight" style="margin-top: 12px; border-left: 3px solid var(--primary);">
-<h4 style="margin-top: 0; font-size: 0.95em;">Geometric Intuition: Softmax Temperature</h4>
+<p><strong>Geometric intuition: softmax temperature.</strong></p>
 <p>The "softness" of the approximation can be tuned. Define $f_\gamma(x) = \gamma \log \sum e^{x_i/\gamma}$.
               <br>As $\gamma \to 0^+$, $f_\gamma(x) \to \max_i x_i$. The error is bounded by $\gamma \log n$.
               <br>This is widely used in physics (free energy) and machine learning (attention mechanisms) to replace non-differentiable max functions with smooth convex surrogates.</p>
-</div>
 <p><b>Failure Mode:</b> Confusing with $\log(\sum x_i)$ (concave) or $\sum \log x_i$ (concave).</p>
 </div>
 <div class="example-box">
@@ -746,6 +662,14 @@
 <li><b>Constraint Direction:</b> $\max(x_i) \le t$ is convex (intersection of halfspaces). $\max(x_i) \ge t$ is non-convex (union of halfspaces). Always check if your constraint carves out a convex set.</li>
 </ol>
 </div>
+<h3 id="modeling-dictionary">3.3 Modeling Dictionary: Epigraph Atoms</h3>
+<p>Each atom below comes with an exact translation into a cone constraint: the epigraph of the function is the set on the right-hand side. These are equivalences, not heuristics.</p>
+<p><strong>The absolute value atom (LP).</strong> The absolute value $|u|$ is the simplest non-linear convex function, and its epigraph is a "V" — the intersection of two halfspaces. For any scalar $u$ and bound $s$,
+        $$ \boxed{|u| \le s \quad \Longleftrightarrow \quad -s \le u \le s \quad \Longleftrightarrow \quad \begin{cases} u \le s \\ -u \le s \end{cases}} $$
+        so every $|\text{affine}(x)| \le t$ becomes two linear inequalities.</p>
+<p><strong>The $\ell_1$ and $\ell_\infty$ norms (LP).</strong> Both are polyhedral. For $\ell_\infty$, $\|x\|_\infty \le t \iff \max_i |x_i| \le t \iff |x_i| \le t$ for every $i$, which is $2n$ linear constraints $-t \le x_i \le t$: one slack bounds many components, and the unit ball is a hypercube. For $\ell_1$, do not write $-t \le \sum_i x_i \le t$ — that bounds $|\sum_i x_i|$, not $\sum_i |x_i|$. Introduce instead a slack vector $s \in \mathbb{R}^n$ with $-s_i \le x_i \le s_i$ for every $i$ and $\sum_i s_i \le t$: many slacks sum to one bound, and the unit ball is a cross-polytope.</p>
+<p><strong>The Euclidean norm atom (SOCP).</strong> $\|Ax+b\|_2 \le c^\top x + d$ is exactly $(c^\top x + d,\ Ax+b) \in \mathcal{Q}_{m+1}$, a second-order-cone constraint, and it is not polyhedral. The first component — the right-hand side — must be non-negative for the cone to be well-posed. Do not square it: $\|Ax+b\|_2^2 \le (c^\top x + d)^2$ is a quadratic-minus-quadratic constraint, not visibly convex to a solver and worse numerically.</p>
+<p><strong>"Convex" versus "representable".</strong> Consider $\|Ax+b\| \le c^\top x + d$. <i>Convexity:</i> $g(x) = \|Ax+b\| - (c^\top x + d)$ is a sum of a convex norm and a linear function, so $g(x) \le 0$ defines a convex set. <i>Representability:</i> a solver knows only the cone $\mathcal{K} = \{(z, t) : \|z\| \le t\}$, so the right-hand side has to be matched to the cone variable $t$, which must be non-negative. In practice one adds the redundant constraint $c^\top x + d \ge 0$ even when the mathematics already implies it.</p>
 </section>
 <section class="section-card" id="section-4">
 <h2>4. Operations Preserving Convexity</h2>
@@ -801,10 +725,8 @@
 <h4>Claim</h4>
 <p>The pointwise maximum function $f$ is convex.</p>
 </div>
-<div class="insight">
-<h4>Intuition</h4>
+<p><strong>Intuition.</strong></p>
 <p>Take several convex curves; at each $x$ keep the one that lies highest. The upper envelope still bends "upwards"; you never get a concave dip by taking a max of convex curves. Geometrically, the epigraph is the intersection of epigraphs.</p>
-</div>
 <div class="proof-box">
 <h4>Algebraic Proof</h4>
 <div class="proof-step">
@@ -836,7 +758,7 @@
           Since a point $(x,t)$ satisfies $t \ge \max_i f_i(x)$ if and only if $t \ge f_i(x)$ for all $i$.
           The intersection of convex sets is convex, so $\mathrm{epi}\, f$ is convex.</p>
 </div>
-<h4>Examples of Pointwise Maxima</h4>
+<p><strong>Examples of pointwise maxima.</strong></p>
 <div class="example-box">
 <h4>Example 5.11: Piecewise-Linear (Max of Affine Functions)</h4>
 <p>Let $\ell_i(x) = a_i^\top x + b_i$ for $i=1,\dots,m$. Define:</p>
@@ -888,7 +810,7 @@
           $$ \le \theta \sup_y f(x_1, y) + (1-\theta) \sup_y f(x_2, y) = \theta g(x_1) + (1-\theta) g(x_2) $$
           Geometrically, $\mathrm{epi}\, g = \bigcap_{y \in \mathcal{A}} \mathrm{epi}\, f(\cdot, y)$, which is an intersection of convex sets.</p>
 </div>
-<h4>Examples of Pointwise Supremum</h4>
+<p><strong>Examples of pointwise supremum.</strong></p>
 <div class="example-box">
 <h4>Example 5.14: Support Function</h4>
 <p>For any set $C \subset \mathbb{R}^n$, the support function $S_C(\mathbf{x}) = \sup_{\mathbf{y} \in C} \mathbf{y}^\top \mathbf{x}$ is the pointwise supremum of linear functions $\mathbf{x} \mapsto \mathbf{y}^\top \mathbf{x}$ indexed by $\mathbf{y} \in C$. Thus $S_C$ is always convex, regardless of whether $C$ is convex.</p>
@@ -922,10 +844,8 @@
           $$ g(x) = \inf_{y \in C} f(x, y) $$
           <p>is convex (provided $g(x) &gt; -\infty$).</p>
 </div>
-<div class="insight">
-<h4>Geometric Picture</h4>
+<p><strong>Geometric picture.</strong></p>
 <p>The epigraph of $g$ is the <b>projection</b> of the epigraph of $f$ onto the $(x, t)$ space (projecting out $y$). Since the projection of a convex set is convex, $g$ is convex.</p>
-</div>
 <div class="proof-box">
 <h4>Algebraic Proof</h4>
 <p>Let $x_1, x_2$ and $\theta \in [0, 1]$. We want $g(x_\theta) \le \theta g(x_1) + (1-\theta)g(x_2)$.
@@ -935,7 +855,7 @@
           $$ g(x_\theta) \le \theta \inf_{y_1} f(x_1, y_1) + (1-\theta) \inf_{y_2} f(x_2, y_2) = \theta g(x_1) + (1-\theta) g(x_2) $$
           </p>
 </div>
-<h4>Examples of Partial Minimization</h4>
+<p><strong>Examples of partial minimization.</strong></p>
 <div class="example-box">
 <h4>Example 5.18: Distance to a Convex Set</h4>
 <p>For a convex set $S$, $d(x, S) = \inf_{y \in S} \|x - y\|$.
@@ -1031,9 +951,9 @@
 <li><b>Regularization:</b> It corresponds to addition in the dual domain: $(f \square g)^* = f^* + g^*$.</li>
 </ul>
 
-<h4>The Matrix-Fractional Function</h4>
+<p><strong>The matrix-fractional function.</strong></p>
 <p>The function $f(x, Y) = x^\top Y^{-1} x$ is defined for $x \in \mathbb{R}^n$ and $Y \in \mathbb{S}^n_{++}$. It is <b>jointly convex</b> in $x$ and $Y$.</p>
-<h4>Derivation: Epigraph via Schur Complement</h4>
+<p><strong>Derivation: epigraph via Schur complement.</strong></p>
 <p>The epigraph condition is $t \ge x^\top Y^{-1} x$ with $Y \succ 0$.
       <br>Using the <a href="../00-linear-algebra-basics/index.html#section-psd">Schur Complement Lemma</a>, this is equivalent to the Linear Matrix Inequality (LMI):
       $$ M = \begin{bmatrix} Y &amp; x \\ x^\top &amp; t \end{bmatrix} \succeq 0 $$
@@ -1051,8 +971,7 @@
         By Cauchy-Schwarz, the maximum of the LHS over $\|w\|=1$ is $\|Y^{-1/2}x\|^2 = x^\top Y^{-1} x$.
         <br>Thus, the condition holds for all $w$ (and hence all $v$) if and only if $t \ge x^\top Y^{-1} x$.</p>
 </div>
-<div class="insight">
-<h4>Triangle of Equivalence</h4>
+<p><strong>Triangle of equivalence.</strong></p>
 <p>The matrix fractional function connects three concepts via the Schur Complement:</p>
         $$
         \boxed{
@@ -1084,9 +1003,7 @@
         <br>Thus $\det(MR) = \det(Y)(t - x^\top Y^{-1}x)$. Since $\det(R)=1$, we have:
         $$ \boxed{ \det \begin{bmatrix} Y &amp; x \\ x^\top &amp; t \end{bmatrix} = (\det Y)(t - x^\top Y^{-1}x) } $$
         
-</div>
-<div class="insight">
-<h4>Alternative View: Variational Form (Detailed)</h4>
+<p><strong>Alternative view: variational form.</strong></p>
 <p>We can also express $f(x, Y) = x^\top Y^{-1} x$ as a supremum of affine functions, giving a direct proof of joint convexity without block matrices.
         <br><b>Identity:</b> $x^\top Y^{-1}x = \sup_{z \in \mathbb{R}^n} (2z^\top x - z^\top Y z)$.
         <br><b>Derivation:</b> Fix $x$ and $Y \succ 0$. Consider the function $g(z) = 2z^\top x - z^\top Y z$.
@@ -1097,7 +1014,6 @@
         <b>Convexity Argument:</b>
         For each fixed $z$, the function $h_z(x, Y) = 2z^\top x - \mathrm{tr}(zz^\top Y)$ is <b>linear</b> in the joint variable $(x, Y)$.
         Since $f(x, Y) = \sup_z h_z(x, Y)$ is the pointwise supremum of a family of convex (linear) functions, $f$ is jointly convex.</p>
-</div>
 </section>
 <section class="section-card" id="section-5">
 <h2>5. Composition and Transformation Rules</h2>
@@ -1333,7 +1249,7 @@
           where $\Phi$ is the linear map defined on homogeneous coordinates. Since the inverse image of a convex set under a linear map is convex, and the intersection with a halfspace ($t&gt;0$) is convex, $\mathrm{epi}\, g$ is convex.
           <br>More simply: $\text{epi } g$ is the conic hull of $\text{epi } f$ (embedded at $t=1$). The conic hull of a convex set is convex.</p>
 </div>
-<h4>The Modeling Engine: Removing Denominators</h4>
+<p><strong>Removing denominators.</strong></p>
 <p>The perspective transform allows us to solve problems involving ratios with positive denominators by <b>linearizing</b> the denominator into a variable $t$.</p>
 <div class="example-box">
 <h4>Example 5.29: Linear-Fractional Programming</h4>
@@ -1388,18 +1304,17 @@
 </div>
 <div class="example-box">
 <h4>Example 5.33: Quadratic-over-Linear</h4>
-<p>The function $f(x, y) = \frac{x^2}{y}$ for $y &gt; 0$ is convex (Perspective of $x^2$).
-          <br>More generally, $f(x) = \frac{\|Ax+b\|_2^2}{c^\top x + d}$ is convex (Affine composition of perspective).</p>
+<p>This is Example 5.7 (the perspective of $x^2$) and needs no separate argument: $x^2/y = y\,(x/y)^2$ on $y \gt 0$, so the perspective rule gives joint convexity. The same substitution covers the affine-composed form $f(x) = \|Ax+b\|_2^2/(c^\top x + d)$ on $c^\top x + d \gt 0$.</p>
 </div>
 <h3>5.3 Power Functions and Homogeneity</h3>
 <p>Power functions are a rich source of examples and inequalities.</p>
-<h4>Convexity of $x^p$</h4>
+<p><strong>Convexity of $x^p$.</strong></p>
 <p>The function $f(x) = x^p$ on $\mathbb{R}_{++}$ is:</p>
 <ul>
 <li><b>Convex</b> for $p \ge 1$ or $p \le 0$ ($f''(x) = p(p-1)x^{p-2} \ge 0$).</li>
 <li><b>Concave</b> for $0 \le p \le 1$ ($f''(x) \le 0$).</li>
 </ul>
-<h4>Homogeneity and Inequalities</h4>
+<p><strong>Homogeneity and inequalities.</strong></p>
 <p>For $p \ge 1$, $f(x) = x^p$ is convex. Using the tangent line inequality at $x=1$ ($f(x) \ge f(1) + f'(1)(x-1)$):</p>
         $$ x^p \ge 1 + p(x-1) $$
 <p>The tangent bound above is a <i>lower</i> bound. On the unit interval the opposite bound holds, and it comes from monotonicity rather than from the tangent: for $0 \le x \le 1$ and $p \ge 1$, multiply $x \le 1$ by the non-negative factor $x^{p-1}$ to get $x^p \le x$. Hence, for $x, y \in [0,1]$:</p>
@@ -1437,14 +1352,12 @@
         M_C(x) = \inf \{ t &gt; 0 \mid t^{-1} x \in C \}
         $$
 
-        <div class="insight">
-<h4>Domain &amp; Interpretation</h4>
+<p><strong>Domain and interpretation.</strong></p>
 <p>Consider the ray $R_x = \{s x \mid s \ge 0\}$. The value $M_C(x)$ is determined by where this ray exits the set $C$.
           <br>Specifically, the set of scaling factors is $\{t &gt; 0 \mid t^{-1} x \in C\} = \{1/s \mid s &gt; 0, s x \in C\}$.
           <br>Thus, $M_C(x)$ is finite if and only if the ray intersects $C$ at some positive multiple.
           <br>If $x \in C$, then $t=1$ is feasible, so $M_C(x) \le 1$.
           <br>Geometrically, $M_C(x)$ represents the "inverse distance" to the boundary along the direction $x$. $M_C(x) = 1$ means $x$ is on the "unit sphere" of the geometry defined by $C$.</p>
-</div>
 <div class="proof-box">
 <h4>Properties: Homogeneity and Convexity</h4>
 <div class="proof-step">
@@ -1471,7 +1384,7 @@
 </div>
 <div class="theorem-box">
 <h4>When is $M_C$ a Norm?</h4>
-<p>We require three conditions on $C$: <b>Closed, Bounded, Symmetric</b> ($x \in C \implies -x \in C$), and <b>$0 \in \text{int } C$</b>.</p>
+<p>We require four conditions on $C$: <b>closed</b>, <b>bounded</b>, <b>symmetric</b> ($x \in C \implies -x \in C$), and <b>$0 \in \operatorname{int} C$</b>.</p>
 <div class="proof-step">
 <strong>1. Positivity ($M_C(x) \ge 0$).</strong> Obvious from definition ($t&gt;0$).
           </div>
@@ -1528,16 +1441,12 @@
             Thus $f$ is convex.</p>
 </div>
 </div>
-<div class="insight">
-<h4>Optimality Consequence</h4>
+<p><strong>Optimality consequence.</strong></p>
 <p>For differentiable functions, convexity is equivalent to: <b>the first-order Taylor approximation always underestimates the function</b>. This is an extremely useful characterization for analysis and algorithm design.</p>
-</div>
-<div class="insight">
-<h4>Bregman Divergence</h4>
+<p><strong>Bregman divergence.</strong></p>
 <p>The difference between the function and its first-order approximation is called the <b>Bregman Divergence</b>:
           $$ D_f(y, x) := f(y) - f(x) - \nabla f(x)^\top (y - x) $$
           The first-order condition is equivalent to saying $D_f(y, x) \ge 0$ for all $x, y$. This non-negative "distance" measures how much the function curves up from its tangent plane and is central to analyzing mirror descent algorithms.</p>
-</div>
 <div class="proof-box">
 <h4>First-Order Optimality Condition</h4>
 <p>The first-order characterization immediately gives an <b>optimality condition</b>.</p>
@@ -1650,20 +1559,18 @@
           <p>That is, the <b>Hessian matrix is positive semidefinite</b> (PSD) at every point.
           <br><b>Linear Algebra Connection:</b> This means all eigenvalues of $\nabla^2 f(x)$ are non-negative ($\lambda_i \ge 0$). Geometrically, the function curves "up" (or is flat) in every direction.</p>
 </div>
-<div class="insight">
-<h4>Strict vs. Strong Convexity</h4>
+<p><strong>Strict versus strong convexity.</strong></p>
 <p>It is important to distinguish between levels of curvature:</p>
 <ul>
 <li><b>Strict Convexity:</b> $\nabla^2 f(x) \succ 0$ (PD) everywhere is a <i>sufficient</i> condition for strict convexity. It implies the graph is strictly curved up, ensuring at most one minimizer.</li>
 <li><b>Strong Convexity:</b> $\nabla^2 f(x) \succeq mI$ for some $m &gt; 0$. This is a stronger condition, meaning the function is "at least as curved as a quadratic bowl" ($m\|x\|^2/2$). This guarantees existence and uniqueness of a minimizer and faster convergence of algorithms.</li>
 </ul>
-</div>
 <div class="proof-box">
 <h4>Proof location: Convexity $\iff$ PSD Hessian</h4>
 <p>The derivation reduces the $n$-dimensional curvature condition to the 1-dimensional condition along every line. The full write-up is in <a href="#section-appendix">Appendix A.6</a>.</p>
 </div>
 <h3>7.2 Practical Verification</h3>
-<div class="proof-box">
+<div class="example-box">
 <h4>Example 5.37: Quadratic Function $f(x) = \|Ax - b\|_2^2$</h4>
 <p>We derive the Hessian explicitly to show convexity.</p>
 <div class="proof-step">
@@ -1681,7 +1588,7 @@
             Thus the Hessian is PSD everywhere, so least squares is convex.
           </div>
 </div>
-<div class="proof-box">
+<div class="example-box">
 <h4>Example 5.38: Log Barrier of Affine</h4>
 <p>Let $f(x) = -\log(b - a^\top x)$ on domain $a^\top x &lt; b$.
           <br>Gradient: $\nabla f(x) = \frac{a}{b-a^\top x}$.
@@ -1689,7 +1596,7 @@
           <br>Check PSD: $v^\top \nabla^2 f(x) v = \frac{(a^\top v)^2}{(b-a^\top x)^2} \ge 0$.
           <br><b>Sum of barriers:</b> If $F(x) = \sum -\log(b_i - a_i^\top x)$, then $\nabla^2 F(x)$ is a sum of rank-1 PSD matrices, hence PSD.</p>
 </div>
-<div class="proof-box">
+<div class="example-box">
 <h4>Example 5.39: Log-Sum-Exp (Full Derivation)</h4>
 <p>Let $f(x) = \log \left(\sum_{k=1}^n e^{x_k}\right)$. This function is a smooth approximation of the maximum function $\max(x)$.
           <br><b>Smooth Max Intuition:</b> $\max(x) \le f(x) \le \max(x) + \log n$. As we scale $x$, $f(x)$ hugs the max function.</p>
@@ -1716,18 +1623,8 @@
             $$ \nabla^2 f(x) = \frac{1}{S}\mathrm{diag}(z) - \frac{1}{S^2} z z^\top $$
           </div>
 <div class="proof-step">
-<strong>Step 3: PSD Check via Cauchy-Schwarz.</strong>
-            For any vector $v \in \mathbb{R}^n$, consider the quadratic form:
-            $$
-            v^\top \nabla^2 f(x) v = \frac{1}{S} v^\top \mathrm{diag}(z) v - \frac{1}{S^2} v^\top (z z^\top) v
-            $$
-            $$ = \frac{1}{S} \sum_i z_i v_i^2 - \frac{1}{S^2} \left(\sum_i z_i v_i\right)^2 $$
-            Multiply by $S^2$ (which is positive) to clear denominators:
-            $$ S^2 (v^\top \nabla^2 f(x) v) = S \sum_i z_i v_i^2 - \left(\sum_i z_i v_i\right)^2 $$
-            Recall $S = \sum z_i$. We use Cauchy-Schwarz with vectors $a_i = \sqrt{z_i}v_i$ and $b_i = \sqrt{z_i}$:
-            $$ \left(\sum z_i v_i\right)^2 = \left(\sum (\sqrt{z_i}v_i)(\sqrt{z_i})\right)^2 \le \left(\sum z_i v_i^2\right) \left(\sum z_i\right) = \left(\sum z_i v_i^2\right) S $$
-            Rearranging gives $S \sum z_i v_i^2 - (\sum z_i v_i)^2 \ge 0$.
-            <br>Thus $\mathbf{v}^\top \nabla^2 f(\mathbf{x}) \mathbf{v} \ge 0$ for all $\mathbf{v}$, so the Hessian is PSD.
+<strong>Step 3: PSD Check.</strong>
+            Multiply by $S^2 \gt 0$: $S^2 v^\top \nabla^2 f(x) v = S \sum_i z_i v_i^2 - \left(\sum_i z_i v_i\right)^2$. Writing $p = z/S$, the right side is $S^2 \operatorname{Var}_p(V) \ge 0$, since $\nabla^2 f(x) = \operatorname{diag}(p) - pp^\top$ is the covariance matrix of $p$. Example 5.6 (§3.2) runs the same check twice, once as a variance and once by Cauchy–Schwarz.
           </div>
 </div>
 <div class="proof-box">
@@ -1787,9 +1684,9 @@
 <li><b>Red (negative):</b> Not PSD—locally concave or saddle point</li>
 </ul>
 </li>
-<li><b>Global convexity:</b> A function is convex if the entire region is blue/green (no red)</li>
+<li><b>Global convexity:</b> $\lambda_{\min} \ge 0$ at every <i>sampled</i> point is evidence, not proof. The heatmap samples a finite grid over one box, while convexity requires the condition at every point of the domain.</li>
 </ul>
-<p><i>Practical insight:</i> This is exactly how numerical optimization libraries verify convexity in practice—by checking that all eigenvalues of the Hessian are non-negative!</p>
+<p><i>Practical note:</i> no production solver verifies convexity by scanning Hessian eigenvalues on a grid. Solvers require the problem in a form they recognize — LP, SOCP, SDP, exponential cone — and modeling systems check composition rules symbolically. An eigenvalue map like this one is a diagnostic for a <i>given</i> $f$, not a verification procedure.</p>
 <div id="widget-hessian-heatmap" style="width: 100%; height: 550px; position: relative; max-width: 900px; margin: 0 auto; border-radius: 8px;"></div>
 </div>
 <div class="warning-box">
@@ -1802,13 +1699,6 @@
 </ol>
 </div>
 </section>
-<div class="example-box">
-<h4>Example 5.42: Log Barrier Hessian</h4>
-<p>Consider $f(x) = -\sum \log(b_i - a_i^\top x)$. The domain is the open polyhedron $\{x \mid Ax &lt; b\}$.</p>
-<p>Gradient: $\nabla f(x) = \sum \frac{a_i}{b_i - a_i^\top x}$.</p>
-<p>Hessian: $\nabla^2 f(x) = \sum \frac{a_i a_i^\top}{(b_i - a_i^\top x)^2}$.</p>
-<p>Since each term $a_i a_i^\top$ is a rank-1 PSD matrix and coefficients are positive, the sum is PSD. Thus $f$ is convex.</p>
-</div>
 <section class="section-card" id="section-8">
 <h2>8. Summary &amp; Cheat Sheet</h2>
 <details class="recap-box collapsible-recap" style="margin-bottom: 24px;"><summary>Review</summary>
@@ -1823,8 +1713,7 @@
 </details>
 <h3>8.1 Verification Strategy: Which Method When?</h3>
 <p>This lecture introduced three characterizations of convexity. Each has different requirements and trade-offs. Here's a practical guide for <b>which tool to use when</b>:</p>
-<div class="insight">
-<h4>The Three Characterizations Compared</h4>
+<p><strong>The three characterizations compared.</strong></p>
 <table class="data-table" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
 <thead>
 <tr style="background: var(--surface-2); border-bottom: 2px solid var(--border);">
@@ -1893,13 +1782,12 @@
 </tr>
 </tbody>
 </table>
-</div>
-<h4>Decision Tree: Which Method Should I Use?</h4>
+<p><strong>Decision tree: which method to use.</strong></p>
 <p>The choice of verification method follows a hierarchy based on smoothness. If the function is <b>twice differentiable</b>, the <b>Second-Order Condition</b> (Hessian $\nabla^2 f(x) \succeq 0$) is almost always the easiest and most direct path. This reduces the problem to checking eigenvalues.</p>
 <p>If the function is <b>differentiable but not twice differentiable</b>, rely on the <b>First-Order Condition</b>, which requires proving that the tangent hyperplane is a global underestimator. This is common in theoretical analysis.</p>
 <p>For <b>non-smooth or complex functions</b>, avoid the basic definition if possible. Instead, try to decompose the function using <b>Composition Rules</b> (§5) to show it is built from known convex atoms. Only if all else fails should you fall back to the raw <b>Definition</b> (Jensen's inequality), which is robust but algebraically tedious.</p>
 <p style="margin-top: 1rem; margin-bottom: 0;"><b>Pro Tip:</b> In practice, most textbook functions are twice differentiable, so the Hessian test is your workhorse. However, in modern machine learning (e.g., $\ell_1$ regularization, hinge loss), functions are often non-smooth, making the composition rules essential.</p>
-<h4>Examples: Applying the Decision Tree</h4>
+<p><strong>Examples: applying the decision tree.</strong></p>
 <div class="example-box" style="margin-top: 16px;">
 <p><b>Example 5.43:</b> $f(x) = |x|$ on $\mathbb{R}$</p>
 <ul>
@@ -1930,83 +1818,37 @@
 </div>
 <h3>8.2 Pitfalls and Illegal Moves</h3>
 <p>A common pitfall is to assume the <b>minimum</b> of convex functions is convex. It is generally <b>not</b>.</p>
-<div class="insight">
+<div class="example-box">
 <h4>Example 5.46: Counterexample (Minimum of Convex Functions)</h4>
 <p>Let $f_1(x) = (x-1)^2$ and $f_2(x) = (x+1)^2$. Both are convex. Their minimum $g(x) = \min((x-1)^2, (x+1)^2)$ is "W"-shaped. At $x=0$, $g(0)=1$. However, at $x=1$ and $x=-1$, $g(\pm 1)=0$. The convex combination of minimal points gives $0 \cdot \frac{1}{2} + 0 \cdot \frac{1}{2} = 0$, but $g(0)=1 &gt; 0$, violating the convexity inequality.</p>
 </div>
-<div class="warning-box" style="background: #fff5f5; border: 1px solid #fc8181; padding: 16px; border-radius: 8px; margin-top: 16px;">
-<h4 style="margin-top: 0; color: #c53030;">Illegal Moves (Ways to Destroy Convexity)</h4>
+<div class="warning-box">
+<h4>Illegal Moves (Ways to Destroy Convexity)</h4>
 <p>Certain operations are notorious for destroying convexity and should be approached with extreme caution. <b>Products</b> ($f(x)g(x)$) and <b>ratios</b> ($f(x)/g(x)$) of convex functions are generally non-convex, with rare exceptions like perspective functions. Similarly, the <b>difference</b> of two convex functions ($f(x) - g(x)$) is almost never convex, although it belongs to the broader class of Difference-of-Convex (DC) functions.</p>
-<p>Composition requires strict adherence to monotonicity rules; composing a convex function with a <b>decreasing convex function</b> (like $e^{-x^2}$) breaks convexity. Finally, beware of <b>separate convexity</b>: a function that is convex in $x$ (for fixed $y$) and convex in $y$ (for fixed $x$) is not necessarily jointly convex. The classic counterexample is $f(x,y) = xy$, which is linear along axes but a saddle point globally.</p>
+<p>Composition requires strict adherence to monotonicity rules: a convex outer function applied to a concave inner function, or a convex outer function that is not monotone on the range the inner function takes, gives no convexity guarantee. Finally, beware of <b>separate convexity</b>: a function that is convex in $x$ (for fixed $y$) and convex in $y$ (for fixed $x$) is not necessarily jointly convex. The classic counterexample is $f(x,y) = xy$, which is linear along axes but a saddle point globally.</p>
 </div>
 <h3>8.3 Summary: A Complete "Legal Moves Checklist"</h3>
 <p>To certify a function as convex, treat verification like a compiler checking valid syntax. Start by identifying if the function is a standard <b>atom</b> from the library (like norms or exponentials). If not, check if it is constructed using safe operations: is it a <b>nonnegative sum</b> or a <b>pointwise maximum</b> of convex functions? Is it a convex function composed with an <b>affine map</b>?</p>
 <p>For more complex structures, determine if the function arises from <b>partial minimization</b> of a jointly convex function or via <b>monotone composition</b> (e.g., a convex non-decreasing function of a convex function). Finally, check if it is a <b>perspective</b> transform, which scales both the domain and the function value. If your function passes any of these checks, it is convex. If not, you may need to revert to first-principles proofs using the Hessian or definition.</p>
-<h4 style="margin-top: 0;">Quick Recognition Guide</h4>
+<p><strong>Quick recognition guide.</strong></p>
 <p><b>Pointwise Max / Sup:</b> Think "Upper Envelope." This operation corresponds to the intersection of epigraphs (e.g., $\lambda_{\max}$, support function).</p>
 <p><b>Partial Minimization:</b> Think "Projection." This preserves convexity but requires the original function to be jointly convex (e.g., distance to a set, Schur complement).</p>
 <p><b>Composition:</b> Think "Curvature + Monotonicity." Always verify that the outer function's slope doesn't invert the inner function's curvature.</p>
 <p><b>Perspective:</b> Think "Homogenization." This operation scales the geometry linearly, turning a convex set into a cone, thereby preserving convexity.</p>
 <div class="widget-container" style="margin: 24px 0;">
 <h3 style="margin-top: 0;">Interactive Builder: Operations Preserving Convexity</h3>
-<p><b>Build Complex Convex Functions from Simple Ones:</b> This interactive tool lets you combine convex building blocks using convexity-preserving operations:</p>
+<p><b>Build Convex Functions from Simple Ones:</b> the widget plots the three fixed blocks $f_1(x)=x^2-1$, $f_2(x)=e^{0.6x}$, $f_3(x)=|x|-1$ and applies one convexity-preserving operation at a time:</p>
 <ul style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
-<li><b>Start with basic functions:</b> $x^2$, $|x|$, $e^x$, $-\log(x)$, etc.</li>
-<li><b>Apply operations:</b>
-<ul style="margin-left: 1.5rem; margin-top: 0.25rem;">
-<li>Nonnegative weighted sum: $w_1 f_1 + w_2 f_2$ (sliders for weights)</li>
-<li>Pointwise maximum: $\max\{f_1, f_2, \ldots\}$</li>
-<li>Composition: $h(g(x))$ with appropriate monotonicity</li>
-<li>Affine transformations: $f(Ax + b)$</li>
+<li><b>Nonnegative weighted sum:</b> $w_1f_1 + w_2f_2$ with sliders for $w_1, w_2 \ge 0$.</li>
+<li><b>Composition with an affine map:</b> $f_1(ax+b)$ with sliders for $a$ and $b$.</li>
+<li><b>Pointwise maximum:</b> $\max\{f_1, f_3\}$ drawn for two of the three blocks — the claim of §4.2.</li>
+<li><b>General composition $h(g(x))$:</b> choose an outer $h \in \{e^u,\ u^2,\ -\log u\}$ and an inner $g \in \{x^2-1,\ x-1\}$. The widget reports whether $h$ is monotone on the range $g$ actually takes — the hypothesis of the scalar composition rule — and samples the second differences of the drawn composite.</li>
 </ul>
-</li>
-<li><b>Visualize the result:</b> See the graph of the combined function</li>
-<li><b>Verify convexity:</b> Test via Jensen's inequality and Hessian eigenvalues</li>
-<li><b>Export formula:</b> Get the mathematical expression for the constructed function</li>
-</ul>
-<p><i>Modeling power:</i> Almost every convex function you'll encounter in practice can be built using these operations! This is the foundation of disciplined convex programming (DCP) in tools like CVXPY.</p>
+<p>The widget plots and samples; it does not export formulas, and its sampled second differences are evidence over the plotted window rather than a Jensen or eigenvalue verification.</p>
 <div id="widget-operations-preserving" style="width: 100%; height: 600px; position: relative; max-width: 900px; margin: 0 auto; border-radius: 8px;"></div>
 </div>
 <h3>8.4 Standard Epigraph Modeling Patterns</h3>
-<p>This section provides the exact "compiler rules" to translate mathematical expressions into standard LP/SOCP/SDP atoms. These are not heuristics; they are exact algebraic equivalences.</p>
-<div class="example-box">
-<h4>Example 5.47: The Absolute Value Atom (LP)</h4>
-<p>The absolute value $|u|$ is the simplest non-linear convex function. It represents a "kink". LPs cannot see kinks, but they can see intersections of halfspaces.</p>
-<p><b>The Atomic Equivalence:</b> For any scalar $u$ and $s$:</p>
-            $$ \boxed{|u| \le s \quad \Longleftrightarrow \quad -s \le u \le s \quad \Longleftrightarrow \quad \begin{cases} u \le s \\ -u \le s \end{cases}} $$
-            <p><b>Why this works:</b> The epigraph of $|u|$ is a "V" shape. This "V" is exactly the intersection of two halfspaces: $s \ge u$ and $s \ge -u$.
-            <br><b>Compiler Rule:</b> Whenever you see $| \text{affine}(x) | \le t$, replace it with two linear inequalities.</p>
-</div>
-<div class="example-box">
-<h4>Example 5.48: The $\ell_1$ and $\ell_\infty$ Norms (LP)</h4>
-<p>These norms are "polyhedral norms" and can be modeled entirely with LPs.</p>
-<p><b>1. $\ell_\infty$ Norm (Max-Absolute):</b></p>
-            $$ \|x\|_\infty \le t \iff \max_i |x_i| \le t \iff |x_i| \le t \ \forall i $$
-            <p>Using the atom, this becomes $2n$ linear constraints:
-            $$ -t \le x_i \le t \quad \forall i $$
-            <b>Geometric shape:</b> A hypercube (box). "One slack ($t$) bounds many components."</p>
-<p><b>2. $\ell_1$ Norm (Sum-Absolute):</b></p>
-            $$ \|x\|_1 \le t \iff \sum_i |x_i| \le t $$
-            <p>We cannot just write $-t \le \sum x_i \le t$ (that's $|\sum x_i|$, not $\sum |x_i|$).
-            <br><b>Correct Lifting:</b> Introduce a slack vector $s \in \mathbb{R}^n$ to bound <i>each</i> component's magnitude:
-            $$ \begin{aligned} &amp; |x_i| \le s_i \iff -s_i \le x_i \le s_i \quad \forall i \\ &amp; \sum s_i \le t \end{aligned} $$
-            <b>Geometric shape:</b> A cross-polytope (diamond). "Many slacks ($s_i$) sum to one bound."</p>
-</div>
-<div class="example-box">
-<h4>Example 5.49: The Euclidean Norm Atom (SOCP)</h4>
-<p>The Euclidean norm $\|x\|_2$ corresponds to the <b>Second-Order Cone (SOC)</b>. This is not polyhedral.</p>
-<p><b>The Atom:</b> $\|Ax+b\|_2 \le c^\top x + d$ is exactly the constraint:</p>
-            $$ (c^\top x + d, \ Ax+b) \in \mathcal{Q}_{m+1} $$
-            <p><b>Solver Requirement:</b> The first component (RHS) must be non-negative.
-            <br><b>Trap:</b> Do not square it! $\|Ax+b\|^2 \le (c^\top x + d)^2$ creates a quadratic-minus-quadratic term, which is not visibly convex to many solvers and can destroy numerical precision. Use the cone form.</p>
-</div>
-<div class="insight">
-<h4>"Convex" vs "Representable"</h4>
-<p>Consider $\|Ax+b\| \le c^\top x + d$.
-          <br><b>Convexity:</b> The function $g(x) = \|Ax+b\| - (c^\top x + d)$ is convex (sum of convex norm and linear). Thus $g(x) \le 0$ defines a convex set.
-          <br><b>Representability:</b> A solver like MOSEK doesn't "know" $g(x)$. It knows the cone $\mathcal{K} = \{(z, t) : \|z\| \le t\}$. To map your problem to $\mathcal{K}$, you must ensure the RHS matches the cone variable $t$, which must be non-negative.
-          <br><b>Lesson:</b> You must often add redundant constraints (like $c^\top x + d \ge 0$) to satisfy the solver's API, even if the math implies them.</p>
-</div>
+<p>The exact translation rules — $|u| \le s$ as two linear inequalities, the $\ell_1$ and $\ell_\infty$ norms as LPs, $\|Ax+b\|_2 \le c^\top x + d$ as a second-order-cone constraint — sit in <a href="#modeling-dictionary">§3.3</a>, beside the atoms they translate, together with the distinction that a constraint can define a convex set and still not be representable by any cone the solver supports.</p>
 <div class="interpretation-box">
 <p style="margin: 0;"><b>Forward look:</b> <a href="../06-convex-functions-advanced/index.html">Lecture 06</a> introduces the convex conjugate (the algebra of supporting hyperplanes) and quasiconvexity/log-concavity. These become the main tools for duality (<a href="../09-duality/index.html">Lecture 09</a>) and for recognizing standard problem classes (<a href="../07-convex-problems-standard/index.html">Lecture 07</a>).</p>
 </div>
@@ -2622,6 +2464,7 @@
 <section class="section-card learning-handoff" id="learning-handoff">
 <h2>Learning handoff</h2>
 <p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<p>Where this fits: <a href="../03-convex-sets-geometry/index.html">L03</a> studied convex sets, <a href="../04-convex-sets-cones/index.html">L04</a> cones and the operations on them, and this lecture the functions whose epigraphs are those sets; <a href="../07-convex-problems-standard/index.html">L07</a> then formulates the optimization problems built out of them.</p>
 <div class="handoff-grid">
 <div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-03">Proof 3</a> <a class="tag" href="../../proofs.html#proof-04">Proof 4</a> <a class="tag" href="../../proofs.html#proof-05">Proof 5</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
 <div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-05">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>

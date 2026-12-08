@@ -29,12 +29,31 @@ Every blocker in §1 and every item in §2, §3, §4.3, §5 and §6.1–6.2 is r
 - **Structure:** duplicate section numbers, duplicate figure embeds, footer-before-handoff ordering (now
   enforced by `tools/add_learning_handoffs.py`), dead glossary links and `Duration: 90 min` claims are fixed.
 
-**Not repaired, deliberately:** §6.3 cross-module consolidation (the duplicated Normal Cone / separation
-blocks across 04↔09, the 06↔09 conjugacy overlap, the 00↔01 remix) — these are chapter-level deletions where
-a parallel mass edit would produce a diff nobody can review; and §6.7 bulk editorial de-slop (the metaphor
-suites, lecture 05's 158-box inflation) — per-paragraph judgment work. Everything a static tree cannot
-settle — rendered layout, real screen-reader behaviour, WebGL, and every `NEEDS-AUTHORITATIVE-CHECK`
-citation — remains unverified.
+**§6.3 and §6.7 are also repaired** (second and third passes):
+
+- **Consolidation.** Identical long sentences shared between lectures fell **22 → 3**, and no new duplicate
+  was introduced. The three survivors are legitimate template text: one learning-handoff sentence, one
+  handoff "Prove it" line, and one deliberate shared note explaining the `(3.22)`-style exercise numbers.
+  Concretely, 09 stopped re-deriving 04's Normal Cone / Supporting Hyperplane theorem and 06's conjugacy;
+  09 kept one LP-dual derivation instead of four; 00 and 01 became a ramp (00 owns the algebra, 01 states
+  only what QR/SVD/pseudoinverse need); 06 single-homed the LSE conjugate, the shifting lemma and four
+  duplicated solutions; 08 single-homed its robust-ellipsoidal derivation, its Schur atom and its SOCP→SDP
+  proof.
+- **De-slop.** Across 00–09: `insight` boxes **139 → 27**, `intuition-box` 19 → 6, `interpretation-box`
+  11 → 3, `proof-box` 179 → 149, `theorem-box` 92 → 84, and `h4` **989 → 546** (the remainder are box
+  labels and the per-exercise `Solution` headings). Lecture 05 alone went 160 → 135 boxes with its
+  "Completion of the Trifecta" front matter cut to three sentences, and lecture 08 went 92 → 66.
+- **Content added where the review found it missing.** Lecture 07 had zero worked numbers and zero tables;
+  it now has eleven solved instances with real values and a data-table comparing the atoms. Lecture 08's
+  exponential cone and quasiconvexity/bisection now appear in its objectives, handoff and summary, its
+  bisection has a bracket, a tolerance and an iteration count, and its "Big Three Cones" became "The Four
+  Standard Cones" with the note that `K_exp` is not self-dual. Lecture 01 now proves Eckart–Young in both
+  norms with the missing rank-`k` step and completes the Householder factorization.
+
+**Still unverified, and this is the honest boundary:** rendered layout, real screen-reader behaviour,
+WebGL, and every `NEEDS-AUTHORITATIVE-CHECK` citation (Boyd exercise numbers, solver-complexity claims, the
+Goemans–Williamson constant, `references.html` chapter pairings). This host had no network access, so no
+claim was checked against an external source.
 
 
 ## Verdict

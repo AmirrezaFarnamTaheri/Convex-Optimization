@@ -5,6 +5,7 @@
  * Version: 3.0.0 - Enhanced with modern framework
  */
 import { createModernWidget, createTabs, createSelect, createBadge } from '../../../../static/js/modern-components.js';
+import { installWidgetAccessibility } from '../../../../static/js/widget-a11y.js';
 
 export function initSolverGuide(containerId) {
     const container = document.getElementById(containerId);
@@ -12,6 +13,37 @@ export function initSolverGuide(containerId) {
 
     const { viz: vizContainer } = createModernWidget(container, 'Solver Selection Guide');
     const tabs = createTabs(vizContainer, ['Interactive', 'Comparison', 'Theory']);
+
+    // createTabs() renders bare <button>s; give the tab strip the ARIA tab pattern here.
+    const tabButtonRow = vizContainer.querySelector('.modern-tab-buttons');
+    const tabButtons = tabButtonRow ? Array.from(tabButtonRow.querySelectorAll('button')) : [];
+    if (tabButtonRow) tabButtonRow.setAttribute('role', 'tablist');
+    tabButtons.forEach((button, index) => {
+        const panelId = `${containerId}-tab-panel-${index}`;
+        button.id = `${panelId}-tab`;
+        button.setAttribute('role', 'tab');
+        button.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+        button.setAttribute('aria-controls', panelId);
+        button.setAttribute('tabindex', index === 0 ? '0' : '-1');
+        tabs[index].id = panelId;
+        tabs[index].setAttribute('role', 'tabpanel');
+        tabs[index].setAttribute('aria-labelledby', button.id);
+        button.addEventListener('click', () => {
+            tabButtons.forEach((other, otherIndex) => {
+                other.setAttribute('aria-selected', otherIndex === index ? 'true' : 'false');
+                other.setAttribute('tabindex', otherIndex === index ? '0' : '-1');
+            });
+        });
+        button.addEventListener('keydown', event => {
+            if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const target = event.key === 'Home' ? 0
+                : event.key === 'End' ? tabButtons.length - 1
+                : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length;
+            tabButtons[target].focus();
+            tabButtons[target].click();
+        });
+    });
 
     // --- SOLVER DATABASE ---
     const solvers = {
@@ -24,7 +56,7 @@ export function initSolverGuide(containerId) {
                 { name: "CPLEX", type: "commercial", speed: "very-fast", description: "IBM's solver with excellent support" },
                 { name: "MOSEK", type: "commercial", speed: "very-fast", description: "Excellent for large-scale problems" }
             ],
-            recommendation: "For most applications, **GLPK** or **CLP** are excellent free options. For large-scale or production systems, **Gurobi** offers superior performance.",
+            recommendation: "For most applications, <strong>GLPK</strong> or <strong>CLP</strong> are excellent free options. For large-scale or production systems, <strong>Gurobi</strong> offers superior performance.",
             complexity: "O(n³) for simplex (worst-case), O(n^3.5) for interior-point",
             applications: ["Portfolio optimization", "Resource allocation", "Network flow", "Production planning"]
         },
@@ -37,7 +69,7 @@ export function initSolverGuide(containerId) {
                 { name: "CPLEX", type: "commercial", speed: "very-fast", description: "Robust for large-scale QPs" },
                 { name: "MOSEK", type: "commercial", speed: "very-fast", description: "Excellent for conic quadratic problems" }
             ],
-            recommendation: "**OSQP** is the go-to choice for most convex QPs. For non-convex or very large problems, consider **Gurobi** or **MOSEK**.",
+            recommendation: "<strong>OSQP</strong> is the go-to choice for most convex QPs. For non-convex or very large problems, consider <strong>Gurobi</strong> or <strong>MOSEK</strong>.",
             complexity: "O(n³) for general QP, can be faster with structure",
             applications: ["MPC (Model Predictive Control)", "Portfolio optimization", "Least-squares with constraints", "SVM training"]
         },
@@ -50,7 +82,7 @@ export function initSolverGuide(containerId) {
                 { name: "Gurobi", type: "commercial", speed: "very-fast", description: "Handles SOCP alongside LP/QP" },
                 { name: "CVXOPT", type: "open-source", speed: "medium", description: "Python-based, good for prototyping" }
             ],
-            recommendation: "**ECOS** or **SCS** are excellent free choices. For production systems, **MOSEK** offers the best performance for conic problems.",
+            recommendation: "<strong>ECOS</strong> or <strong>SCS</strong> are excellent free choices. For production systems, <strong>MOSEK</strong> offers the best performance for conic problems.",
             complexity: "O(n³) per iteration, typically 10-50 iterations",
             applications: ["Robust optimization", "Filter design", "Antenna array design", "Robust least-squares"]
         },
@@ -63,7 +95,7 @@ export function initSolverGuide(containerId) {
                 { name: "SDPT3", type: "open-source", speed: "medium", description: "MATLAB solver with good accuracy" },
                 { name: "CVXOPT", type: "open-source", speed: "medium", description: "Python implementation" }
             ],
-            recommendation: "For serious SDP work, **MOSEK** is recommended. For free alternatives, **SCS** offers excellent scaling. **SeDuMi** is good for academic use.",
+            recommendation: "For serious SDP work, <strong>MOSEK</strong> is recommended. For free alternatives, <strong>SCS</strong> offers excellent scaling. <strong>SeDuMi</strong> is good for academic use.",
             complexity: "O(n⁴.5) to O(n⁶) depending on method and structure",
             applications: ["Control theory", "Combinatorial optimization", "Machine learning", "Sum-of-squares programming"]
         },
@@ -75,7 +107,7 @@ export function initSolverGuide(containerId) {
                 { name: "JuMP", type: "modeling", speed: "varies", description: "Julia modeling language" },
                 { name: "YALMIP", type: "modeling", speed: "varies", description: "MATLAB toolbox for optimization" }
             ],
-            recommendation: "Use a **modeling language** like **CVXPY** (Python) or **CVX** (MATLAB) to automatically detect problem structure and select an appropriate solver.",
+            recommendation: "Use a <strong>modeling language</strong> like <strong>CVXPY</strong> (Python) or <strong>CVX</strong> (MATLAB) to automatically detect problem structure and select an appropriate solver.",
             complexity: "Depends on problem structure and solver chosen",
             applications: ["Rapid prototyping", "Algorithm research", "Educational purposes"]
         }
@@ -86,7 +118,7 @@ export function initSolverGuide(containerId) {
         <div style="padding: 20px;">
             <h4>Select Your Problem Type</h4>
             <div id="problem-type-container"></div>
-            <div id="solver-recommendations" style="margin-top: 20px;"></div>
+            <div id="solver-recommendations" class="widget-output" style="margin-top: 20px;"></div>
         </div>
     `;
 
@@ -102,13 +134,12 @@ export function initSolverGuide(containerId) {
             { value: 'socp', label: 'Second-Order Cone Program (SOCP)' },
             { value: 'sdp', label: 'Semidefinite Program (SDP)' },
             { value: 'general', label: 'General Convex Problem' }
-        ],
-        'lp',
-        updateRecommendations
+        ]
     );
+    problemTypeSelect.addEventListener('change', updateRecommendations);
 
     function updateRecommendations() {
-        const problemType = problemTypeSelect.getValue();
+        const problemType = problemTypeSelect.value;
         const problemInfo = solvers[problemType];
 
         let html = `
@@ -146,7 +177,7 @@ export function initSolverGuide(containerId) {
                     </div>
                 </div>
 
-                <div style="margin: 15px 0; padding: 15px; background: var(--panel-dark); border-left: 4px solid var(--brand); border-radius: 8px;">
+                <div style="margin: 15px 0; padding: 15px; background: var(--panel); border-left: 4px solid var(--brand); border-radius: 8px;">
                     <strong>Recommendation:</strong><br>
                     <div style="margin-top: 8px;">${problemInfo.recommendation}</div>
                 </div>
@@ -329,4 +360,5 @@ Is your problem convex?
 
     // Initialize
     updateRecommendations();
+    installWidgetAccessibility(container);
 }

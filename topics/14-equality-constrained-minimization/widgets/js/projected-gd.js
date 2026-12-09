@@ -5,6 +5,7 @@
  */
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 import { getPyodide } from "../../../../static/js/pyodide-manager.js";
+import { keyboardNudge, installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 
 export async function initProjectedGradientDescent(containerId) {
     const container = document.getElementById(containerId);
@@ -19,12 +20,12 @@ export async function initProjectedGradientDescent(containerId) {
                 </div>
                 <button id="pgd-reset-btn">Reset</button>
             </div>
-            <div id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <p class="widget-instructions">Drag the start point (red) or the unconstrained minimum (green).</p>
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const alphaSlider = container.querySelector("#pgd-alpha-slider");
     const resetBtn = container.querySelector("#pgd-reset-btn");
 
@@ -50,7 +51,7 @@ export async function initProjectedGradientDescent(containerId) {
 
     const visGroup = svg.append("g");
 
-    const pyodide = await getPyodide();
+    const pyodide = await getPyodide(["numpy"]);
     const pythonCode = `
 import numpy as np
 import json
@@ -122,9 +123,11 @@ def run_pgd(start_pt, center_pt, alpha):
 
         // Draggable handles
         visGroup.append("circle").attr("cx", x(startPoint[0])).attr("cy", y(startPoint[1])).attr("r", 7).attr("fill", "var(--color-danger)").style("cursor", "move")
-            .call(d3.drag().on("drag", function(event) { startPoint = [x.invert(event.x), y.invert(event.y)]; update(); }));
+            .call(d3.drag().on("drag", function(event) { startPoint = [x.invert(event.x), y.invert(event.y)]; update(); }))
+            .call(keyboardNudge("Projected-gradient start point", (dx, dy) => { startPoint = [startPoint[0] + dx, startPoint[1] + dy]; update(); }, { step: 0.1 }));
         visGroup.append("circle").attr("cx", x(center[0])).attr("cy", y(center[1])).attr("r", 7).attr("fill", "var(--color-success)").style("cursor", "move")
-            .call(d3.drag().on("drag", function(event) { center = [x.invert(event.x), y.invert(event.y)]; update(); }));
+            .call(d3.drag().on("drag", function(event) { center = [x.invert(event.x), y.invert(event.y)]; update(); }))
+            .call(keyboardNudge("Quadratic objective center", (dx, dy) => { center = [center[0] + dx, center[1] + dy]; update(); }, { step: 0.1 }));
     }
 
     alphaSlider.addEventListener("input", update);
@@ -135,5 +138,6 @@ def run_pgd(start_pt, center_pt, alpha):
         update();
     });
 
+    installWidgetAccessibility(container);
     update();
 }

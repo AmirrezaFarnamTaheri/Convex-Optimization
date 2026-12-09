@@ -6,6 +6,7 @@
  * Version: 3.0.0 - Enhanced with modern framework
  */
 import { createModernWidget, createTabs, createSelect, createButton, createBadge } from '../../../../static/js/modern-components.js';
+import { installWidgetAccessibility } from '../../../../static/js/widget-a11y.js';
 
 export function initProblemReformulationTool(containerId) {
     const container = document.getElementById(containerId);
@@ -123,18 +124,18 @@ export function initProblemReformulationTool(containerId) {
             title: "Huber Loss",
             category: "Robust",
             original: {
-                form: "minimize Σᵢ huber(rᵢ)\nwhere huber(r) = {r² if |r| ≤ M; 2M|r| - M² otherwise}",
+                form: "minimize Σᵢ φ_M(rᵢ)\nwhere φ_M(r) = {½r² if |r| ≤ M; M|r| - ½M² otherwise}",
                 description: "Robust regression with Huber penalty"
             },
             steps: [
-                "Introduce variables (u, v) for each residual rᵢ",
-                "Add constraint: |rᵢ| = uᵢ + vᵢ",
-                "Add constraint: uᵢ ≤ M, vᵢ ≥ 0",
-                "Objective becomes: Σᵢ (uᵢ² + 2Mvᵢ)",
-                "This is a QP with linear constraints"
+                "Introduce variables (uᵢ, vᵢ) for each residual rᵢ = aᵢᵀx - bᵢ",
+                "Add constraint: |rᵢ| ≤ uᵢ + vᵢ  (≤, not =: an equality with a convex function defines a non-convex set)",
+                "Add bounds: 0 ≤ uᵢ ≤ M, vᵢ ≥ 0",
+                "Objective becomes: Σᵢ (½uᵢ² + Mvᵢ)",
+                "This is a QP: convex quadratic objective, linear constraints"
             ],
             finalForm: {
-                problem: "minimize: Σᵢ (uᵢ² + 2Mvᵢ)\nsubject to: linear constraints on u, v, r",
+                problem: "minimize: Σᵢ (½uᵢ² + Mvᵢ)\nsubject to: |rᵢ| ≤ uᵢ + vᵢ\n            0 ≤ uᵢ ≤ M, vᵢ ≥ 0",
                 type: "Quadratic Program (QP)"
             },
             badge: "success"
@@ -222,18 +223,19 @@ export function initProblemReformulationTool(containerId) {
             title: "MAXCUT SDP Relaxation",
             category: "SDP",
             original: {
-                form: "maximize Σᵢⱼ wᵢⱼ(1 - xᵢxⱼ)/2\nsubject to: xᵢ ∈ {-1, +1}",
-                description: "Non-convex combinatorial problem"
+                form: "maximize Σ_{i<j} wᵢⱼ(1 - xᵢxⱼ)/2\nsubject to: xᵢ ∈ {-1, +1}\n(W symmetric, wᵢᵢ = 0, wᵢⱼ = wⱼᵢ ≥ 0 on edges)",
+                description: "Non-convex combinatorial problem (max-cut)"
             },
             steps: [
-                "Let X = xxᵀ (rank-1 matrix)",
-                "Relax: allow X ⪰ 0 with diag(X) = 1",
-                "Rewrite objective: ¼Σᵢⱼ wᵢⱼ(1 - Xᵢⱼ)",
-                "= constant - ¼ trace(WX) where W is weight matrix",
-                "Result: SDP relaxation with approximation guarantee!"
+                "W is the symmetric weight matrix: wᵢⱼ = wⱼᵢ on the edge {i,j}, wᵢᵢ = 0",
+                "Let X = x xᵀ. Then X ⪰ 0, diag(X) = 1, rank(X) = 1, and Σ_{i<j} wᵢⱼxᵢxⱼ = ½xᵀWx = ½trace(WX)",
+                "Hence cut(x) = ½Σ_{i<j} wᵢⱼ - ¼trace(WX); the first term is a constant",
+                "Relax: drop rank(X) = 1, keep X ⪰ 0 and diag(X) = 1",
+                "Result: maximize -¼trace(WX) subject to X ⪰ 0, diag(X) = 1 — a linear objective over a spectrahedron",
+                "This SDP relaxation underlies the 0.878-approximation algorithm for non-negative weights"
             ],
             finalForm: {
-                problem: "maximize: -(1/4)trace(WX)\nsubject to: X ⪰ 0\n            diag(X) = 1",
+                problem: "maximize: -(1/4)trace(WX)\nsubject to: X ⪰ 0\n            diag(X) = 1\n(W = Wᵀ, wᵢᵢ = 0; constant ½Σ_{i<j}wᵢⱼ dropped)",
                 type: "Semidefinite Program (SDP)"
             },
             badge: "danger"
@@ -249,6 +251,7 @@ export function initProblemReformulationTool(containerId) {
             </div>
 
             <div id="reformulation-viewer"></div>
+            <div id="reformulation-status" class="widget-output" role="status" aria-live="polite"></div>
         </div>
     `;
 
@@ -262,17 +265,22 @@ export function initProblemReformulationTool(containerId) {
 
     const problemSelector = createSelect(
         selectorContainer,
-        '',
-        problemOptions,
-        'l1_norm',
-        () => renderReformulation(problemSelector.getValue())
+        'Reformulation problem',
+        problemOptions
     );
+    problemSelector.value = 'l1_norm';
+    problemSelector.addEventListener('change', () => renderReformulation(problemSelector.value));
+    const statusRegion = tabs[0].querySelector('#reformulation-status');
+    installWidgetAccessibility(vizContainer);
 
     let currentStep = 0;
 
     function renderReformulation(problemKey) {
         currentStep = 0;
         const problem = reformulations[problemKey];
+        if (statusRegion) {
+            statusRegion.textContent = `Showing ${problem.title}: ${problem.original.form.split('\\n')[0]}, ${problem.steps.length} reformulation steps.`;
+        }
 
         viewerContainer.innerHTML = `
             <div class="modern-card" style="padding: 25px; background: var(--panel);">
@@ -360,6 +368,11 @@ ${problem.finalForm.problem}
             finalContainer.style.display = 'none';
             nextBtn.disabled = false;
             nextBtn.textContent = `Next Step (${currentStep + 1}/${problem.steps.length}) →`;
+        }
+        if (statusRegion) {
+            statusRegion.textContent = currentStep >= problem.steps.length
+                ? `${problem.title}: reformulation complete, final form is a ${problem.finalForm.type}.`
+                : `${problem.title}: step ${currentStep} of ${problem.steps.length} shown.`;
         }
     }
 
@@ -502,13 +515,13 @@ ${problem.finalForm.problem}
 
                 <div style="padding: 20px; background: var(--panel); border-radius: 8px; font-family: monospace; line-height: 2;">
                     Problem type?<br>
-                    ├─ Contains |·|, max, min → <strong style="color: var(--brand);">Reformulate to LP</strong><br>
+                    ├─ Contains |·|, max → <strong style="color: var(--brand);">Reformulate to LP</strong><br>
                     │  ├─ Absolute value → split with auxiliary variables<br>
-                    │  ├─ max/min → epigraph form with linear constraints<br>
+                    │  ├─ max of affines → epigraph form with linear constraints<br>
                     │  └─ ℓ₁, ℓ∞ norms → LP reformulation<br>
                     │<br>
                     ├─ Contains ||·||₂² → <strong style="color: var(--brand);">QP</strong><br>
-                    │  ├─ Least-squares: expand and identify P = AᵀA<br>
+                    │  ├─ Least-squares: expand and identify P = 2AᵀA<br>
                     │  └─ If P ⪰ 0: convex QP<br>
                     │<br>
                     ├─ Contains ||·||₂ → <strong style="color: var(--brand);">SOCP</strong><br>
@@ -537,7 +550,7 @@ ${problem.finalForm.problem}
                 <h5 style="margin-top: 15px;">Support Vector Machine (SVM)</h5>
                 <div style="padding: 15px; background: var(--panel); border-radius: 8px; margin: 10px 0;">
                     <strong>Original:</strong> min ||w||₂² s.t. yᵢ(wᵀxᵢ + b) ≥ 1<br>
-                    <strong>Form:</strong> Already convex QP! P = I, linear constraints
+                    <strong>Form:</strong> Already convex QP! Under the ½xᵀPx convention P = 2I (since ½wᵀ(2I)w = ||w||₂²), with linear constraints
                 </div>
 
                 <h5 style="margin-top: 15px;">Robust Optimization</h5>

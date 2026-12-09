@@ -8,10 +8,18 @@
  * Features:
  * - Select from a library of functions.
  * - Toggle overlays: "Jensen Chord", "Epigraph", "Tangent Line", "Quadratic Bound".
- * - Interactive graph with multiple control points.
+ * - Interactive graph with multiple control points (pointer, touch, or keyboard).
  *
- * Version: 1.0.0
+ * CANONICAL COPY: this file is the single source for lectures 05 and 06.
+ * `topics/06-convex-functions-advanced/widgets/js/convex-function-inspector.js`
+ * re-exports it; edit here only.
+ *
+ * Version: 1.1.0
  */
+import {
+    createManagedResizeObserver,
+    installWidgetAccessibility
+} from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvexFunctionInspector(containerId) {
@@ -23,12 +31,12 @@ export function initConvexFunctionInspector(containerId) {
         <div class="widget-container">
             <div class="widget-controls" style="flex-wrap: wrap; gap: 12px;">
                 <div class="control-group" style="flex: 1; min-width: 200px;">
-                    <label class="widget-label">Select Function</label>
+                    <label class="widget-label" for="func-select">Select Function</label>
                     <select id="func-select" class="widget-select"></select>
                 </div>
 
                 <div class="control-group" style="flex: 2; min-width: 300px;">
-                    <label class="widget-label">Visualization Layers</label>
+                    <span class="widget-label">Visualization Layers</span>
                     <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                         <label class="checkbox-label">
                             <input type="checkbox" id="layer-jensen" checked> Jensen (Chord)
@@ -48,8 +56,8 @@ export function initConvexFunctionInspector(containerId) {
 
             <div class="widget-canvas-container" id="inspector-canvas" style="height: 500px; cursor: pointer;"></div>
 
-            <div id="inspector-output" class="widget-output" style="min-height: 60px;">
-                <span style="color: var(--text-secondary);">Click on the graph to interact.</span>
+            <div id="inspector-output" class="widget-output" role="status" aria-live="polite" style="min-height: 60px;">
+                <span style="color: var(--text-secondary);">Click on the graph, or focus it and use the arrow keys plus Enter, to interact.</span>
             </div>
         </div>
     `;
@@ -117,12 +125,10 @@ export function initConvexFunctionInspector(containerId) {
     // State
     let points = []; // For Jensen chord
     let tangentX = 0; // For tangent line
-    let mode = 'jensen'; // Implicitly determined by last interaction?
-    // Let's use layers to determine interaction.
-    // Priority: Jensen (2 clicks) > Tangent (1 click/drag).
-    // Actually, let's maintain both states.
 
     let svg, x, y, width, height;
+    let interaction = null; // click/mousemove surface, also the keyboard target
+    let keyboardCursor = null; // x-value of the keyboard cursor, in data units
 
     function init() {
         // Populate Select
@@ -139,6 +145,7 @@ export function initConvexFunctionInspector(containerId) {
         funcSelect.addEventListener('change', () => {
             selectedFunc = functions[funcSelect.value];
             points = [];
+            keyboardCursor = null;
             // Set default tangent to center
             tangentX = (selectedFunc.domain[0] + selectedFunc.domain[1])/2;
             draw();
@@ -146,15 +153,21 @@ export function initConvexFunctionInspector(containerId) {
         });
 
         ['layer-jensen', 'layer-tangent', 'layer-epigraph', 'layer-quadratic'].forEach(id => {
-            document.getElementById(id).addEventListener('change', draw);
+            document.getElementById(id).addEventListener('change', () => {
+                draw();
+                announceLayers();
+            });
         });
 
         // Resize
-        new ResizeObserver(() => { setupChart(); draw(); }).observe(canvas);
+        createManagedResizeObserver(() => { setupChart(); draw(); }).observe(canvas);
 
         // Set initial default tangent
         tangentX = 0;
         draw();
+
+        // Synthesised labels, live regions and control names for the whole widget.
+        installWidgetAccessibility(container);
     }
 
     function setupChart() {
@@ -162,6 +175,11 @@ export function initConvexFunctionInspector(containerId) {
         const margin = {top: 20, right: 20, bottom: 30, left: 40};
         width = canvas.clientWidth - margin.left - margin.right;
         height = canvas.clientHeight - margin.top - margin.bottom;
+
+        // A zero-width container means the panel is hidden or collapsed at load;
+        // drawing anyway produced an SVG <rect width="-60">. Wait for the managed
+        // ResizeObserver to call back with a real size instead.
+        if (width <= 0 || height <= 0) return;
 
         const mainSvg = d3.select(canvas).append("svg")
             .attr("width", "100%").attr("height", "100%")
@@ -180,13 +198,18 @@ export function initConvexFunctionInspector(containerId) {
 
         svg = mainSvg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-        // Interaction rect
-        svg.append("rect").attr("width", width).attr("height", height)
+        // Interaction rect (pointer, touch and keyboard entry point)
+        interaction = svg.append("rect")
+            .attr("width", width).attr("height", height)
             .attr("fill", "transparent")
+            .attr("tabindex", 0)
+            .attr("role", "application")
+            .attr("aria-label", "Function graph. Arrow keys move the cursor, Enter sets a Jensen point or the tangent point.")
             .on("click", handleClick)
             .on("mousemove", handleMouseMove)
             // Touch support
-            .on("touchmove", handleMouseMove);
+            .on("touchmove", handleMouseMove)
+            .on("keydown", handleKeydown);
 
         x = d3.scaleLinear().range([0, width]);
         y = d3.scaleLinear().range([height, 0]);
@@ -211,6 +234,8 @@ export function initConvexFunctionInspector(containerId) {
         jensenG.append("circle").attr("class", "midpt-func").attr("r", 4).attr("fill", "var(--success)").style("opacity", 0);
 
         svg.append("circle").attr("class", "tangent-pt").attr("r", 5).attr("fill", "var(--accent-500)").style("opacity", 0);
+        svg.append("circle").attr("class", "keyboard-cursor").attr("r", 4).attr("fill", "none")
+            .attr("stroke", "var(--text-primary)").attr("stroke-width", 1.5).style("opacity", 0);
     }
 
     function draw() {
@@ -244,15 +269,15 @@ export function initConvexFunctionInspector(containerId) {
         // 2. Epigraph
         if (showEpigraph) {
              const area = d3.area()
-                .x(d => x(d.x))
-                .y0(d => y(d.y))
-                .y1(0); // Top of SVG coordinate space is 0
+               .x(d => x(d.x))
+               .y0(d => y(d.y))
+               .y1(0); // Top of SVG coordinate space is 0
 
              svg.select(".layer-epigraph-area")
-                .datum(data)
-                .attr("d", area)
-                .style("opacity", 1)
-                .attr("fill", "url(#epigraph-gradient)"); // Use gradient
+               .datum(data)
+               .attr("d", area)
+               .style("opacity", 1)
+               .attr("fill", "url(#epigraph-gradient)"); // Use gradient
         } else {
             svg.select(".layer-epigraph-area").style("opacity", 0);
         }
@@ -333,11 +358,24 @@ export function initConvexFunctionInspector(containerId) {
         } else {
             svg.select(".layer-quadratic-curve").style("opacity", 0);
         }
+
+        // 6. Keyboard cursor
+        if (keyboardCursor === null) {
+            svg.select(".keyboard-cursor").style("opacity", 0);
+        } else {
+            svg.select(".keyboard-cursor")
+                .attr("cx", x(keyboardCursor))
+                .attr("cy", y(func(keyboardCursor)))
+                .style("opacity", 1);
+        }
     }
 
-    function handleClick(event) {
-        const [mx] = d3.pointer(event);
-        const xVal = x.invert(mx);
+    function clampToDomain(xVal) {
+        const dom = selectedFunc.domain;
+        return Math.min(dom[1], Math.max(dom[0], xVal));
+    }
+
+    function applyPointAt(xVal) {
         const dom = selectedFunc.domain;
         if (xVal < dom[0] || xVal > dom[1]) return;
         const yVal = selectedFunc.func(xVal);
@@ -365,6 +403,35 @@ export function initConvexFunctionInspector(containerId) {
         }
     }
 
+    function handleClick(event) {
+        const [mx] = d3.pointer(event);
+        applyPointAt(x.invert(mx));
+    }
+
+    function handleKeydown(event) {
+        const dom = selectedFunc.domain;
+        const fine = event.shiftKey ? 0.01 : 0.05;
+        const span = dom[1] - dom[0];
+        if (keyboardCursor === null) keyboardCursor = clampToDomain(tangentX);
+
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            keyboardCursor = clampToDomain(keyboardCursor + (event.key === "ArrowRight" ? 1 : -1) * fine * span);
+            draw();
+            updateOutput(`Keyboard cursor at x = ${keyboardCursor.toFixed(2)}. Press Enter to apply.`);
+            return;
+        }
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            applyPointAt(keyboardCursor);
+            return;
+        }
+        if (event.key === "Escape") {
+            keyboardCursor = null;
+            draw();
+        }
+    }
+
     function handleMouseMove(event) {
         // If drag logic implemented later
         if (event.buttons === 1 && document.getElementById('layer-tangent').checked && !document.getElementById('layer-jensen').checked) {
@@ -376,6 +443,15 @@ export function initConvexFunctionInspector(containerId) {
                 draw();
             }
         }
+    }
+
+    function announceLayers() {
+        const on = [];
+        if (document.getElementById('layer-jensen').checked) on.push("Jensen chord");
+        if (document.getElementById('layer-tangent').checked) on.push("tangent line");
+        if (document.getElementById('layer-epigraph').checked) on.push("epigraph");
+        if (document.getElementById('layer-quadratic').checked) on.push("quadratic bound");
+        updateOutput(on.length ? `Layers on: ${on.join(", ")}.` : "All layers are off.");
     }
 
     function updateOutput(msg) {

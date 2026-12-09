@@ -62,42 +62,45 @@ export async function initMatrixRankMinimization(containerId) {
     }
     [mSlider, nSlider, rSlider, fracSlider].forEach(s => s.addEventListener('input', updateSliderLabels));
 
-    const pyodide = await getPyodide();
-    await pyodide.loadPackage("cvxpy");
+    const pyodide = await getPyodide(["numpy"]);
 
     const pythonCode = `
-import cvxpy as cp
-import numpy as np
 import json
+import numpy as np
 
 def generate_and_solve(m, n, r, known_frac):
     m, n, r = int(m), int(n), int(r)
+    seed = 13007 + 101*m + 17*n + 19*r + int(1000*known_frac)
+    rng = np.random.default_rng(seed)
+    A = rng.normal(size=(m, r)) @ rng.normal(size=(r, n))
+    mask = rng.random((m, n)) < known_frac
+    X = np.where(mask, A, 0.0)
 
-    # Generate a low-rank matrix
-    A = np.random.randn(m, r) @ np.random.randn(r, n)
+    # Soft-Impute-style proximal iteration: singular-value thresholding with observed
+    # entries projected back to their measured values after each SVD step.
+    singular = np.linalg.svd(X, compute_uv=False)
+    lam = 0.08 * singular[0] if singular.size else 0.0
+    for _ in range(160):
+        U, s, Vt = np.linalg.svd(X, full_matrices=False)
+        s = np.maximum(s - lam, 0.0)
+        candidate = (U * s) @ Vt
+        X_new = np.where(mask, A, candidate)
+        denom = max(1.0, np.linalg.norm(X, 'fro'))
+        if np.linalg.norm(X_new - X, 'fro') / denom < 1e-7:
+            X = X_new
+            break
+        X = X_new
 
-    # Create a mask
-    mask = (np.random.rand(m, n) < known_frac).astype(float)
-
-    # Solve completion problem
-    X = cp.Variable((m, n))
-    objective = cp.Minimize(cp.norm(X, "nuc"))
-    constraints = [cp.multiply(mask, X) == cp.multiply(mask, A)]
-    prob = cp.Problem(objective, constraints)
-    prob.solve(solver=cp.SCS) # SCS is a good general-purpose solver
-
-    if X.value is not None:
-        error = np.linalg.norm(A - X.value, 'fro')
-        return json.dumps({
-            "A": A.tolist(),
-            "mask": mask.tolist(),
-            "X": X.value.tolist(),
-            "rank_A": np.linalg.matrix_rank(A),
-            "rank_X": np.linalg.matrix_rank(X.value),
-            "error": error
-        })
-    return None
-`;
+    error = np.linalg.norm(A - X, 'fro')
+    scale = max(1.0, np.linalg.norm(A, 'fro'))
+    return json.dumps({
+        "A": A.tolist(), "mask": mask.astype(int).tolist(), "X": X.tolist(),
+        "rank_A": int(np.linalg.matrix_rank(A)),
+        "rank_X": int(np.linalg.matrix_rank(X, tol=1e-5)),
+        "error": float(error), "relative_error": float(error/scale),
+        "lambda": float(lam)
+    })
+`
     await pyodide.runPythonAsync(pythonCode);
     const generate_and_solve = pyodide.globals.get('generate_and_solve');
 
@@ -127,7 +130,7 @@ def generate_and_solve(m, n, r, known_frac):
 
     async function run() {
         runBtn.disabled = true;
-        outputDiv.innerHTML = "Generating problem and solving...";
+        outputDiv.innerHTML = "Generating problem and running a Soft-Impute-style proximal iteration...";
         const result_json = await generate_and_solve(mSlider.value, nSlider.value, rSlider.value, fracSlider.value);
 
         if (result_json) {
@@ -139,7 +142,9 @@ def generate_and_solve(m, n, r, known_frac):
             outputDiv.innerHTML = `
                 Original Rank: ${result.rank_A}<br>
                 Completed Rank: ${Math.round(result.rank_X)}<br>
-                Reconstruction Error (||A-X||<sub>F</sub>): ${result.error.toFixed(4)}
+                Reconstruction Error (||A-X||<sub>F</sub>): ${result.error.toFixed(4)}<br>
+                Relative Error: ${(100 * result.relative_error).toFixed(2)}%<br>
+                SVT threshold λ: ${result.lambda.toFixed(3)}
             `;
         } else {
             outputDiv.innerHTML = "Failed to solve the problem. Try different parameters.";

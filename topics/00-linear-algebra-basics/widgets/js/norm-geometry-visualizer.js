@@ -6,6 +6,7 @@
  * Version: 2.1.0 (Styled & Interactive)
  */
 
+import { createManagedResizeObserver, installWidgetAccessibility, keyboardNudge } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initNormGeometryVisualizer(containerId) {
@@ -18,23 +19,23 @@ export function initNormGeometryVisualizer(containerId) {
     // --- WIDGET LAYOUT ---
     container.innerHTML = `
         <div class="widget-container">
-            <div class="widget-canvas-container" id="plot-container"></div>
+            <div class="widget-canvas-container"></div>
             <div class="widget-controls">
                 <div class="control-group">
-                    <label>Norm Parameter ($p$): <span id="p-value-label" style="color:var(--primary-400); font-weight:bold;">2.0</span></label>
+                    <label for="p-slider">Norm Parameter ($p$): <span id="p-value-label" style="color:var(--primary-400); font-weight:bold;">2.0</span></label>
                     <input type="range" id="p-slider" min="1" max="10" step="0.1" value="2" style="width:100%;">
                 </div>
                 <div id="p-buttons" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
             </div>
-            <div id="output-container" class="widget-output"></div>
+            <div class="widget-output"></div>
         </div>
     `;
 
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const pSlider = container.querySelector("#p-slider");
     const pValueLabel = container.querySelector("#p-value-label");
     const pButtonsContainer = container.querySelector("#p-buttons");
-    const outputContainer = container.querySelector("#output-container");
+    const outputContainer = container.querySelector(".widget-output");
 
     const buttons = [
         { label: "L¹ (Diamond)", value: 1 },
@@ -133,7 +134,12 @@ export function initNormGeometryVisualizer(containerId) {
                     userPoint.x = x.invert(mx);
                     userPoint.y = y.invert(my);
                     update();
-                }));
+                }))
+            .call(keyboardNudge("Movable norm point", (dx, dy) => {
+                userPoint.x = Math.max(-1.5, Math.min(1.5, userPoint.x + dx));
+                userPoint.y = Math.max(-1.5, Math.min(1.5, userPoint.y + dy));
+                update();
+            }, { step: 0.1 }));
     }
 
     function update() {
@@ -180,11 +186,12 @@ export function initNormGeometryVisualizer(containerId) {
         `;
     }
 
-    const resizeObserver = new ResizeObserver(entries => {
+    const resizeObserver = createManagedResizeObserver(entries => {
         if (entries[0].target === plotContainer) { setupChart(); update(); }
     });
     resizeObserver.observe(plotContainer);
 
     setupChart();
     update();
+    installWidgetAccessibility(container);
 }

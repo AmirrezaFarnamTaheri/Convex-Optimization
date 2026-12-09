@@ -25,7 +25,7 @@
     </div>
   </header>
 
-  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><h2><i data-feather="list"></i> Table of Contents</h2><nav id="toc"></nav></div></aside><main id="main" class="lecture-content" role="main">
+  <div class="lecture-container"><aside class="sidebar"><div id="toc-container"><p class="toc-title" id="toc-heading"><i data-feather="list"></i> Table of Contents</p><nav id="toc" aria-labelledby="toc-heading"></nav></div></aside><main id="main" class="lecture-content" role="main">
     <header class="lecture-header section-card">
       <h1>11. Applications II: Statistical Estimation & Machine Learning</h1>
       <div class="lecture-meta">
@@ -138,7 +138,53 @@
 </section>
 
     <!-- Readings -->
-    <section class="section-card" id="readings" style="margin-bottom: 32px;">
+    
+<section class="section-card" id="rigor-supplement"><h2>Rigor Supplement: Estimation Problems as Convex Programs</h2>
+<h3>Logistic likelihood and curvature</h3>
+<p>For labels $y_i\in\{0,1\}$ and scores $z_i=a_i^Tx$, the negative log-likelihood is $\ell(x)=\sum_i[\log(1+e^{z_i})-y_i z_i]$. Let $p_i=(1+e^{-z_i})^{-1}$. Then</p>
+<p>$$\nabla\ell(x)=A^T(p-y),\qquad \nabla^2\ell(x)=A^TWA,$$</p>
+<p>where $W=\operatorname{diag}(p_i(1-p_i))\succeq0$. Hence the objective is convex. If $A$ has full column rank and all weights stay positive, the Hessian is positive definite and the minimizer is unique. Numerically, the expression $\log(1+e^z)$ should be evaluated with a stable log-add-exp routine; the mathematical formula does not justify an overflow-prone implementation.</p>
+<h3>Soft-margin SVM dual</h3>
+<p>The primal problem $\min_{w,b,\xi}\tfrac12\|w\|^2+C\sum_i\xi_i$ subject to $y_i(w^Tx_i+b)\ge1-\xi_i$, $\xi_i\ge0$ has multipliers $\alpha_i\ge0$ and $\mu_i\ge0$. Stationarity gives $w=\sum_i\alpha_i y_i x_i$, $\sum_i\alpha_i y_i=0$, and $C-\alpha_i-\mu_i=0$, so $0\le\alpha_i\le C$. Eliminating primal variables yields</p>
+<p>$$\max_\alpha\;\mathbf1^T\alpha-\frac12\alpha^TQ\alpha\quad\text{s.t.}\quad 0\le\alpha\le C,\;y^T\alpha=0,$$</p>
+<p>with $Q_{ij}=y_i y_j x_i^Tx_j\succeq0$. Complementary slackness identifies support vectors: observations with $0&lt;\alpha_i&lt;C$ lie on the margin in the nondegenerate case.</p>
+<h3>Optimal experiment design</h3>
+<p>With information matrix $M(\lambda)=\sum_i\lambda_i v_i v_i^T$ and simplex weights $\lambda_i\ge0$, $\sum_i\lambda_i=1$, A-optimality minimizes $\operatorname{tr}(M^{-1})$, D-optimality minimizes $-\log\det M$, and E-optimality maximizes $\lambda_{\min}(M)$. The map $M\mapsto-\log\det M$ is convex on $M\succ0$; E-optimality becomes the SDP constraint $M\succeq tI$. A-optimality admits a Schur-complement epigraph with auxiliary matrix $Y$ satisfying $\begin{bmatrix}M&I\\I&Y\end{bmatrix}\succeq0$ and objective $\operatorname{tr}Y$.</p>
+<p>The three criteria answer different questions: average variance, volume of the confidence ellipsoid, and worst-direction variance. A solver status alone does not choose among them; the scientific objective does.</p>
+<p><strong>Cross-reference:</strong> Proofs 14–18 in the <a href="../../proofs.html">Core Proof Compendium</a> supply the Schur-complement and KKT machinery used here.</p></section>
+
+
+<section class="section-card" id="estimation-extension"><h2>Estimation Extension: MAP, Regularization, and Identifiability</h2>
+<p>Maximum a posteriori estimation adds a negative log-prior to the negative log-likelihood. A Gaussian prior $x\sim\mathcal N(0,\tau^2I)$ contributes $\|x\|_2^2/(2\tau^2)$, producing ridge regularization. An independent Laplace prior contributes a multiple of $\|x\|_1$, producing a Lasso-type objective. This correspondence is exact at the optimization level once normalization constants independent of $x$ are removed; it does not mean the frequentist and Bayesian interpretations are identical.</p>
+<p>Strict convexity determines whether the optimizer itself is identifiable. Logistic loss can be convex without being strictly convex if the design matrix has a nullspace. Adding an $\ell_2$ penalty makes the Hessian $A^TWA+\lambda I\succ0$ for $\lambda>0$, giving a unique parameter vector even when the unregularized likelihood has flat directions. By contrast, perfect class separation can drive the unregularized logistic maximum-likelihood estimate toward infinite norm rather than a finite optimum. A numerical solver that merely stops at a large coefficient vector can hide this modeling pathology.</p>
+<h3>Dual variables as statistical diagnostics</h3>
+<p>In margin methods, dual weights are not only computational artifacts. KKT complementarity separates observations into inactive points ($\alpha_i=0$), margin support vectors ($0&lt;\alpha_i&lt;C$), and points at the box constraint ($\alpha_i=C$), usually corresponding to margin violations or errors. Checking these relationships is a stronger implementation test than checking the primal objective alone because it joins classification geometry to optimality conditions.</p>
+<h3>Numerical checks worth keeping</h3>
+<p>For logistic or Poisson Newton steps, test the symmetry and smallest eigenvalue of the Hessian on representative problems, but solve linear systems with Cholesky/QR rather than inverting the Hessian. For experiment design, verify simplex feasibility, the minimum eigenvalue of the information matrix, and the claimed criterion directly from the returned design. These residual-level checks detect solver status mistakes and rank-degenerate designs that a polished plot can conceal.</p></section>
+
+
+<section class="section-card" id="estimation-existence">
+<h2>Existence, Identifiability, and Evaluation</h2>
+<h3>Convexity does not guarantee a finite MLE</h3>
+<p>Logistic negative log-likelihood is convex, but a finite minimizer can fail to exist. If the classes are strictly linearly separable, choose a separating direction $d$ with $y_i d^Tx_i&gt;0$ after using labels in $\{-1,1\}$. Along $w=td$ with $t\to\infty$, every logistic term $\log(1+\exp(-y_iw^Tx_i))$ tends to zero. The infimum is approached at unbounded norm. A solver can return a large finite vector because of iteration limits and still leave the statistical problem without an unregularized MLE.</p>
+<p>An $\ell_2$ term $\lambda\|w\|_2^2/2$ changes the existence question. For $\lambda&gt;0$ the objective is coercive and strongly convex in $w$, so a unique finite coefficient vector exists. That result belongs to the regularized model; it should not be reported as evidence that the original likelihood was well identified.</p>
+<h3>Rank and identifiability are different from numerical uniqueness</h3>
+<p>If the design matrix has a nontrivial nullspace, $X(w+v)=Xw$ for every $v\in\ker X$. The data likelihood cannot distinguish those coefficient vectors. A ridge penalty picks one by penalizing norm in the null directions. The resulting optimizer is numerically unique, yet the data alone still do not identify those directions. This distinction matters whenever coefficients are interpreted rather than used only for prediction.</p>
+<h3>SVM margins need a fixed scale</h3>
+<p>The separating hyperplane $(w,b)$ is unchanged when both are multiplied by a positive constant. The hard-margin constraints $y_i(w^Tx_i+b)\ge1$ fix that scale; under this normalization the geometric margin is $1/\|w\|_2$ for the closest point and the distance between the two supporting margin planes is $2/\|w\|_2$. This is why minimizing $\|w\|_2^2/2$ maximizes margin. Without stating the normalization, “maximize the margin” is missing a necessary piece of the derivation.</p>
+<h3>Training accuracy is not the optimization certificate</h3>
+<p>For logistic regression, a small gradient norm and a stable objective verify optimization; held-out log loss, calibration, and classification error evaluate prediction. These questions can disagree. A model can achieve high training accuracy while having poor held-out probability estimates, and a perfectly optimized regularized objective can still represent a poor statistical specification. The interactive boundary lab therefore reports training and held-out behavior separately.</p>
+<h3>Experiment design fails visibly when information is singular</h3>
+<p>The information matrix $M(\lambda)=\sum_i\lambda_i v_iv_i^T$ is singular if the weighted design vectors do not span the parameter space. In that case A-optimality and D-optimality have infinite barrier-style objectives under their usual full-parameter definitions. E-optimality reports the problem directly through $\lambda_{\min}(M)=0$. A design tool should show rank and the smallest eigenvalue before presenting a finite precision interpretation.</p>
+<p>If only a lower-dimensional estimable subspace matters, reformulate the parameter target on that subspace rather than silently replacing $M^{-1}$ by a pseudoinverse. The pseudoinverse solves a different inferential question because directions outside the information range have been removed from the criterion.</p>
+</section>
+
+<section class="section-card" id="estimation-verification"><h2>Verification Checklist for Estimation Models</h2>
+<p>A fitted statistical model should be checked at three layers. First, verify the optimization certificate: primal constraints, stationarity/KKT residuals, and a positive-semidefinite Hessian where the theory predicts one. Second, verify statistical invariants: probabilities stay in $[0,1]$, information matrices are symmetric, regularization parameters have the intended scale, and train/test transformations use the same feature map. Third, verify interpretation: a unique numerical coefficient vector is not evidence that the data identify every parameter without the regularizer.</p>
+<p>For logistic regression, compare the analytic gradient against a finite-difference directional derivative on a small seeded problem and compare the Hessian-vector product against a directional gradient difference. For SVM, reconstruct $w$ from the dual variables and confirm complementary slackness on support vectors. For experiment design, recompute the selected A-, D-, or E-optimal criterion from the final information matrix instead of trusting a solver-reported objective string. These checks are cheap enough to belong beside the teaching implementation.</p>
+<p>When a problem is separable, rank deficient, or nearly singular, surface that condition explicitly. Adding regularization may make the computation well posed, but the course should distinguish “regularized optimum exists and is unique” from “the unregularized statistical parameter is identified.”</p></section>
+
+<section class="section-card" id="readings" style="margin-bottom: 32px;">
       <h2>Readings & Resources</h2>
       <ul class="link-list">
         <li><strong>Boyd & Vandenberghe, Convex Optimization:</strong> Chapter 7 — Statistical Estimation</li>
@@ -160,7 +206,7 @@
         $$ (y - \mu)^\top \Sigma^{-1} (y - \mu) = y^\top P y - 2 y^\top q + q^\top P^{-1} q $$
         The log-likelihood becomes (ignoring constants):
         $$ \mathcal{L}(P, q) = \frac{n}{2}\log\det(P) - \frac{1}{2}\sum_i (y_i^\top P y_i - 2 y_i^\top q + q^\top P^{-1} q) $$
-        This involves the concave term $\log\det(P)$ and the convex term $q^\top P^{-1} q$ (matrix fractional function). We want to maximize $\mathcal{L}$, which means minimizing $-\mathcal{L}$.
+        The domain is $P\succ0$. The map $(P,q)\mapsto q^TP^{-1}q$ is jointly convex (the matrix-fractional function), while $\log\det P$ is concave and the terms $y_i^TPy_i-2y_i^Tq$ are affine in $(P,q)$. Therefore $-\tfrac n2 q^TP^{-1}q$ is jointly concave, and every other displayed term is concave or affine. Hence $\mathcal L(P,q)$ is jointly concave on $P\succ0$; maximizing it is a convex-optimization problem. Equivalently, $-\mathcal L$ is convex. After solving, recover $\Sigma=P^{-1}$ and $\mu=P^{-1}q$ by linear solves rather than explicit inversion in numerical code.
         <br><b>Key subtlety:</b> The joint problem over both $\mu$ and $\Sigma$ is not jointly convex in the standard parameterization. However, we can decouple the estimation:
         <br>(1) Optimizing over $\mu$ in closed form gives $\hat{\mu} = \bar{y}$ (the sample mean).
         <br>(2) Substituting $\hat{\mu}$ back, optimizing over $P = \Sigma^{-1}$ gives $\hat{\Sigma} = \frac{1}{n}\sum (y_i-\bar{y})(y_i-\bar{y})^\top$.
@@ -246,7 +292,7 @@
       <h2><i data-feather="edit-3"></i> Exercises</h2>
 
       <div class="problem">
-        <h3>P11.1 — SVM Dual Derivation (Soft Margin)</h3>
+        <h3 id="exercise-p11-1">P11.1 — SVM Dual Derivation (Soft Margin)</h3>
         <p>Derive the dual of the soft-margin SVM: $\min \frac{1}{2}\|w\|^2 + C \sum \xi_i$ s.t. $y_i(w^\top x_i + b) \ge 1-\xi_i, \xi_i \ge 0$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -269,14 +315,14 @@
       </div>
 
       <div class="problem">
-        <h3>P11.2 — Logistic Hessian Analysis</h3>
-        <p>Prove that the Hessian of the logistic loss is strictly positive definite if $X$ has full rank.</p>
+        <h3 id="exercise-p11-2">P11.2 — Logistic Hessian Analysis</h3>
+        <p>Assume the parameter vector has $d$ coordinates and $X\in\mathbb R^{n\times d}$ has full <em>column</em> rank. Prove that the Hessian of the logistic loss is positive definite at every finite parameter vector.</p>
         <div class="solution-box">
           <h4>Solution</h4>
           <p>$\nabla^2 J(w) = X^\top D X$ where $D = \text{diag}(p_i(1-p_i))$.</p>
           <div class="proof-step">
             For any $v \ne 0$: $v^\top \nabla^2 J(w) v = v^\top X^\top D X v = (Xv)^\top D (Xv)$.
-            Let $u = Xv$. Since $X$ is full rank, $u \ne 0$ for $v \ne 0$.
+            Let $u=Xv$. Full column rank means $\ker X=\{0\}$, so $u\ne0$ whenever $v\ne0$.
             The term is $\sum u_i^2 p_i(1-p_i)$.
             Since $0 < p_i < 1$ (for finite weights), $p_i(1-p_i) > 0$.
             Thus the sum is strictly positive. $J(w)$ is strictly convex.
@@ -285,7 +331,7 @@
       </div>
 
       <div class="problem">
-        <h3>P11.3 — Poisson Regression Hessian</h3>
+        <h3 id="exercise-p11-3">P11.3 — Poisson Regression Hessian</h3>
         <p>Derive the Hessian for Poisson regression $\ell(w) = \sum (e^{w^\top x_i} - y_i w^\top x_i)$ and show convexity.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -300,12 +346,17 @@
       </div>
 
       <div class="problem">
-        <h3>P11.4 — Experiment Design (A-optimal)</h3>
+        <h3 id="exercise-p11-4">P11.4 — Experiment Design (A-optimal)</h3>
         <p>Formulate the A-optimal experiment design problem $\min \text{tr}((\sum \lambda_i v_i v_i^\top)^{-1})$ as an SDP. See <a href="#section-appendix">Appendix A.3</a> for the Schur Complement derivation.</p>
+        <div class="solution-box"><h4>Solution</h4><p>Let $M(\lambda)=\sum_i\lambda_i v_i v_i^\top$ with $\lambda\ge0$ and $\mathbf1^T\lambda=1$. Introduce $Y\in\mathbb S^d$. The block constraint
+        $$\begin{bmatrix}M(\lambda)&I\\I&Y\end{bmatrix}\succeq0$$
+        forces $M(\lambda)\succ0$: a nonzero vector in $\ker M$ would contradict positive semidefiniteness because of the identity off-diagonal block. With $M\succ0$, the Schur complement makes the block LMI equivalent to $Y\succeq M^{-1}$. Hence
+        $$\min_{\lambda,Y}\operatorname{tr}Y\quad\text{s.t.}\quad \lambda\ge0,\;\mathbf1^T\lambda=1,\;\begin{bmatrix}M(\lambda)&I\\I&Y\end{bmatrix}\succeq0$$
+        is an exact SDP epigraph for A-optimal design whenever a full-rank information matrix is achievable.</p></div>
       </div>
 
       <div class="problem">
-        <h3>P11.5 — L1 Proximal Operator</h3>
+        <h3 id="exercise-p11-5">P11.5 — L1 Proximal Operator</h3>
         <p>Derive $\text{prox}_{\lambda \|\cdot\|_1}(v) = \text{argmin}_x \frac{1}{2}\|x-v\|^2 + \lambda \|x\|_1$.</p>
         <div class="solution-box">
           <h4>Solution</h4>
@@ -322,7 +373,20 @@
         </div>
       </div>
     </section>
-  </main></div>
+<p><strong>Modeling note.</strong> Convexity certifies global optimality for the stated objective, not that the statistical specification is correct. Feature leakage, label errors, misspecified likelihoods, or an inappropriate prior remain outside the optimizer. Keep those modeling assumptions visible beside solver diagnostics so a numerically perfect optimum is not mistaken for a scientifically valid estimate.</p>
+  
+<section class="section-card learning-handoff" id="learning-handoff">
+<h2>Learning handoff</h2>
+<p>This is the point to stop rereading and retrieve the argument from memory.</p>
+<div class="handoff-grid">
+<div><h3>Prove it</h3><p><a class="tag" href="../../proofs.html#proof-15">Proof 15</a> <a class="tag" href="../../proofs.html#proof-17">Proof 17</a></p><p>Reconstruct the assumptions and the load-bearing inequality before opening the proof.</p></div>
+<div><h3>Retrieve it</h3><p><a href="../../problem-bank.html#lecture-11">Open this lecture in the problem bank</a>. Keep hints closed on the first attempt.</p></div>
+<div><h3>Apply it</h3><p><a href="../../topics/11-statistical-estimation/index.html#exercise-p11-1">P11.1 — SVM Dual Derivation (Soft Margin)</a></p><p>Solve once symbolically or geometrically, then use a numerical or interactive check where the lecture provides one.</p></div>
+<div><h3>Break an assumption</h3><p>Change a likelihood parameterization so the objective is no longer concave in the displayed variables. Can a natural-parameter transformation restore convex structure?</p></div>
+</div>
+<p class="continue-link"><a href="../12-geometric-problems/index.html">Continue to Lecture 12</a></p>
+</section>
+</main></div>
 
   <!-- Footer -->
   <footer class="site-footer">

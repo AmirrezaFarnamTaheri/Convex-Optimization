@@ -166,7 +166,7 @@ class PomodoroWidget {
             this.toggleMinimize(false);
         }
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     updateProgress() {
@@ -247,7 +247,7 @@ class PomodoroWidget {
         }
 
         if (save) localStorage.setItem('pomodoro-minimized', isHidden);
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     formatTime(seconds) {
@@ -265,7 +265,7 @@ class PomodoroWidget {
         this.isRunning = true;
         this.toggleBtn.innerHTML = '<i data-feather="pause" style="width:14px;"></i> Pause';
         this.toggleBtn.classList.replace('btn-primary', 'btn-secondary');
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
 
         this.timerId = setInterval(() => {
             this.timeLeft--;
@@ -287,7 +287,7 @@ class PomodoroWidget {
         this.toggleBtn.innerHTML = '<i data-feather="play" style="width:14px;"></i> Resume';
         this.toggleBtn.classList.replace('btn-secondary', 'btn-primary');
         document.title = 'Convex Optimization';
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     reset() {
@@ -296,7 +296,7 @@ class PomodoroWidget {
         this.display.textContent = this.formatTime(this.timeLeft);
         this.updateProgress();
         this.toggleBtn.innerHTML = '<i data-feather="play" style="width:14px;"></i> Start';
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     complete() {
@@ -318,7 +318,7 @@ class PomodoroWidget {
         this.display.textContent = this.formatTime(this.timeLeft);
         this.updateProgress();
         this.toggleBtn.innerHTML = '<i data-feather="play" style="width:14px;"></i> Start';
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     playSound() {

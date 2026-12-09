@@ -2,6 +2,10 @@
  * Global Search Widget
  * A centralized search bar in the header that indexes page content and user notes.
  */
+function courseScrollBehavior() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 
 class GlobalSearch {
     constructor() {
@@ -56,7 +60,7 @@ class GlobalSearch {
         this.input = searchContainer.querySelector('input');
         this.resultsContainer = searchContainer.querySelector('#search-results');
 
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     buildIndex() {
@@ -226,7 +230,7 @@ class GlobalSearch {
                     <div>No results found for "<b>${this.escapeHtml(query)}</b>".</div>
                     <div style="font-size:0.75rem; margin-top:4px;">Try searching for "convex", "gradient", or "dual".</div>
                 </div>`;
-            if (typeof feather !== 'undefined') feather.replace();
+            replaceFeatherIcons();
             return;
         }
 
@@ -269,7 +273,7 @@ class GlobalSearch {
         });
 
         this.resultsContainer.appendChild(ul);
-        if (typeof feather !== 'undefined') feather.replace();
+        replaceFeatherIcons();
     }
 
     getIconForType(type) {
@@ -361,7 +365,7 @@ class GlobalSearch {
                 alert('Notes widget not available.');
             }
         } else if (res.element) {
-            res.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            res.element.scrollIntoView({ behavior: courseScrollBehavior(), block: 'center' });
             // Visual Flash
             const originalBg = res.element.style.backgroundColor;
             res.element.style.transition = 'background-color 0.5s';

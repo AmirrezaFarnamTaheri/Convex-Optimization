@@ -2,6 +2,10 @@
  * Enhanced Table of Contents
  * Features: Hierarchy, Scrollspy (IntersectionObserver), Collapse/Expand
  */
+function courseScrollBehavior() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
     const tocContainer = document.getElementById('toc');
@@ -20,12 +24,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentH3List = null;
 
     headings.forEach((heading, index) => {
-        // Ensure ID
+        // Ensure a unique ID. Never copy the parent section's id: the .section-card
+        // and its own heading would then share an id in the live DOM, which no
+        // source-level duplicate-id check can see (confirmed by real-browser QA).
         if (!heading.id) {
             // Check parent section ID first
             const parentSection = heading.closest('.section-card');
             if (parentSection && parentSection.id && heading.tagName === 'H2') {
-                heading.id = parentSection.id; // Link H2 to Section ID
+                let candidate = parentSection.id + '-h';
+                let suffix = 1;
+                while (document.getElementById(candidate)) {
+                    candidate = parentSection.id + '-h' + (++suffix);
+                }
+                heading.id = candidate; // derived from the section id, but distinct
             } else {
                 heading.id = 'heading-' + index;
             }
@@ -73,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             toggle.innerHTML = currentH3List.classList.contains('hidden')
                                 ? '<i data-feather="chevron-right"></i>'
                                 : '<i data-feather="chevron-down"></i>';
-                            if (typeof feather !== 'undefined') feather.replace();
+                            replaceFeatherIcons();
                         };
                         parentLink.prepend(toggle);
                     }
@@ -85,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tocContainer.innerHTML = '';
     tocContainer.appendChild(tocList);
-    if (typeof feather !== 'undefined') feather.replace();
+    replaceFeatherIcons();
 
     // 2. Scrollspy (IntersectionObserver)
     const observerOptions = {
@@ -120,11 +131,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 parentList.classList.remove('hidden');
                 const toggle = parentList.parentElement.querySelector('.toc-toggle');
                 if (toggle) toggle.innerHTML = '<i data-feather="chevron-down"></i>';
-                if (typeof feather !== 'undefined') feather.replace();
+                replaceFeatherIcons();
             }
 
             // Scroll TOC to keep active in view
-            activeLink.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            activeLink.scrollIntoView({ block: 'nearest', behavior: courseScrollBehavior() });
         }
     }
 });

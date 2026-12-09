@@ -4,7 +4,7 @@
  * Description: An interactive decision tree to help users classify optimization problems.
  * Version: 3.1.0 (Styled)
  */
-import * as d3 from "../../../../static/lib/d3/d3.esm.js";
+import { installWidgetAccessibility } from "../../../../static/js/widget-a11y.js";
 
 export function initProblemFlowchart(containerId) {
     const container = document.getElementById(containerId);
@@ -81,7 +81,7 @@ export function initProblemFlowchart(containerId) {
         sdp: {
             text: "Semidefinite Program (SDP)",
             type: 'terminal',
-            desc: "The most general class. Used in control theory and relaxations of combinatorial problems.",
+            desc: "The most general conic class in this hierarchy (general convex problems are wider still). Used in control theory and in relaxations of combinatorial problems.",
             color: "var(--warning)",
             icon: "🏗️"
         }
@@ -97,7 +97,7 @@ export function initProblemFlowchart(containerId) {
                 <button id="reset-btn" class="btn btn-sm btn-ghost">Reset</button>
             </div>
 
-            <div id="flowchart-display" style="height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: var(--bg-surface-1); transition: opacity 0.2s;">
+            <div id="flowchart-display" role="status" aria-live="polite" style="height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: var(--bg-surface-1); transition: opacity 0.2s;">
                 <!-- Dynamic Content -->
             </div>
 
@@ -105,7 +105,7 @@ export function initProblemFlowchart(containerId) {
                 <!-- Dynamic Buttons -->
             </div>
 
-            <div id="flowchart-info" class="widget-output" style="min-height: 80px; display: flex; align-items: center; justify-content: center; text-align: center;"></div>
+            <div id="flowchart-info" class="widget-output" role="status" aria-live="polite" style="min-height: 80px; display: flex; align-items: center; justify-content: center; text-align: center;"></div>
         </div>
     `;
 
@@ -188,4 +188,5 @@ export function initProblemFlowchart(containerId) {
     };
 
     render();
+    installWidgetAccessibility(container);
 }

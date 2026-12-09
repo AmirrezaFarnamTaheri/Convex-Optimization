@@ -28,9 +28,16 @@
     canvas { width:100%; height:100%; display:block; background: radial-gradient(1200px 700px at 60% 40%, #0f1620 0%, #0b0f14 55%, #070a0e 100%); }
     .small { font-size:11px; color:#9fb0c2; }
     .divider { margin: 10px 0; height:1px; background:#17212b; }
+    .btn { font-family: inherit; }
+    @media (max-width: 780px) {
+      .wrap { grid-template-columns: 1fr; height: auto; }
+      .panel { border-right: none; border-bottom: 1px solid #17212b; }
+      #cv { height: 55vh; }
+    }
   </style>
 </head>
 <body>
+<main id="widget-main">
 <div class="wrap">
   <div class="panel">
     <h1>Linear Algebra Animations — Batch 2</h1>
@@ -41,83 +48,66 @@
 
     <h2>Mode</h2>
     <div class="seg">
-      <div id="mKernel" class="btn active">Kernel + Projection</div>
-      <div id="mGS" class="btn">Gram–Schmidt</div>
-      <div id="mPower" class="btn">Power Iteration</div>
-      <div id="mRank1" class="btn">Rank-1 SVD</div>
+      <button type="button" id="mKernel" class="btn active" aria-pressed="true">Kernel + Projection</button>
+      <button type="button" id="mGS" class="btn" aria-pressed="false">Gram–Schmidt</button>
+      <button type="button" id="mPower" class="btn" aria-pressed="false">Power Iteration</button>
+      <button type="button" id="mRank1" class="btn" aria-pressed="false">Rank-1 SVD</button>
     </div>
 
     <h2>Playback</h2>
     <div class="seg">
-      <div id="btnPlay" class="btn active">Play</div>
-      <div id="btnStep" class="btn">Step</div>
-      <div id="btnReset" class="btn">Reset</div>
+      <button type="button" id="btnPlay" class="btn active" aria-pressed="true">Pause</button>
+      <button type="button" id="btnStep" class="btn">Step</button>
+      <button type="button" id="btnReset" class="btn">Reset</button>
     </div>
     <div class="row">
-      <label>Speed</label>
+      <label for="speed">Speed</label>
       <input id="speed" type="range" min="0" max="100" value="45"/>
     </div>
 
     <div class="divider"></div>
 
     <h2>Parameters</h2>
-    <div class="small">Matrix sliders are reused across modes. Some modes use symmetric \(A\).</div>
+    <div class="small">Matrix sliders are reused across modes. Some modes use a symmetric <span class="mono">A</span>.</div>
 
-    <div id="rowA" class="row">
-      <label>a</label>
+      <label for="a">a</label>
       <input id="a" type="range" min="-3" max="3" step="0.01" value="1.2"/>
-      <input id="aN" type="number" step="0.01" value="1.2"/>
+      <input id="aN" type="number" aria-label="a exact value" step="0.01" value="1.2"/>
     </div>
     <div id="rowB" class="row">
-      <label>b</label>
+      <label for="b">b</label>
       <input id="b" type="range" min="-3" max="3" step="0.01" value="0.9"/>
-      <input id="bN" type="number" step="0.01" value="0.9"/>
+      <input id="bN" type="number" aria-label="b exact value" step="0.01" value="0.9"/>
     </div>
     <div id="rowC" class="row">
-      <label>c</label>
+      <label for="c">c</label>
       <input id="c" type="range" min="-3" max="3" step="0.01" value="-0.6"/>
-      <input id="cN" type="number" step="0.01" value="-0.6"/>
+      <input id="cN" type="number" aria-label="c exact value" step="0.01" value="-0.6"/>
     </div>
     <div id="rowD" class="row">
-      <label>d</label>
+      <label for="d">d</label>
       <input id="d" type="range" min="-3" max="3" step="0.01" value="1.0"/>
-      <input id="dN" type="number" step="0.01" value="1.0"/>
+      <input id="dN" type="number" aria-label="d exact value" step="0.01" value="1.0"/>
     </div>
 
     <div id="gsControls" style="display:none;">
       <div class="divider"></div>
       <h2>Gram–Schmidt vectors</h2>
-      <div class="row">
-        <label>u₁</label>
-        <input id="u1" type="range" min="-2" max="2" step="0.01" value="1.3"/>
-        <input id="u1N" type="number" step="0.01" value="1.3"/>
-      </div>
-      <div class="row">
-        <label>u₂</label>
-        <input id="u2" type="range" min="-2" max="2" step="0.01" value="0.4"/>
-        <input id="u2N" type="number" step="0.01" value="0.4"/>
-      </div>
-      <div class="row">
-        <label>v₁</label>
-        <input id="v1" type="range" min="-2" max="2" step="0.01" value="0.6"/>
-        <input id="v1N" type="number" step="0.01" value="0.6"/>
-      </div>
-      <div class="row">
-        <label>v₂</label>
-        <input id="v2" type="range" min="-2" max="2" step="0.01" value="1.1"/>
-        <input id="v2N" type="number" step="0.01" value="1.1"/>
-      </div>
+      <div class="row"><label for="u1">u₁</label><input id="u1" type="range" min="-2" max="2" step="0.01" value="1.3"/><input id="u1N" type="number" aria-label="u₁ exact value" step="0.01" value="1.3"/></div>
+      <div class="row"><label for="u2">u₂</label><input id="u2" type="range" min="-2" max="2" step="0.01" value="0.4"/><input id="u2N" type="number" aria-label="u₂ exact value" step="0.01" value="0.4"/></div>
+      <div class="row"><label for="v1">v₁</label><input id="v1" type="range" min="-2" max="2" step="0.01" value="0.6"/><input id="v1N" type="number" aria-label="v₁ exact value" step="0.01" value="0.6"/></div>
+      <div class="row"><label for="v2">v₂</label><input id="v2" type="range" min="-2" max="2" step="0.01" value="1.1"/><input id="v2N" type="number" aria-label="v₂ exact value" step="0.01" value="1.1"/></div>
     </div>
 
     <h2>Readout</h2>
-    <div id="readout" class="note mono"></div>
+    <div id="readout" class="note mono" role="status" aria-live="polite"></div>
 
     <div class="divider"></div>
     <div class="small">
       Tips:
-      <br/>• Kernel mode: make \(A\) rank-1 by setting rows proportional (e.g. c≈(a)*k and d≈(b)*k), then the nullspace line appears.
-      <br/>• Power iteration: works best for symmetric \(A\) with \(|λ₁| &gt; |λ₂|\).
-      <br/>• Rank-1: watch σ₂ and the error shrink when \(A\) is nearly rank-1.
+      <br/>• Kernel mode: make <span class="mono">A</span> rank-1 by setting rows proportional (e.g. c≈(a)*k and d≈(b)*k), then the nullspace line appears.
+      <br/>• Power iteration: works best for a symmetric <span class="mono">A</span> whose eigenvalue magnitudes satisfy |λ₁| &gt; |λ₂|.
+      <br/>• Rank-1: watch σ₂ and the Frobenius error shrink when <span class="mono">A</span> is nearly rank-1.
     </div>
   </div>
 
@@ -125,8 +115,10 @@
     <canvas id="cv"></canvas>
   </div>
 </div>
+</main>
 
-<script>
+<script type="module">
+import { createManagedResizeObserver, installWidgetAccessibility, prefersReducedMotion, scheduleFrame } from "../../../static/js/widget-a11y.js";
 /* ============================
    Small linear algebra helpers
    ============================ */
@@ -247,8 +239,9 @@ function resize(){
   canvas.height = Math.floor(canvas.clientHeight * dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-window.addEventListener('resize', resize);
 resize();
+const resizeObserver = createManagedResizeObserver(() => resize());
+resizeObserver.observe(canvas);
 
 function clear(){
   ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
@@ -404,7 +397,6 @@ function linkSlider(sl, num, onChange){
   sl.addEventListener('input', syncFromSlider);
   num.addEventListener('change', syncFromNum);
 }
-function updateReadout(){ /* filled later */ }
 
 linkSlider(dom.a, dom.aN, updateReadout);
 linkSlider(dom.b, dom.bN, updateReadout);
@@ -421,6 +413,8 @@ function setMode(m){
   dom.mGS.classList.toggle('active', m==="gs");
   dom.mPower.classList.toggle('active', m==="power");
   dom.mRank1.classList.toggle('active', m==="rank1");
+  [["mKernel","kernel"],["mGS","gs"],["mPower","power"],["mRank1","rank1"]]
+    .forEach(([key,value]) => dom[key].setAttribute('aria-pressed', String(m===value)));
   dom.gsControls.style.display = (m==="gs") ? "block" : "none";
   // c slider only meaningful for general matrix modes:
   // kernel + rank1 use general A; power uses symmetric; gs ignores A.
@@ -428,6 +422,7 @@ function setMode(m){
 
   resetState();
   updateReadout();
+  requestDraw();
 }
 dom.mKernel.onclick = () => setMode("kernel");
 dom.mGS.onclick = () => setMode("gs");
@@ -437,10 +432,20 @@ dom.mRank1.onclick = () => setMode("rank1");
 dom.btnPlay.onclick = () => {
   playing = !playing;
   dom.btnPlay.classList.toggle('active', playing);
-  dom.btnPlay.textContent = playing ? "Play" : "Paused";
+  dom.btnPlay.setAttribute('aria-pressed', String(playing));
+  dom.btnPlay.textContent = playing ? "Pause" : "Play";
+  requestDraw();
 };
-dom.btnStep.onclick = () => { stepOnce = true; };
-dom.btnReset.onclick = () => { resetState(); };
+dom.btnStep.onclick = () => {
+  if (mode === "power"){
+    stepPowerIteration(currentA());
+    updateReadout();
+  } else {
+    stepOnce = true;
+  }
+  requestDraw();
+};
+dom.btnReset.onclick = () => { resetState(); requestDraw(); };
 
 function currentA(){
   const a = parseFloat(dom.a.value);
@@ -458,13 +463,23 @@ function gsVectors(){
   return {u, v};
 }
 
+/* Deterministic pseudo-random restart: an LCG, so the widget replays the same
+   power-iteration trajectory on every reload instead of an unseeded random restart. */
+let rngState = 0x2f6e2b1;
+function nextRandom(){
+  rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
+  return rngState / 4294967296;
+}
+
 function resetState(){
   phase = 0;
-  // power iteration reset
-  powerX = normalize([Math.random()*2-1, Math.random()*2-1]);
+  // power iteration reset (deterministic seed)
+  rngState = 0x2f6e2b1;
+  powerX = normalize([nextRandom()*2-1, nextRandom()*2-1]);
   powerTrail = [powerX];
   powerAccum = 0;
   powerStepCount = 0;
+  updateReadout();
 }
 
 /* ============================
@@ -522,7 +537,7 @@ function updateReadout(){
       `A = [[${fmt(A.a)}, ${fmt(A.b)}],[${fmt(A.c)}, ${fmt(A.d)}]]\n` +
       `σ1=${fmt(s1)}, σ2=${fmt(s2)}\n` +
       `best rank-1: A1 = σ1 u1 v1ᵀ\n` +
-      `||A - A1||_F ≈ ${fmt(fro)}  (for 2×2, equals σ2 up to norm conventions when A is rank-2)`;
+      `||A - A1||_F = σ2 = ${fmt(fro)}  (Eckart–Young: the error is the discarded singular value)`;
   }
 }
 
@@ -667,7 +682,7 @@ function stepPowerIteration(A){
   const y = mat2Vec(A, powerX[0], powerX[1]);
   const yn = norm(y);
   if (yn < EPS){
-    powerX = normalize([Math.random()*2-1, Math.random()*2-1]);
+    powerX = normalize([nextRandom()*2-1, nextRandom()*2-1]);
   } else {
     powerX = scale(y, 1/yn);
   }
@@ -683,13 +698,17 @@ function drawPowerIteration(A, dt, t){
 
   const { l1, l2, v1, v2 } = eigSym2(A.a, A.b, A.d);
 
-  // Step the iteration periodically based on speed
-  const sp = parseFloat(dom.speed.value)/100;
-  const stepsPerSec = 1.0 + 6.0*sp; // 1..7 steps/sec
-  powerAccum += dt;
-  while (powerAccum >= 1/stepsPerSec){
-    powerAccum -= 1/stepsPerSec;
-    stepPowerIteration(A);
+  // Step the iteration periodically based on speed. Pausing must stop the
+  // iterates too, not only the phase used by the other modes.
+  if (playing){
+    const sp = parseFloat(dom.speed.value)/100;
+    const stepsPerSec = 1.0 + 6.0*sp; // 1..7 steps/sec
+    powerAccum += dt;
+    while (powerAccum >= 1/stepsPerSec){
+      powerAccum -= 1/stepsPerSec;
+      stepPowerIteration(A);
+      if (powerStepCount % 5 === 0) updateReadout();
+    }
   }
 
   // Draw eigenvectors
@@ -774,12 +793,8 @@ function drawRank1SVD(A, t){
    Animation loop
    ============================ */
 updateReadout();
-let last = performance.now();
 
-function tick(now){
-  const dt = Math.min(0.05, (now-last)/1000);
-  last = now;
-
+function drawScene(dt){
   const sp = parseFloat(dom.speed.value)/100;
   const omega = 0.10 + 0.90*sp;
 
@@ -803,10 +818,20 @@ function tick(now){
   } else {
     drawRank1SVD(A, phase);
   }
-
-  requestAnimationFrame(tick);
 }
-requestAnimationFrame(tick);
+
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+  drawScene(dt);
+  scheduleFrame(tick);
+}
+
+/* Reduced motion: the frame loop stops, so redraw once per interaction. */
+function requestDraw(){
+  if (prefersReducedMotion()) drawScene(0);
+}
 
 /* URL Param Logic */
 try {
@@ -814,6 +839,10 @@ try {
   const m = p.get('mode');
   if(m) setMode(m);
 } catch(e){}
+
+installWidgetAccessibility(document.getElementById('widget-main'));
+drawScene(0);
+scheduleFrame(tick);
 </script>
 </body>
 </html>

@@ -5,6 +5,7 @@
  *              convex vs non-convex problems. Illustrates linear convergence vs getting stuck.
  * Version: 3.1.0 (Styled)
  */
+import { createManagedResizeObserver, installWidgetAccessibility, motionDuration } from "../../../../static/js/widget-a11y.js";
 import * as d3 from "../../../../static/lib/d3/d3.esm.js";
 
 export function initConvergenceComparison(containerId) {
@@ -22,7 +23,7 @@ export function initConvergenceComparison(containerId) {
                 <button id="run-btn" class="btn btn-primary btn-sm"><i data-feather="play" style="width:14px;margin-right:4px;"></i> Run Comparison</button>
             </div>
 
-            <div class="widget-canvas-container" id="plot-container" style="height: 350px; background:var(--bg-surface-1);"></div>
+            <div class="widget-canvas-container" style="height: 350px; background:var(--bg-surface-1);"></div>
 
             <div class="widget-output" style="display: flex; justify-content: space-between; align-items: center; background:var(--bg-surface-2); padding:12px; border-top:1px solid var(--border-subtle);">
                  <div id="legend"></div>
@@ -32,7 +33,7 @@ export function initConvergenceComparison(containerId) {
     `;
 
     const runBtn = container.querySelector("#run-btn");
-    const plotContainer = container.querySelector("#plot-container");
+    const plotContainer = container.querySelector(".widget-canvas-container");
     const statusText = container.querySelector("#status-text");
     const legendContainer = container.querySelector("#legend");
 
@@ -96,8 +97,8 @@ export function initConvergenceComparison(containerId) {
         runBtn.disabled = true;
         statusText.textContent = "Simulating...";
 
-        svg.selectAll("path").attr("d", null);
-        svg.selectAll("circle").attr("r", 0);
+        svg.selectAll(".convex-path, .non-convex-path").attr("d", null);
+        svg.selectAll(".convex-dot, .non-convex-dot").attr("r", 0);
 
         const { convexData, nonConvexData } = generateData();
         const line = d3.line().x(d => x(d.iter)).y(d => y(d.val));
@@ -110,11 +111,11 @@ export function initConvergenceComparison(containerId) {
             const len = path.node().getTotalLength();
 
             path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
-                .transition().duration(4000).ease(d3.easeLinear).attr("stroke-dashoffset", 0)
+                .transition().duration(motionDuration(4000)).ease(d3.easeLinear).attr("stroke-dashoffset", 0)
                 .on("end", onComplete);
 
             dot.attr("r", 5).attr("cx", x(data[0].iter)).attr("cy", y(data[0].val))
-               .transition().duration(4000).ease(d3.easeLinear)
+               .transition().duration(motionDuration(4000)).ease(d3.easeLinear)
                .tween("move", function() {
                    return function(t) {
                        const p = path.node().getPointAtLength(t * len);
@@ -135,11 +136,11 @@ export function initConvergenceComparison(containerId) {
             <div style="display: flex; gap: 16px; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <span style="width: 10px; height: 10px; background: var(--success); border-radius: 50%;"></span>
-                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Convex</span>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Convex (schematic)</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <span style="width: 10px; height: 10px; background: var(--error); border-radius: 50%;"></span>
-                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Non-Convex</span>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Non-Convex (schematic)</span>
                 </div>
             </div>
         `;
@@ -147,7 +148,7 @@ export function initConvergenceComparison(containerId) {
 
     runBtn.addEventListener("click", runAnimation);
 
-    const resizeObserver = new ResizeObserver(() => {
+    const resizeObserver = createManagedResizeObserver(() => {
         setupChart();
     });
     resizeObserver.observe(plotContainer);
@@ -155,4 +156,5 @@ export function initConvergenceComparison(containerId) {
     setupChart();
     setupLegend();
     if (typeof feather !== 'undefined') feather.replace();
+    installWidgetAccessibility(container);
 }

@@ -588,7 +588,7 @@
 </div>
 <h3>7.11 Sum of Largest Elements</h3>
 <p><strong>Context:</strong> This problem uses duality to convert a combinatorial description (the sum of sorted components) into a compact set of linear inequalities.
-        <br>Let $f(x) = \sum_{i=1}^r x_{[i]}$ be the sum of the $r$ largest components of $x \in \mathbb{R}^n$.
+        <br>Let $f(x) = \sum_{i=1}^r x_{[i]}$ be the sum of the $r$ largest components of $x \in \mathbb{R}^n$, where $x_{[1]} \ge \cdots \ge x_{[n]}$ and $r \in \{0,\dots,n\}$. For $r=0$, the empty sum is zero.
         <br><strong>Goal:</strong> Prove that $f(x) \le \alpha$ is equivalent to a small system of linear inequalities.</p>
 <div class="solution-box">
 <h4>Solution</h4>
@@ -596,7 +596,7 @@
 <strong>Step 1: The Variational Identity (Max over Subsets).</strong>
             First, we establish what $f(x)$ is combinatorially.
             $$ f(x) = \max \left\{ \sum_{i \in S} x_i \mid S \subseteq \{1,\dots,n\}, |S|=r \right\} $$
-            <b>Proof:</b> Let $S^\star$ be the indices of the $r$ largest components. Then $\sum_{S^\star} x_i = f(x)$. For any other set $S$ of size $r$, its elements $x_{i_k}$ are term-by-term dominated by the globally largest elements $x_{[k]}$. Thus $\sum_S x_i \le f(x)$.
+            <b>Proof:</b> Let $S^\star$ be the indices of the $r$ largest components. Then $\sum_{S^\star} x_i = f(x)$. For any other set $S$ of size $r$, order its selected entries as $x_{i_1} \ge \cdots \ge x_{i_r}$. Each satisfies $x_{i_k} \le x_{[k]}$. Thus $\sum_S x_i \le f(x)$.
             <br><i>Implication:</i> The constraint $f(x) \le \alpha$ is equivalent to $\binom{n}{r}$ linear inequalities. We want to reduce this to $O(n)$.
           </div>
 <div class="proof-step">
@@ -608,7 +608,7 @@
 <ul>
 <li>The feasible set $\mathcal{Y}$ is a bounded polyhedron (a polytope). Linearity of the objective implies the maximum is attained at an extreme point (vertex).</li>
 <li><b>Claim:</b> $\mathrm{ext}(\mathcal{Y}) = \{v \in \{0,1\}^n : \mathbf{1}^\top v = r\}$. (The vertices are exactly the subset indicators).</li>
-<li><b>Reasoning:</b> Suppose $y \in \mathcal{Y}$ has two fractional components $0 &lt; y_i, y_j &lt; 1$. We can perturb $y$ by adding/subtracting $\epsilon(e_i - e_j)$ while staying feasible. This shows $y$ is the midpoint of two distinct points in $\mathcal{Y}$, so it cannot be a vertex. Thus, vertices have at most one fractional component. But since $\sum y_i = r$ is integer, there cannot be exactly one fractional component. Therefore, all vertices are binary.</li>
+<li><b>Reasoning:</b> Suppose $y \in \mathcal{Y}$ has two fractional components $0 &lt; y_i, y_j &lt; 1$. We can perturb $y$ by adding/subtracting $\epsilon(e_i - e_j)$ while staying feasible. This shows $y$ is the midpoint of two distinct points in $\mathcal{Y}$, so it cannot be a vertex. Thus, vertices have at most one fractional component. But since $\sum y_i = r$ is integer, there cannot be exactly one fractional component. Therefore, all vertices are binary. Conversely, every binary feasible point is a vertex: if it were a strict convex combination of two feasible points, each coordinate at 0 or 1 would force both points to have that same coordinate.</li>
 </ul>
 <p><b>Proof 2: The Exchange Argument (The Mechanics).</b></p>
 <p>Suppose an optimal $y$ puts positive weight on a "small" entry $x_j$ ($y_j &gt; 0$) while a "large" entry $x_i$ ($x_i &gt; x_j$) is not fully selected ($y_i &lt; 1$).
@@ -620,7 +620,7 @@
 <strong>Step 3: Deriving the Dual.</strong>
             We transform the maximization LP into a minimization problem to expose the hidden variables.
             <br><b>Primal (P):</b> $\max x^\top y$ s.t. $y \le \mathbf{1}$, $y \ge 0$, $\mathbf{1}^\top y = r$.
-            <br><b>Lagrangian Construction:</b> To minimize the upper bound, we format as $\min -x^\top y$.
+            <br><b>Lagrangian Construction:</b> To use the standard minimization-form Lagrangian, negate the objective: $\min -x^\top y$, whose optimal value is $-f(x)$.
             $$ L(y, u, v, t) = -x^\top y + u^\top(y-\mathbf{1}) + v^\top(-y) + t(\mathbf{1}^\top y - r) $$
             Here $u \ge 0$ handles the upper bound, $v \ge 0$ handles the lower bound, and $t \in \mathbb{R}$ handles the sum.
             $$ L = (-x + u - v + t\mathbf{1})^\top y - \mathbf{1}^\top u - rt $$
@@ -645,9 +645,9 @@
             <ul>
 <li><b>Case A ($x_i &gt; t$):</b> Then $u_i - v_i &gt; 0 \implies u_i &gt; 0 \implies y_i = 1$. (Must select).</li>
 <li><b>Case B ($x_i &lt; t$):</b> Then $u_i - v_i &lt; 0 \implies v_i &gt; 0 \implies y_i = 0$. (Must reject).</li>
-<li><b>Case C ($x_i = t$):</b> Then $u_i = v_i$. We can have $y_i \in [0, 1]$.</li>
+<li><b>Case C ($x_i = t$):</b> Then $u_i = v_i = 0$ by complementary slackness. The budget constraint determines how much weight to allocate among tied entries, with $y_i \in [0,1]$.</li>
 </ul>
-<p>Thus, $t^*$ acts as a <b>cutoff value</b>. We select all elements strictly above $t^*$ and fill the remainder of our budget $r$ from the elements equal to $t^*$.</p>
+<p>Thus, $t^*$ acts as a <b>cutoff value</b>. We select all elements strictly above $t^*$ and fill the remainder of our budget $r$ from the elements equal to $t^*$. For $1 \le r &lt; n$, the full set of minimizing thresholds is $[x_{[r+1]},x_{[r]}]$; for $r=0$ it is $t\ge x_{[1]}$, and for $r=n$ it is $t\le x_{[n]}$. The $r$-th largest value is one possible cutoff, not necessarily the unique one.</p>
 <p><b>Connection to Hinge Loss:</b> Minimizing over $u$ explicitly gives $u_i = \max(0, x_i - t)$. The dual problem reduces to a 1D convex minimization:
             $$ f(x) = \min_{t \in \mathbb{R}} \left( rt + \sum_{i=1}^n \max(0, x_i - t) \right) $$
             This formula is widely used in risk management (CVaR) and regression (SVR), avoiding the need for sorting in the optimization loop.</p>
@@ -661,14 +661,14 @@
 <h4>Solution</h4>
 <div class="proof-step">
 <strong>Step 1: The Constraint.</strong>
-            Let $r = \lfloor 0.1 n \rfloor$. The "top 10% mass" is exactly $f(x) = \sum_{i=1}^r x_{[i]}$.
+            For a literal limit on subsets containing at most 10% of the assets, let $r = \lfloor 0.1 n \rfloor$. The "top 10% mass" is then $f(x) = \sum_{i=1}^r x_{[i]}$. For $n &lt; 10$ this constraint is vacuous; use a different rounding convention explicitly if a concentration cap is intended even for small portfolios.
             The constraint is $f(x) \le 0.8$.
-            <br><i>Sanity Check:</i> Is this feasible? If we invest uniformly ($x_i = 1/n$), the top $r$ sum is $r/n \approx 0.1$, which is well below $0.8$. So the feasible set is non-empty.
+            <br><i>Sanity Check:</i> Is this feasible? If we invest uniformly ($x_i = 1/n$), the top $r$ sum is $r/n \approx 0.1$, which is well below $0.8$. Thus the concentration constraint is compatible with the budget and long-only constraints; feasibility of the full QP still depends on the return target.
           </div>
 <div class="proof-step">
 <strong>Step 2: Substitution.</strong>
             We cannot plug $f(x)$ directly into a standard QP solver because of the sorting.
-            Instead, we introduce auxiliary variables $t \in \mathbb{R}$ and $u \in \mathbb{R}^n$ and use the compact linear form derived in Problem 8.
+            Instead, we introduce auxiliary variables $t \in \mathbb{R}$ and $u \in \mathbb{R}^n$ and use the compact linear form derived in Section 7.11.
           </div>
 <div class="proof-step">
 <strong>Step 3: The Full QP.</strong>
@@ -690,7 +690,7 @@
 <li><b>Constraints:</b> All linear inequalities and equalities.</li>
 </ul>
             This is a standard convex QP: an order-statistic constraint has become a set of linear inequalities.
-            <br><b>Solver Note:</b> In a standard solver (like OSQP or SCS), the state vector is $z = [x, u, t]^\top$. The $P$ matrix will have $\Sigma$ in the top-left block and zeros elsewhere.
+            <br><b>Solver Note:</b> In a standard solver (like OSQP or SCS), the state vector is $z = [x, u, t]^\top$. For the solver convention $\frac{1}{2}z^\top Pz+q^\top z$, the $P$ matrix has $2\Sigma$ in the top-left block and zeros elsewhere; $q=0$.
           </div>
 </div>
 <h3>7.13 Simplex Projection</h3>

@@ -143,7 +143,7 @@ Then open `http://localhost:8000`.
 
 - [`proofs.html`](proofs.html): 35 core theorem/proof chains with explicit assumptions and proof-depth labels.
 - [`references.html`](references.html): primary-source spine and proof-compendium reference map.
-- [`problem-bank.html`](problem-bank.html): navigation over all solved exercises by lecture and task form; it does not infer difficulty from exercise position.
+- [`problem-bank.html`](problem-bank.html): navigation over all indexed exercises by lecture and task form; it does not infer difficulty from exercise position.
 - [`advanced-topics.html`](advanced-topics.html): 24 advanced topics from SOS/Lasserre through distributed ADMM and robust optimization.
 - [`case-studies.html`](case-studies.html): five case studies with explicit convexity boundaries and model-class corrections.
 - [`plan/MASTER_CURRICULUM_PLAN.md`](plan/MASTER_CURRICULUM_PLAN.md): reconciled implementation plan.
@@ -179,6 +179,10 @@ python -m compileall -q tools verify_site.py
 `verify_site.py` also enforces one `<main>` landmark, a non-empty document language, image `alt` attributes, accessible button names, and unique IDs across every shipped page. `tools/verify_python_snippets.py` compiles the lecture Python fences and runs deterministic optimization smoke tests.
 
 `python tools/benchmark_solvers.py` is an optional host-capability benchmark; unavailable backends are reported rather than treated as course failures. See [`docs/SETUP.md`](docs/SETUP.md) for the optional fully-offline Pyodide runtime and browser QA procedure.
+
+## Contributing
+
+Read [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) before making changes. The course's prose, teaching, notation, assessment, widget, and visual standards are in `docs/EDITORIAL_STANDARDS.md`, `docs/PEDAGOGY.md`, `docs/NOTATION.md`, `docs/ASSESSMENT.md`, `docs/WIDGETS.md`, and `DESIGN.md`.
 
 ## License and sources
 

@@ -51,6 +51,8 @@ Color must never be the only carrier of meaning. Pair it with labels, line style
 - `Crimson Pro` and `Playfair Display` are optional editorial families already exposed by the stylesheet; use them sparingly.
 - `JetBrains Mono` is reserved for code, matrices, coordinates, and numerical output.
 - Mathematical notation is rendered with KaTeX where the page uses TeX source.
+- Body prose should aim for a measure of roughly 65–75 characters per line and a line height near 1.5–1.6; aligned derivations, wide tables, and code may need more width.
+- Keep labels and data in the interface font. Reserve the mono family for code and numerical output; do not use technical-looking type as decoration.
 - Long derivations belong in normal document flow. Avoid turning each paragraph into a card or callout.
 
 A box must change how the learner uses the content. Appropriate boxes include theorem statements, proofs, solutions, hints, warnings, and interactive labs. Ordinary exposition should remain ordinary prose.
@@ -75,6 +77,9 @@ The generator in `tools/generate_figures.py` owns the 73 lightweight SVG teachin
 
 - The drawing encodes the mathematical object named by the title. A generic polygon or cone is not an acceptable substitute for a spectrahedron, PSD slice, four-subspace decomposition, eigenframe, or epigraph.
 - Text inside the figure names the invariant or geometric relation needed to interpret it.
+- Each figure has one primary mathematical object or relation. Supporting labels, axes, and annotations should explain that object without competing for attention.
+- Check the figure at thumbnail size and in grayscale. The main relation must remain legible, and line styles or markers must distinguish states when color is unavailable.
+- Keep labels near their objects and avoid collisions, accidental tangencies, and decorative geometry that does not encode mathematics.
 - The SVG contains `<title>` and `<desc>` for non-visual access; long prose descriptions should not be printed as tiny footer text.
 - The repository stores one byte-identical copy of each media asset. Exact-duplicate history from the supplied archive remains in `data/media-dedup-manifest.json`.
 - Figures remain legible at normal lecture width and in light/dark contexts supported by their page.
@@ -139,3 +144,14 @@ Static validation does not by itself establish WCAG conformance. The release rec
 The source-level release gate is documented in `docs/SETUP.md`. At minimum it includes site/reference validation, generated-figure drift, problem-index drift, curriculum census, module resolution, embedded-Python compilation, numerical invariant regressions, executable lecture snippets, academic-contract checks, JavaScript syntax, and Python compilation.
 
 Real-browser QA remains additional evidence. It should cover representative lecture pages, keyboard operation of dynamic widgets, console/network errors, reduced motion, and narrow viewports before making rendered-UI claims.
+
+
+## 12. Editorial and interface copy
+
+Lecture and interface copy follows `docs/EDITORIAL_STANDARDS.md`. Preserve the mathematical register and the author's useful explanations. Remove unsupported claims, repeated conclusions, generic promotional language, and decorative callouts when they add no teaching value. Keep lists and tables when they help students compare assumptions, cases, definitions, or algorithm steps. Do not rewrite technical prose into conversational copy or convert structured material into paragraphs for stylistic uniformity.
+
+## 13. Visual review and sign-off
+
+A visual change is not verified by its CSS diff alone. When a browser is available, review a representative lecture and the homepage at desktop and narrow mobile widths, in each supported theme that the change affects. Check heading hierarchy, reading measure, equation overflow, table behavior, figure labels, keyboard focus, contrast, reduced motion, and interactive states. Inspect the actual rendered page before approving visual work.
+
+Use one bounded inspection round, fix the defects it exposes, and perform one confirmation round. Do not continue polishing without a specific defect or user requirement. If browser inspection is unavailable, state that rendered behavior remains unverified. Check body and placeholder contrast at 4.5:1 or better and large text at 3:1 or better. Inspect the thumbnail and grayscale hierarchy for diagrams, and check focus visibility, reduced motion, and overflow at narrow widths. Avoid nested card scaffolds, decorative gradients/glass, and motion without a teaching or interaction purpose.

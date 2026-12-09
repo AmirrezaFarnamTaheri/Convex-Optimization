@@ -158,9 +158,26 @@
 <li>$Q \in \mathbb{R}^{m \times n}$ has <b>orthonormal columns</b> ($Q^\top Q = I_n$). This represents an isometric embedding.</li>
 <li>$R \in \mathbb{R}^{n \times n}$ is <b>upper triangular</b> with positive diagonal entries. This represents coordinates in the orthonormal basis.</li>
 </ul>
-<p><b>Geometry:</b> The column $a_k$ depends only on $q_1, \dots, q_k$.
-      <br><b>Existence:</b> Use Gram-Schmidt. $q_1 = a_1/\|a_1\|$. $q_2 \propto a_2 - \langle q_1, a_2 \rangle q_1$.
-      <br><b>Uniqueness:</b> $R$ must account for the scaling. If diagonal entries of $R$ are positive, the decomposition is unique.</p>
+<div class="proof-box">
+<h4>Existence and Uniqueness via Gram-Schmidt</h4>
+<p>Let $a_1,\ldots,a_n$ be the columns of $A$. Full column rank ensures that each new column has a nonzero component orthogonal to the span of the preceding columns.</p>
+<div class="proof-step">
+<strong>Step 1: Remove the components already spanned.</strong>
+Set $W_{k-1}=\operatorname{span}(a_1,\ldots,a_{k-1})$ and
+$u_k=a_k-\operatorname{proj}_{W_{k-1}}(a_k).$
+The projection theorem gives $u_k\perp W_{k-1}$. Full column rank gives $u_k\ne0$, so define $q_k=u_k/\|u_k\|$.
+</div>
+<div class="proof-step">
+<strong>Step 2: Build the triangular coordinates.</strong>
+The projection of $a_k$ onto $W_{k-1}$ is a combination of $q_1,\ldots,q_{k-1}$, and $u_k=\|u_k\|q_k$. Therefore
+$a_k=\sum_{j=1}^{k-1}\langle q_j,a_k\rangle q_j+\|u_k\|q_k.$
+Set $r_{jk}=\langle q_j,a_k\rangle$ for $j\le k$ and $r_{jk}=0$ for $j>k$. The resulting matrix $R$ is upper triangular, with $r_{kk}=\|u_k\|>0$.
+</div>
+<div class="proof-step">
+<strong>Step 3: Assemble and identify the factorization.</strong>
+The vectors $q_1,\ldots,q_n$ are orthonormal by construction, so $Q^\top Q=I$ and the column relations give $A=QR$. At each stage Gram-Schmidt fixes $q_k$ as the normalized orthogonal residual; the positive diagonal fixes its sign. Hence the thin QR factorization with positive diagonal in $R$ is unique.
+</div>
+</div>
 <h3>4.2 Solving Least Squares with QR</h3>
 <p>Consider $\min_x \|Ax-b\|_2$ with the thin QR factorization $A=QR$, where $Q^TQ=I$. Complete $Q$ to an orthogonal matrix $[Q\;Q_\perp]$. Orthogonal invariance of the Euclidean norm gives</p>
       <p>$$\|QRx-b\|_2^2=\|Rx-Q^Tb\|_2^2+\|Q_\perp^Tb\|_2^2.$$</p>
@@ -196,6 +213,28 @@
 <li>Left singular vectors $U$ are eigenvectors of $A A^\top$.</li>
 <li>Singular values $\sigma_i = \sqrt{\lambda_i(A^\top A)}$.</li>
 </ul>
+</div>
+<div class="proof-box">
+<h4>Why the SVD vectors are orthonormal</h4>
+<p>Since $A^\top A$ is symmetric and positive semidefinite, choose an orthonormal eigenbasis $v_1,\ldots,v_n$ with eigenvalues $\sigma_i^2\ge0$. Let $r=\operatorname{rank}(A)$ and order the positive singular values first.</p>
+<div class="proof-step">
+<strong>Step 1: Construct the left singular vectors for positive singular values.</strong>
+For $i\le r$, define $u_i=Av_i/\sigma_i$. Then
+$$
+u_i^\top u_j=\frac{v_i^\top A^\top A v_j}{\sigma_i\sigma_j}
+=\frac{\sigma_j^2}{\sigma_i\sigma_j}\,v_i^\top v_j
+=\delta_{ij}.
+$$
+The last equality holds because the eigenvectors are orthonormal: when $i=j$ the ratio is one, and when $i\ne j$ the inner product is zero.
+</div>
+<div class="proof-step">
+<strong>Step 2: Complete the basis.</strong>
+The vectors $u_1,\ldots,u_r$ form an orthonormal basis for $\mathcal{R}(A)$. Complete them to an orthonormal basis of $\mathbb{R}^m$. For each remaining right singular vector, $Av_i=0$; the remaining left vectors complete an orthonormal basis of $\mathbb{R}^m$ and occupy the orthogonal complement of the range.
+</div>
+<div class="proof-step">
+<strong>Step 3: Assemble the factorization.</strong>
+The identities $Av_i=\sigma_i u_i$ for positive singular values and $Av_i=0$ for zero singular values give $AV=U\Sigma$. Since $V$ is orthogonal, $A=U\Sigma V^\top$.
+</div>
 </div>
 <div class="row" style="display: flex; gap: 20px; justify-content: center; align-items: flex-start; margin: 24px 0; flex-wrap: wrap;">
 <figure style="text-align: center; flex: 1; min-width: 280px;">

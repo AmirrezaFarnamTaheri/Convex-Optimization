@@ -45,3 +45,14 @@ The course content lives in `topics/`; the files below keep the generated indexe
 - `syllabus.html`: course sequence.
 
 See `docs/SETUP.md` for the release command matrix and browser-QA boundary. `docs/IMAGE_SOURCES.md` records the generated-media policy.
+
+## Contributor and authoring standards
+
+- `../AGENTS.md` and `../CLAUDE.md`: repository-wide instructions for coding agents.
+- `EDITORIAL_STANDARDS.md`: prose, technical explanation, captions, and UI-copy review.
+- `CURRICULUM.md`: the 17-lecture sequence and current course inventory.
+- `NOTATION.md`: shared mathematical and algorithm notation.
+- `PEDAGOGY.md`: proof, example, exercise, and widget teaching standards.
+- `ASSESSMENT.md`: exercise-index schema and solution review.
+- `WIDGETS.md`: interactive-lab architecture and accessibility contract.
+- `PR_REVIEW_STATUS.md` and `EDITORIAL_REVIEW.md`: current integration and review records.

@@ -9,24 +9,25 @@ This record tracks the PR set reviewed against the `main` state after the curric
 | PR | Result |
 |---|---|
 | [#116](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/116) | Main curriculum audit. Merged into `main`. |
-| [#70](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/70) | Its useful duality changes were carried to `main` through #117. |
+| [#70](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/70) | Its useful duality changes were carried to `main` through #117. The original PR merged into the audit branch. |
 | [#117](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/117) | Follow-up that integrates the #70 corrections on top of #116. Merged into `main`. |
+| [#118](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/118) | Repository-wide editorial/design contracts, current curriculum documentation, glossary anchors, and proof clarifications. Merged into `main`. |
 
-## Reviewed; selective port or closure required
+## Closed as superseded or empty
 
 | PR | Review finding | Disposition |
 |---|---|---|
-| [#115](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/115) | Useful curriculum, notation, pedagogy, assessment, widget, and glossary material. Its 211-entry schema-v2 index and 16-lecture inventory are stale against the current 220-entry schema-v4 index and 17-lecture tree. Its widget-loader description also does not match the current `main`. | Port updated documentation and validated glossary terms; do not merge the branch wholesale. |
-| [#112](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/112) | Large prose conversion removes substantial structured content and is based on pre-audit lecture files. The Charnes-Cooper positivity condition is already explicit in current L02; the general LMI form is taught in L08. | Do not merge. Port only a verified mathematical correction if a current gap remains. |
-| [#113](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/113) | Overlaps #112 and converts definitions and proof structures into prose. Its base predates #116. | Do not merge. |
-| [#109](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/109) | Figure renumbering and CSS cleanup are attached to older lecture pages. The branch removes current rigor supplements and extensions from L10–L15. | Do not merge wholesale; retain current main content. |
-| [#108](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/108) | Raises body line-height to 1.7, doubles borders, and changes shadows/padding without current browser evidence. | Do not merge without rendered comparison. |
-| [#98](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/98) | Geometry refactor removes proof and explanatory material present in current audited lectures. | Do not merge. |
-| [#94](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/94) | Contains useful stepwise Cauchy-Schwarz and QR proof presentation, but its Cauchy-Schwarz equality argument needs the zero-vector case. | Port corrected proof improvements; do not merge old branch. |
-| [#93](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/93) | Overlaps #94 and repeats the incomplete Cauchy-Schwarz equality argument. | Do not merge. |
+| [#115](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/115) | Useful documentation and glossary ideas. Its 211-entry schema-v2 index, 16-lecture inventory, and widget-loader description are stale. | Closed. Updated documentation, glossary terms, and anchors were ported in #118; stale generated data and old lecture edits were omitted. |
+| [#112](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/112) | Large prose conversion removes useful structured content and is based on pre-audit lecture files. The denominator condition is already explicit in L02; the general LMI form is taught in L08. | Closed. The SVD orthonormality argument and LMI cross-reference were addressed in #118; the broad prose rewrite was rejected. |
+| [#113](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/113) | Overlaps #112 and rewrites pre-audit L00/L02 content. | Closed as superseded by #116 and #118. |
+| [#109](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/109) | Figure renumbering and CSS cleanup are attached to older pages; its L13–L15 versions omit current rigor supplements and verification checklists. | Closed. Current audited lecture content retained; visual changes require a fresh browser review. |
+| [#108](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/108) | Changes line-height, borders, shadows, and padding without current browser evidence. | Closed. No CSS change was adopted without rendered comparison. |
+| [#98](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/98) | Geometry refactor removes proof and explanatory material present in current audited lectures. | Closed as superseded by #116. |
+| [#94](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/94) | Contains useful stepwise Cauchy-Schwarz and QR proof presentation, but its equality argument needs the zero-vector case. | Closed. Corrected Cauchy-Schwarz and QR proofs were ported in #118. |
+| [#93](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/93) | Overlaps #94 and repeats the incomplete Cauchy-Schwarz equality argument. | Closed as superseded by #118. |
 | [#90](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/90) | Older UI/content patch also removes a collection of verification scripts and screenshots. | Do not merge. |
-| [#88](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/88) | Reports an empty diff against the reviewed base. | Close as empty if the current GitHub diff remains empty. |
+| [#88](https://github.com/AmirrezaFarnamTaheri/Convex-Optimization/pull/88) | Empty diff against the reviewed base. | Closed as empty. |
 
 ## Verification boundary
 
-The GitHub connector can inspect and update repository content, but this pass did not have a local checkout or a working browser test environment. No GitHub Actions workflow files were present in the inspected repository tree. Therefore this record does not claim that the local release suite or rendered browser checks were run. Use `docs/SETUP.md` before merging code or content changes that require those checks.
+The GitHub connector was used to inspect and update repository content. This pass did not have a local checkout or a working browser test environment, and no GitHub Actions workflow files were present in the inspected tree. The local release suite and rendered browser checks therefore remain unverified. Run the commands in `docs/SETUP.md` before the next release that includes code or content changes requiring those checks.
